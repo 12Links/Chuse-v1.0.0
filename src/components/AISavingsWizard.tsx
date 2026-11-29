@@ -31,10 +31,10 @@ interface Message {
 }
 
 const LOYALTY_DISPLAY: Record<string, string> = {
-  checkers: 'Xtra Savings',
+  checkers: 'Checkers Xtra Savings',
   pnp: 'Smart Shopper',
   woolworths: 'W-Rewards',
-  shoprite: 'Xtra Savings',
+  shoprite: 'Shoprite Xtra Savings',
   spar: 'SPAR Rewards'
 };
 
@@ -49,8 +49,13 @@ export default function AISavingsWizard({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [guestMessageCount, setGuestMessageCount] = useState<number>(() => {
-    const saved = localStorage.getItem('guest_ai_wizard_messages');
-    return saved ? parseInt(saved, 10) : 0;
+    try {
+      const saved = localStorage.getItem('guest_ai_wizard_messages');
+      const parsed = saved ? parseInt(saved, 10) : 0;
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    } catch {
+      return 0;
+    }
   });
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -82,16 +87,14 @@ export default function AISavingsWizard({
     if (!user?.loyaltyCards) return [];
     return Object.entries(user.loyaltyCards)
       .filter(([, enabled]) => Boolean(enabled))
-      .map(([slug]) => LOYALTY_DISPLAY[slug] || slug);
+      .map(([slug]) => ({
+        id: slug,
+        label: LOYALTY_DISPLAY[slug] || slug
+      }));
   }, [user]);
 
   useEffect(() => {
-    if (messages.length === 0) {
-      setMessages([
-        {
-          id: 'welcome-msg',
-          role: 'assistant',
-          text: `**Howzit! I am the chuse. Saving Wizard!**
+    const welcomeText = `**Howzit! I am the chuse. Saving Wizard!**
 
 I am your Gemini-powered South African grocery budget coach. I scan **Woolworths, Checkers, Pick n Pay, Shoprite, SPAR, Food Lover's Market, and Boxer** to find you the sharpest household savings in ZAR.
 
@@ -99,12 +102,25 @@ ${
   basketDetails.length > 0
     ? `I see **${basketDetails.length} item(s)** in your shopping basket right now. Tap one of the quick optimization chips on the right, or ask me anything to stretch your Rands further!`
     : 'Your basket is currently empty! Add staples like Sasko bread, Clover milk, or fresh produce from the catalog, then ask me to split, swap house brands, or build a budget meal plan.'
-}`,
-          timestamp: new Date()
-        }
-      ]);
-    }
-  }, [basketDetails.length, messages.length]);
+}`;
+
+    setMessages(prev => {
+      if (prev.length === 0) {
+        return [
+          {
+            id: 'welcome-msg',
+            role: 'assistant',
+            text: welcomeText,
+            timestamp: new Date()
+          }
+        ];
+      }
+      if (prev.length === 1 && prev[0].id === 'welcome-msg' && prev[0].text !== welcomeText) {
+        return [{ ...prev[0], text: welcomeText }];
+      }
+      return prev;
+    });
+  }, [basketDetails.length]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -115,15 +131,21 @@ ${
 
     if (!user && guestMessageCount >= 5) {
       onAuthRequest();
-      setMessages(prev => [
-        ...prev,
-        {
-          id: `assistant-limit-${Date.now()}`,
-          role: 'assistant',
-          text: `**You've reached your 5 free guest messages!**\n\nSign in or create a free **chuse.** account to unlock unlimited AI basket coaching, saved loyalty cards, and multi-store price alerts.`,
-          timestamp: new Date()
+      setMessages(prev => {
+        const lastMsg = prev[prev.length - 1];
+        if (lastMsg?.id.startsWith('assistant-limit-')) {
+          return prev;
         }
-      ]);
+        return [
+          ...prev,
+          {
+            id: `assistant-limit-${Date.now()}`,
+            role: 'assistant',
+            text: `**You've reached your 5 free guest messages!**\n\nSign in or create a free **chuse.** account to unlock unlimited AI basket coaching, saved loyalty cards, and multi-store price alerts.`,
+            timestamp: new Date()
+          }
+        ];
+      });
       return;
     }
 
@@ -143,15 +165,14 @@ ${
     setInputText('');
     setIsLoading(true);
 
-    if (!user) {
-      const newCount = guestMessageCount + 1;
-      setGuestMessageCount(newCount);
-      localStorage.setItem('guest_ai_wizard_messages', newCount.toString());
-    }
-
     try {
       const history = newMessages
-        .filter(m => m.id !== 'welcome-msg' && m.id !== userMsgId)
+        .filter(
+          m =>
+            m.id !== 'welcome-msg' &&
+            !m.id.startsWith('assistant-limit-') &&
+            m.id !== userMsgId
+        )
         .map(m => ({
           role: m.role === 'user' ? 'user' : 'model',
           text: m.text
@@ -166,14 +187,23 @@ ${
       };
 
       // Primary CTO-standardized FastAPI endpoint
-      let response = await fetch('/api/py/ai-wizard', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(requestPayload)
-      });
+      let response: Response | null = null;
+      try {
+        response = await fetch('/api/py/ai-wizard', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(requestPayload)
+        });
+      } catch {
+        response = null;
+      }
 
-      // Fallback to Express AI proxy if FastAPI route is unavailable locally
-      if (!response.ok || response.headers.get('content-type')?.includes('text/html')) {
+      // Fallback to Express AI proxy if FastAPI route is unavailable or fails
+      if (
+        !response ||
+        !response.ok ||
+        !response.headers.get('content-type')?.includes('application/json')
+      ) {
         response = await fetch('/api/ai/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -181,13 +211,26 @@ ${
         });
       }
 
-      if (!response.ok) {
+      const contentType = response.headers.get('content-type') || '';
+      if (!response.ok || !contentType.includes('application/json')) {
         throw new Error('Unable to reach the chuse. AI Wizard service right now.');
       }
 
       const data = await response.json();
       const replyText =
         data.reply || data.text || data.response || 'No savings recommendation returned.';
+
+      if (!user) {
+        setGuestMessageCount(prev => {
+          const next = prev + 1;
+          try {
+            localStorage.setItem('guest_ai_wizard_messages', next.toString());
+          } catch {
+            // Ignore storage quota / private mode errors
+          }
+          return next;
+        });
+      }
 
       setMessages(prev => [
         ...prev,
@@ -585,11 +628,11 @@ ${
               {activeCards.length > 0 ? (
                 activeCards.map(card => (
                   <span
-                    key={card}
+                    key={card.id}
                     className="inline-flex items-center gap-1 text-[9px] font-extrabold uppercase text-[#FFE600] bg-white/5 px-2.5 py-1 rounded-full tracking-wider border border-white/10"
                   >
                     <CreditCard className="w-2.5 h-2.5" />
-                    {card}
+                    {card.label}
                   </span>
                 ))
               ) : (

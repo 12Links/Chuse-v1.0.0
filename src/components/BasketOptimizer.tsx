@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Product, Store, StoreId, BasketItem, UserProfile } from '../types';
+import { Product, StoreId, BasketItem, UserProfile } from '../types';
 import { STORES } from '../data/catalog';
 import {
   ShoppingBag,
@@ -66,11 +66,21 @@ const DELIVERY_FEES: Record<string, number> = {
 };
 
 const LOYALTY_LABELS: Record<string, string> = {
-  checkers: 'Xtra Savings',
+  checkers: 'Checkers Xtra Savings',
   pnp: 'Smart Shopper',
   woolworths: 'W-Rewards',
   spar: 'SPAR Rewards',
-  shoprite: 'Xtra Savings'
+  shoprite: 'Shoprite Xtra Savings'
+};
+
+const STORE_PILL_STYLES: Record<StoreId, string> = {
+  checkers: 'bg-[#006A4E] text-white',
+  woolworths: 'bg-black text-white',
+  pnp: 'bg-[#0B2B6B] text-white',
+  shoprite: 'bg-[#DC2626] text-white',
+  spar: 'bg-[#15803D] text-white',
+  foodlovers: 'bg-[#365314] text-white',
+  boxer: 'bg-[#EA580C] text-white'
 };
 
 export default function BasketOptimizer({
@@ -168,17 +178,27 @@ export default function BasketOptimizer({
           signal: controller.signal
         });
 
-        if (res.ok && !res.headers.get('content-type')?.includes('text/html')) {
+        if (res.ok && res.headers.get('content-type')?.includes('application/json')) {
           const data = await res.json();
-          if (data?.singleStoreBest || data?.splitStoreBest) {
-            setBackendResult(data);
+          if (!controller.signal.aborted) {
+            if (data?.singleStoreBest || data?.splitStoreBest) {
+              setBackendResult(data);
+            } else {
+              setBackendResult(null);
+            }
           }
+        } else if (!controller.signal.aborted) {
+          setBackendResult(null);
         }
       } catch {
         // Silent fallback to deterministic client optimizer
-        setBackendResult(null);
+        if (!controller.signal.aborted) {
+          setBackendResult(null);
+        }
       } finally {
-        setIsOptimizing(false);
+        if (!controller.signal.aborted) {
+          setIsOptimizing(false);
+        }
       }
     }, 250);
 
@@ -289,29 +309,47 @@ export default function BasketOptimizer({
     }, [basketDetails, excludedStores, activeLoyalty, includeDelivery]);
 
   const activeStoreTotals = storeTotals.filter(st => st.availableCount > 0);
-  const fullyStockedStores = activeStoreTotals.filter(st => st.missingCount === 0);
+  const sortedActiveStoreTotals = [...activeStoreTotals].sort((a, b) => {
+    if (a.missingCount !== b.missingCount) {
+      return a.missingCount - b.missingCount;
+    }
+    return a.total - b.total;
+  });
 
-  const cheapestSingleStore =
-    [...fullyStockedStores].sort((a, b) => a.total - b.total)[0] ||
-    [...activeStoreTotals].sort((a, b) => a.total - b.total)[0];
+  const cheapestSingleStore = sortedActiveStoreTotals[0];
 
-  const highestSingleStore = [...activeStoreTotals].sort((a, b) => b.total - a.total)[0];
+  // Compare single-store spread apples-to-apples among stores with the same stock coverage tier
+  const comparableStores = cheapestSingleStore
+    ? sortedActiveStoreTotals.filter(st => st.missingCount === cheapestSingleStore.missingCount)
+    : [];
+  const highestSingleStore =
+    comparableStores.length > 1 ? comparableStores[comparableStores.length - 1] : undefined;
   const maxSavings =
     highestSingleStore && cheapestSingleStore
       ? Math.max(0, highestSingleStore.total - cheapestSingleStore.total)
       : 0;
 
-  const splitSavings = cheapestSingleStore
-    ? cheapestSingleStore.total - idealSplitTotal
-    : 0;
+  // Count items stocked in at least one allowed store so split vs single comparison is apples-to-apples
+  const stockedSplitItemCount = splitShoppingList.filter(i => i.bestStore !== null).length;
+  const isSingleStoreComparableToSplit = Boolean(
+    cheapestSingleStore && cheapestSingleStore.availableCount === stockedSplitItemCount
+  );
+
+  const splitSavings =
+    cheapestSingleStore && isSingleStoreComparableToSplit
+      ? cheapestSingleStore.total - idealSplitTotal
+      : 0;
 
   // Copy / Share formatted shopping list for WhatsApp
   const handleShareList = async () => {
+    if (activeStoreTotals.length === 0) return;
     const lines: string[] = ['*chuse. Smart Shopping List 🇿🇦*', ''];
 
     if (useSplitShopping) {
       lines.push(`*Mode:* Multi-Store Split (${uniqueSplitStores.length} stops)`);
-      lines.push(`*Estimated Total:* R ${idealSplitTotal.toFixed(2)}`);
+      lines.push(
+        `*Estimated Total:* R ${idealSplitTotal.toFixed(2)}${includeDelivery ? ' (incl. delivery)' : ''}`
+      );
       lines.push('');
 
       uniqueSplitStores.forEach(sId => {
@@ -329,7 +367,9 @@ export default function BasketOptimizer({
       });
     } else if (cheapestSingleStore) {
       lines.push(`*Best Single Store:* ${cheapestSingleStore.store.name}`);
-      lines.push(`*Estimated Total:* R ${cheapestSingleStore.total.toFixed(2)}`);
+      lines.push(
+        `*Estimated Total:* R ${cheapestSingleStore.total.toFixed(2)}${includeDelivery ? ' (incl. delivery)' : ''}`
+      );
       lines.push('');
       cheapestSingleStore.itemsList.forEach(item => {
         if (item.isAvailable && item.price !== null) {
@@ -342,7 +382,18 @@ export default function BasketOptimizer({
 
     const text = lines.join('\n');
     try {
-      await navigator.clipboard.writeText(text);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
       setCopiedList(true);
       setTimeout(() => setCopiedList(false), 3000);
     } catch {
@@ -350,7 +401,7 @@ export default function BasketOptimizer({
     }
   };
 
-  if (basket.length === 0) {
+  if (basketDetails.length === 0) {
     return (
       <div
         id="basket-empty"
@@ -412,7 +463,7 @@ export default function BasketOptimizer({
             <SlidersHorizontal className="w-3.5 h-3.5" />
             Stores & Loyalty Cards
             {excludedStores.length > 0 && (
-              <span className="bg-slate-900 text-white text-[10px] px-1.5 py-0.2 rounded-full">
+              <span className="bg-slate-900 text-white text-[10px] px-1.5 py-0.5 rounded-full">
                 -{excludedStores.length}
               </span>
             )}
@@ -428,7 +479,8 @@ export default function BasketOptimizer({
           <button
             type="button"
             onClick={handleShareList}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black bg-slate-900 text-white hover:bg-slate-800 transition-all cursor-pointer"
+            disabled={activeStoreTotals.length === 0}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-black bg-slate-900 text-white hover:bg-slate-800 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {copiedList ? (
               <>
@@ -533,6 +585,7 @@ export default function BasketOptimizer({
 
               <button
                 id="clear-basket"
+                type="button"
                 onClick={clearBasket}
                 className="text-xs font-black text-rose-500 inline-flex items-center gap-1.5 hover:bg-rose-50 px-3.5 py-2 rounded-full cursor-pointer transition-all"
               >
@@ -596,6 +649,7 @@ export default function BasketOptimizer({
                       <div className="flex items-center bg-slate-50 p-1 rounded-full border border-slate-200">
                         <button
                           id={`minus-qty-${item.product.id}`}
+                          type="button"
                           onClick={() => updateQuantity(item.product.id, -1)}
                           className="p-1.5 hover:bg-white rounded-full active:scale-95 transition-all text-slate-500 cursor-pointer disabled:opacity-40"
                           disabled={item.quantity <= 1}
@@ -609,6 +663,7 @@ export default function BasketOptimizer({
 
                         <button
                           id={`plus-qty-${item.product.id}`}
+                          type="button"
                           onClick={() => updateQuantity(item.product.id, 1)}
                           className="p-1.5 hover:bg-white rounded-full active:scale-95 transition-all text-slate-500 cursor-pointer"
                         >
@@ -630,6 +685,7 @@ export default function BasketOptimizer({
 
                         <button
                           id={`remove-${item.product.id}`}
+                          type="button"
                           onClick={() => removeFromBasket(item.product.id)}
                           className="text-[10px] text-slate-400 font-bold uppercase hover:text-rose-500 mt-1 cursor-pointer"
                         >
@@ -744,18 +800,13 @@ export default function BasketOptimizer({
               {activeStoreTotals.length === 0 ? (
                 <div className="p-4 rounded-2xl bg-slate-800/60 border border-slate-700 text-xs text-slate-300 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
-                  All stores with stock are currently excluded. Re-enable a retailer above.
+                  {excludedStores.length > 0
+                    ? 'All stores with stock are currently excluded. Re-enable a retailer above.'
+                    : 'None of the selected items are currently in stock at surveyed retailers.'}
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {[...activeStoreTotals]
-                    .sort((a, b) => {
-                      if (a.missingCount !== b.missingCount) {
-                        return a.missingCount - b.missingCount;
-                      }
-                      return a.total - b.total;
-                    })
-                    .map(item => {
+                  {sortedActiveStoreTotals.map(item => {
                       const isCheapestSingle =
                         cheapestSingleStore && cheapestSingleStore.store.id === item.store.id;
 
@@ -813,7 +864,7 @@ export default function BasketOptimizer({
               )}
             </div>
 
-            {cheapestSingleStore && maxSavings > 0 && (
+            {cheapestSingleStore && highestSingleStore && maxSavings > 0 && (
               <div className="mt-6 pt-5 border-t border-slate-800 text-slate-400 text-sm space-y-3">
                 <div className="flex items-center justify-between font-bold">
                   <span className="inline-flex items-center gap-1">
@@ -847,7 +898,9 @@ export default function BasketOptimizer({
                   Split-Store Shopping Trip ({uniqueSplitStores.length} Stores)
                 </h4>
                 <p className="text-xs text-slate-500 mt-1 font-semibold leading-relaxed">
-                  {splitSavings > 0
+                  {!isSingleStoreComparableToSplit
+                    ? `No single retailer stocks all ${stockedSplitItemCount} available items—splitting across ${uniqueSplitStores.length} stores completes your basket.`
+                    : splitSavings > 0
                     ? `Save an extra R ${splitSavings.toFixed(2)} by splitting across ${uniqueSplitStores.length} stores.`
                     : includeDelivery
                     ? 'Multiple delivery fees make a single-store order cheaper right now.'
@@ -876,7 +929,7 @@ export default function BasketOptimizer({
               </div>
               <div
                 className={`flex justify-between py-2.5 pt-3 text-xs font-black px-2 rounded-xl mt-2 select-none ${
-                  splitSavings > 0
+                  isSingleStoreComparableToSplit && splitSavings > 0
                     ? 'text-emerald-900 bg-emerald-100/60'
                     : 'text-slate-600 bg-slate-100'
                 }`}
@@ -885,7 +938,9 @@ export default function BasketOptimizer({
                   <PiggyBank className="w-4 h-4 text-amber-600" /> Net Split Advantage:
                 </span>
                 <span className="font-sans text-sm leading-none">
-                  {splitSavings >= 0
+                  {!isSingleStoreComparableToSplit
+                    ? `${stockedSplitItemCount}/${basketDetails.length} items covered`
+                    : splitSavings >= 0
                     ? `+R ${splitSavings.toFixed(2)}`
                     : `-R ${Math.abs(splitSavings).toFixed(2)}`}
                 </span>
@@ -894,6 +949,7 @@ export default function BasketOptimizer({
 
             <button
               id="toggle-split-breakdown"
+              type="button"
               onClick={() => setUseSplitShopping(!useSplitShopping)}
               className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-black text-black bg-[#FFE600] hover:bg-yellow-400 active:scale-[0.98] transition-all py-3.5 rounded-full shadow-xs cursor-pointer"
             >
@@ -932,13 +988,7 @@ export default function BasketOptimizer({
                       {item.bestStore ? (
                         <span
                           className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shrink-0 ${
-                            item.bestStore.id === 'checkers'
-                              ? 'bg-[#006A4E] text-white'
-                              : item.bestStore.id === 'woolworths'
-                              ? 'bg-black text-white'
-                              : item.bestStore.id === 'pnp'
-                              ? 'bg-[#E11B22] text-white'
-                              : 'bg-slate-800 text-white'
+                            STORE_PILL_STYLES[item.bestStore.id] || 'bg-slate-800 text-white'
                           }`}
                         >
                           {item.bestStore.name}

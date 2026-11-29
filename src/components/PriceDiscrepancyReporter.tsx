@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { Product } from '../types';
 import { STORES } from '../data/catalog';
-import { supabase } from '../lib/supabase';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 interface DiscrepancyReport {
   id: string;
@@ -45,6 +45,8 @@ const SA_PROVINCES = [
   { value: 'Northern Cape', label: 'Northern Cape (NC)' }
 ];
 
+const MAX_PROOF_FILE_BYTES = 5 * 1024 * 1024; // 5MB
+
 export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyReporterProps) {
   const [reports, setReports] = useState<DiscrepancyReport[]>([]);
   const [selectedProductId, setSelectedProductId] = useState('');
@@ -63,8 +65,13 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
 
   // Auto-populate reporter handle and province from active Supabase user session
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
+    if (!isSupabaseConfigured) return;
+    let isMounted = true;
+
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        if (!isMounted || !session?.user) return;
         const meta = session.user.user_metadata || {};
         const name =
           meta.displayName ||
@@ -75,12 +82,19 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
         if (meta.province) {
           setProvince(meta.province);
         }
-      }
-    });
+      })
+      .catch(() => {
+        // Silent fallback to Guest Explorer
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   // Load cached reports and hydrate live rows from public.price_discrepancies
   useEffect(() => {
+    let isMounted = true;
     const saved = localStorage.getItem('sa_price_discrepancy_reports');
     if (saved) {
       try {
@@ -137,42 +151,55 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
       localStorage.setItem('sa_price_discrepancy_reports', JSON.stringify(initial));
     }
 
-    supabase
-      .from('price_discrepancies')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(25)
-      .then(({ data, error }) => {
-        if (!error && data && data.length > 0) {
-          const remoteReports: DiscrepancyReport[] = data.map((d: any) => {
-            const matchedProd = products.find(p => p.id === d.product_id);
-            const liveCatalogPrice =
-              matchedProd?.prices.find(pr => pr.storeId === d.store_id)?.price ??
-              Number(d.expected_price ?? d.reported_price);
+    if (!isSupabaseConfigured) return;
 
-            return {
-              id: d.id,
-              productId: d.product_id || '',
-              productName: d.product_name,
-              storeId: d.store_id,
-              storeName: STORES.find(s => s.id === d.store_id)?.name || d.store_id,
-              province: d.province || 'Gauteng',
-              catalogPrice: Number(liveCatalogPrice),
-              shelfPrice: Number(d.reported_price),
-              reportedBy: d.reporter_handle || 'SA Shopper',
-              date: d.created_at,
-              status: (d.status as 'pending' | 'verified' | 'rejected') || 'pending',
-              votes: Number(d.upvotes ?? 1),
-              shelfPhotoUrl: d.shelf_photo_url || null
-            };
-          });
+    const loadRemoteReports = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('price_discrepancies')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(25);
 
-          setReports(prev => {
-            const ids = new Set(remoteReports.map(r => r.id));
-            return [...remoteReports, ...prev.filter(p => !ids.has(p.id))];
-          });
-        }
-      });
+        if (!isMounted || error || !data || data.length === 0) return;
+
+        const remoteReports: DiscrepancyReport[] = data.map((d: any) => {
+          const matchedProd = products.find(p => p.id === d.product_id);
+          const liveCatalogPrice =
+            matchedProd?.prices.find(pr => pr.storeId === d.store_id)?.price ??
+            Number(d.expected_price ?? d.reported_price);
+
+          return {
+            id: d.id,
+            productId: d.product_id || '',
+            productName: d.product_name,
+            storeId: d.store_id,
+            storeName: STORES.find(s => s.id === d.store_id)?.name || d.store_id,
+            province: d.province || 'Gauteng',
+            catalogPrice: Number(liveCatalogPrice),
+            shelfPrice: Number(d.reported_price),
+            reportedBy: d.reporter_handle || 'SA Shopper',
+            date: d.created_at,
+            status: (d.status as 'pending' | 'verified' | 'rejected') || 'pending',
+            votes: Number(d.upvotes ?? 1),
+            shelfPhotoUrl: d.shelf_photo_url || null
+          };
+        });
+
+        setReports(prev => {
+          const remoteIds = new Set(remoteReports.map(r => r.id));
+          return [...remoteReports, ...prev.filter(p => !remoteIds.has(p.id))];
+        });
+      } catch {
+        // Keep local reports when Supabase is unreachable
+      }
+    };
+
+    loadRemoteReports();
+
+    return () => {
+      isMounted = false;
+    };
   }, [products]);
 
   const saveReports = (updatedReports: DiscrepancyReport[]) => {
@@ -194,22 +221,32 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
     }
   };
 
+  const validateAndAttachFile = (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      setErrorMsg('Please attach a valid PNG or JPG image file.');
+      return;
+    }
+    if (file.size > MAX_PROOF_FILE_BYTES) {
+      setErrorMsg('Proof image exceeds the 5MB limit. Please choose a smaller photo.');
+      return;
+    }
+    setErrorMsg('');
+    setUploadedFile(file);
+    setUploadedFileName(file.name);
+  };
+
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      const file = e.dataTransfer.files[0];
-      setUploadedFile(file);
-      setUploadedFileName(file.name);
+      validateAndAttachFile(e.dataTransfer.files[0]);
     }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setUploadedFile(file);
-      setUploadedFileName(file.name);
+      validateAndAttachFile(e.target.files[0]);
     }
   };
 
@@ -231,31 +268,69 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
 
     setIsSubmitting(true);
     const selectedStore = STORES.find(s => s.id === selectedStoreId);
-    let photoUrl: string | null = uploadedFileName;
+    let photoUrl: string | null = null;
+    let persistedId = `rep-${Date.now()}`;
 
     try {
-      const {
-        data: { session }
-      } = await supabase.auth.getSession();
+      if (isSupabaseConfigured) {
+        let userId: string | null = null;
+        try {
+          const {
+            data: { session }
+          } = await supabase.auth.getSession();
+          userId = session?.user?.id || null;
+        } catch {
+          userId = null;
+        }
 
-      // Attempt upload to Supabase Storage bucket if a file was attached
-      if (uploadedFile) {
-        const ext = uploadedFile.name.split('.').pop() || 'jpg';
-        const filePath = `discrepancies/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-        const { error: uploadErr } = await supabase.storage
-          .from('shelf-proofs')
-          .upload(filePath, uploadedFile, { upsert: false });
+        // Attempt upload to Supabase Storage bucket if a file was attached
+        if (uploadedFile) {
+          try {
+            const ext = uploadedFile.name.split('.').pop() || 'jpg';
+            const filePath = `discrepancies/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+            const { error: uploadErr } = await supabase.storage
+              .from('shelf-proofs')
+              .upload(filePath, uploadedFile, { upsert: false });
 
-        if (!uploadErr) {
-          const { data: pubData } = supabase.storage
-            .from('shelf-proofs')
-            .getPublicUrl(filePath);
-          photoUrl = pubData.publicUrl;
+            if (!uploadErr) {
+              const { data: pubData } = supabase.storage
+                .from('shelf-proofs')
+                .getPublicUrl(filePath);
+              photoUrl = pubData.publicUrl;
+            }
+          } catch (uploadException: any) {
+            console.warn('Could not upload shelf proof photo:', uploadException?.message);
+          }
+        }
+
+        // Persist directly to public.price_discrepancies and reuse DB UUID to prevent duplicates
+        try {
+          const { data: insertedRow, error: insertErr } = await supabase
+            .from('price_discrepancies')
+            .insert({
+              user_id: userId,
+              product_id: selectedProductId,
+              product_name: selectedProduct?.name || 'Custom Product',
+              store_id: selectedStoreId,
+              reported_price: numericShelf,
+              shelf_photo_url: photoUrl,
+              status: 'pending'
+            })
+            .select('id')
+            .maybeSingle();
+
+          if (insertErr) {
+            console.warn('Could not sync discrepancy report to Supabase:', insertErr.message);
+          } else if (insertedRow?.id) {
+            persistedId = insertedRow.id;
+          }
+        } catch (insertException: any) {
+          console.warn('Could not sync discrepancy report to Supabase:', insertException?.message);
         }
       }
 
       const newReport: DiscrepancyReport = {
-        id: `rep-${Date.now()}`,
+        id: persistedId,
         productId: selectedProductId,
         productName: selectedProduct?.name || 'Custom Product',
         storeId: selectedStoreId,
@@ -270,23 +345,8 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
         shelfPhotoUrl: photoUrl
       };
 
-      const updated = [newReport, ...reports];
+      const updated = [newReport, ...reports.filter(r => r.id !== persistedId)];
       saveReports(updated);
-
-      // Persist directly to public.price_discrepancies
-      const { error: insertErr } = await supabase.from('price_discrepancies').insert({
-        user_id: session?.user?.id || null,
-        product_id: selectedProductId,
-        product_name: selectedProduct?.name || 'Custom Product',
-        store_id: selectedStoreId,
-        reported_price: numericShelf,
-        shelf_photo_url: photoUrl,
-        status: 'pending'
-      });
-
-      if (insertErr) {
-        console.warn('Could not sync discrepancy report to Supabase:', insertErr.message);
-      }
 
       setSelectedProductId('');
       setSearchQuery('');
@@ -335,24 +395,32 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
   const filteredReports = useMemo(() => {
     return reports.filter(rep => {
       if (activeFilter === 'verified') return rep.status === 'verified';
-      if (activeFilter === 'cheaper') return rep.shelfPrice < rep.catalogPrice;
-      if (activeFilter === 'overpriced') return rep.shelfPrice > rep.catalogPrice;
+      if (activeFilter === 'cheaper') {
+        return rep.catalogPrice > 0 && rep.shelfPrice < rep.catalogPrice - 0.005;
+      }
+      if (activeFilter === 'overpriced') {
+        return rep.catalogPrice > 0 && rep.shelfPrice > rep.catalogPrice + 0.005;
+      }
       return true;
     });
   }, [reports, activeFilter]);
 
   const timeSince = (dateString: string) => {
     const seconds = Math.floor((Date.now() - new Date(dateString).getTime()) / 1000);
-    let interval = seconds / 31536000;
-    if (interval > 1) return Math.floor(interval) + ' years ago';
-    interval = seconds / 2592000;
-    if (interval > 1) return Math.floor(interval) + ' months ago';
-    interval = seconds / 86400;
-    if (interval > 1) return Math.floor(interval) + ' days ago';
-    interval = seconds / 3600;
-    if (interval > 1) return Math.floor(interval) + ' hours ago';
-    interval = seconds / 60;
-    if (interval > 1) return Math.floor(interval) + ' mins ago';
+    if (!Number.isFinite(seconds) || seconds < 60) return 'just now';
+    const units: Array<[number, string, string]> = [
+      [31536000, 'year', 'years'],
+      [2592000, 'month', 'months'],
+      [86400, 'day', 'days'],
+      [3600, 'hour', 'hours'],
+      [60, 'min', 'mins']
+    ];
+    for (const [secs, singular, plural] of units) {
+      const count = Math.floor(seconds / secs);
+      if (count >= 1) {
+        return `${count} ${count === 1 ? singular : plural} ago`;
+      }
+    }
     return 'just now';
   };
 
@@ -630,11 +698,13 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
 
             <div className="space-y-4 max-h-[580px] overflow-y-auto pr-1">
               {filteredReports.map(rep => {
-                const isUnder = rep.shelfPrice < rep.catalogPrice;
-                const priceDiffPercent =
-                  rep.catalogPrice > 0
-                    ? Math.abs((rep.shelfPrice - rep.catalogPrice) / rep.catalogPrice) * 100
-                    : 0;
+                const hasCatalogRef = rep.catalogPrice > 0;
+                const priceDelta = rep.shelfPrice - rep.catalogPrice;
+                const isUnder = hasCatalogRef && priceDelta < -0.005;
+                const isOver = hasCatalogRef && priceDelta > 0.005;
+                const priceDiffPercent = hasCatalogRef
+                  ? (Math.abs(priceDelta) / rep.catalogPrice) * 100
+                  : 0;
 
                 return (
                   <div
@@ -659,6 +729,17 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
                             <Clock className="w-2.5 h-2.5" /> Pending Check
                           </span>
                         )}
+
+                        {rep.shelfPhotoUrl && /^https?:\/\//i.test(rep.shelfPhotoUrl) && (
+                          <a
+                            href={rep.shelfPhotoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="bg-slate-200/70 text-slate-700 hover:text-black border border-slate-300 text-[8px] font-black uppercase px-1.5 py-0.5 rounded flex items-center gap-0.5"
+                          >
+                            <Camera className="w-2.5 h-2.5" /> View Proof
+                          </a>
+                        )}
                       </div>
 
                       <div className="space-y-1">
@@ -676,7 +757,7 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
                             Catalog
                           </span>
                           <span className="text-xs font-bold text-slate-500">
-                            R {rep.catalogPrice.toFixed(2)}
+                            {hasCatalogRef ? `R ${rep.catalogPrice.toFixed(2)}` : 'N/A'}
                           </span>
                         </div>
 
@@ -693,15 +774,28 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
                           className={`text-left leading-none px-2 py-1 rounded-lg ${
                             isUnder
                               ? 'bg-emerald-50 text-emerald-700'
-                              : 'bg-rose-50 text-rose-700'
+                              : isOver
+                              ? 'bg-rose-50 text-rose-700'
+                              : 'bg-slate-200/70 text-slate-700'
                           }`}
                         >
                           <span className="text-[8px] font-black uppercase tracking-wider block">
-                            {isUnder ? 'Cheaper In-Store!' : 'Price Overrun'}
+                            {isUnder
+                              ? 'Cheaper In-Store!'
+                              : isOver
+                              ? 'Price Overrun'
+                              : hasCatalogRef
+                              ? 'Price Match'
+                              : 'New Price Spot'}
                           </span>
                           <span className="text-[10px] font-black">
-                            {isUnder ? '-' : '+'}
-                            {priceDiffPercent.toFixed(1)}% {isUnder ? 'saving' : 'mismatch'}
+                            {isUnder
+                              ? `-${priceDiffPercent.toFixed(1)}% saving`
+                              : isOver
+                              ? `+${priceDiffPercent.toFixed(1)}% mismatch`
+                              : hasCatalogRef
+                              ? '0.0% variance'
+                              : 'No catalog ref'}
                           </span>
                         </div>
                       </div>

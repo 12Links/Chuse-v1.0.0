@@ -10,7 +10,7 @@ import {
 } from 'recharts';
 import { TrendingUp, Sparkles, Tag } from 'lucide-react';
 import { Product, StoreId } from '../types';
-import { supabase } from '../lib/supabase';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 // Canonical 7 SA supermarkets mapped with distinct brand colors
 const STORES_MAP: Record<StoreId, { name: string; color: string }> = {
@@ -141,21 +141,28 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ product })
     [product.prices]
   );
 
+  // Reset live history whenever the inspected product changes
+  useEffect(() => {
+    setLiveHistory(null);
+  }, [product.id]);
+
   // Query live public.price_history from Supabase when chart is opened
   useEffect(() => {
-    if (!showChart || activePriceStores.length === 0) return;
+    if (!showChart || activePriceStores.length === 0 || !isSupabaseConfigured) return;
 
     let isMounted = true;
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-    supabase
-      .from('price_history')
-      .select('store_id, price, recorded_at')
-      .eq('product_id', product.id)
-      .gte('recorded_at', thirtyDaysAgo.toISOString())
-      .order('recorded_at', { ascending: true })
-      .then(({ data, error }) => {
+    const fetchLiveHistory = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('price_history')
+          .select('store_id, price, recorded_at')
+          .eq('product_id', product.id)
+          .gte('recorded_at', thirtyDaysAgo.toISOString())
+          .order('recorded_at', { ascending: true });
+
         if (!isMounted || error || !data || data.length < 3) return;
 
         const months = [
@@ -175,17 +182,25 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ product })
         const byDate = new Map<string, Record<string, any>>();
 
         data.forEach((row: any) => {
+          const parsedPrice = Number(row.price);
+          if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) return;
           const d = new Date(row.recorded_at);
+          if (Number.isNaN(d.getTime())) return;
           const dateKey = `${d.getDate()} ${months[d.getMonth()]}`;
           const existing = byDate.get(dateKey) || { date: dateKey };
-          existing[row.store_id] = Number(row.price);
+          existing[row.store_id] = parsedPrice;
           byDate.set(dateKey, existing);
         });
 
         if (byDate.size >= 2) {
           setLiveHistory(Array.from(byDate.values()));
         }
-      });
+      } catch {
+        // Silent fallback to deterministic seeded history
+      }
+    };
+
+    fetchLiveHistory();
 
     return () => {
       isMounted = false;
@@ -204,8 +219,11 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ product })
   // Compute 30-day trend & lowest-price signal across stocked stores
   const cheapestToday = [...activePriceStores].sort((a, b) => a.price - b.price)[0];
   const primaryStoreId = cheapestToday.storeId;
-  const startPrice = data[0]?.[primaryStoreId] ?? cheapestToday.price;
-  const endPrice = data[data.length - 1]?.[primaryStoreId] ?? cheapestToday.price;
+  const primarySeriesPrices = data
+    .map(pt => pt[primaryStoreId])
+    .filter((v): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0);
+  const startPrice = primarySeriesPrices[0] ?? cheapestToday.price;
+  const endPrice = primarySeriesPrices[primarySeriesPrices.length - 1] ?? cheapestToday.price;
   const percentageChange =
     startPrice > 0 ? ((endPrice - startPrice) / startPrice) * 100 : 0;
   const isUp = percentageChange > 0.2;
@@ -283,6 +301,7 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ product })
                       stroke={props.color}
                       strokeWidth={2}
                       dot={false}
+                      connectNulls
                       activeDot={{ r: 4, strokeWidth: 0, fill: props.color }}
                     />
                   );
