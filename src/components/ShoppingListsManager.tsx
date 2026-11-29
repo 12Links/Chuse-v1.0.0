@@ -1,28 +1,31 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'motion/react';
-import { 
-  Plus, 
-  Trash2, 
-  Share2, 
-  ListPlus, 
-  ClipboardList, 
-  Store, 
-  TrendingDown, 
-  Calendar, 
-  PlusCircle, 
-  Check, 
-  CheckCircle2, 
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  Plus,
+  Trash2,
+  ListPlus,
+  ClipboardList,
+  Check,
+  CheckCircle2,
   Circle,
-  HelpCircle,
-  PiggyBank,
-  ChevronRight,
-  Sparkles,
-  ArrowRight,
-  AlertTriangle
+  AlertTriangle,
+  ShoppingBag,
+  RotateCcw
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Product, BasketItem } from '../types';
 import { STORES } from '../data/catalog';
-import { supabase } from '../lib/supabase';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { RETAILER_THEMES } from '../lib/retailerTokens';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from './ui/alert-dialog';
 
 interface SavedList {
   id: string;
@@ -38,6 +41,8 @@ interface ShoppingListsManagerProps {
   currentBasket: BasketItem[];
 }
 
+const CHECKED_ITEMS_STORAGE_KEY = 'chuse_checked_list_items';
+
 const STARTER_TEMPLATES = [
   {
     name: 'Monthly Staples',
@@ -49,7 +54,7 @@ const STARTER_TEMPLATES = [
       'prod-oil-sunfoil-2l',
       'prod-sugar-huletts-25kg',
       'prod-flour-snowflake-25kg',
-      'prod-milk-clover-2l',
+      'prod-milk-clover-2l'
     ]
   },
   {
@@ -60,7 +65,7 @@ const STARTER_TEMPLATES = [
       'prod-meat-boerewors-championship',
       'prod-meat-chicken-rainbow-2kg',
       'prod-bread-sasko-white',
-      'prod-soda-coke-nosugar-2l',
+      'prod-soda-coke-nosugar-2l'
     ]
   },
   {
@@ -71,22 +76,45 @@ const STARTER_TEMPLATES = [
       'prod-milk-clover-2l',
       'prod-bread-albany-white',
       'prod-eggs-nulaid-18',
-      'prod-butter-kerrygold',
+      'prod-butter-kerrygold'
     ]
   }
 ];
 
-export default function ShoppingListsManager({ products, onAddToBasket, currentBasket }: ShoppingListsManagerProps) {
+export default function ShoppingListsManager({
+  products,
+  onAddToBasket,
+  currentBasket
+}: ShoppingListsManagerProps) {
   const [lists, setLists] = useState<SavedList[]>([]);
   const [selectedListId, setSelectedListId] = useState<string | null>(null);
   const [newListName, setNewListName] = useState('');
   const [newListBudget, setNewListBudget] = useState<number>(500);
   const [searchQuery, setSearchQuery] = useState('');
-  const [checkedItems, setCheckedItems] = useState<Record<string, Record<string, boolean>>>({}); // listId -> productId -> boolean
-  const [successMsg, setSuccessMsg] = useState('');
+  const [inStoreMode, setInStoreMode] = useState(true);
+  const [listToDelete, setListToDelete] = useState<{ id: string; name: string } | null>(null);
+
+  const [checkedItems, setCheckedItems] = useState<Record<string, Record<string, boolean>>>(() => {
+    try {
+      const stored = localStorage.getItem(CHECKED_ITEMS_STORAGE_KEY);
+      return stored ? JSON.parse(stored) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  // Persist checkoff state to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHECKED_ITEMS_STORAGE_KEY, JSON.stringify(checkedItems));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [checkedItems]);
 
   // Load lists on mount
   useEffect(() => {
+    let isMounted = true;
     const saved = localStorage.getItem('sa_saved_shopping_lists');
     if (saved) {
       try {
@@ -100,38 +128,51 @@ export default function ShoppingListsManager({ products, onAddToBasket, currentB
       }
     }
 
-    // Try fetching synced lists from Supabase
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user?.id) {
+    if (!isSupabaseConfigured) return;
+
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        if (!isMounted || !session?.user?.id) return;
         supabase
           .from('shopping_lists')
           .select('*')
           .eq('user_id', session.user.id)
           .then(({ data, error }) => {
-            if (!error && data && data.length > 0) {
-              const remoteLists: SavedList[] = data.map((d: any) => ({
-                id: d.id,
-                name: d.name,
-                budget: d.budget || 500,
-                items: d.items || [],
-                createdAt: d.created_at ? d.created_at.split('T')[0] : new Date().toISOString().split('T')[0]
-              }));
-              setLists(remoteLists);
-              setSelectedListId(remoteLists[0].id);
-              localStorage.setItem('sa_saved_shopping_lists', JSON.stringify(remoteLists));
-            }
+            if (!isMounted || error || !data || data.length === 0) return;
+            const remoteLists: SavedList[] = data.map((d: any) => ({
+              id: d.id,
+              name: d.name,
+              budget: d.budget || 500,
+              items: d.items || [],
+              createdAt: d.created_at
+                ? d.created_at.split('T')[0]
+                : new Date().toISOString().split('T')[0]
+            }));
+            setLists(remoteLists);
+            setSelectedListId(remoteLists[0].id);
+            localStorage.setItem('sa_saved_shopping_lists', JSON.stringify(remoteLists));
           });
-      }
-    });
+      })
+      .catch(() => {});
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const saveListsToStorage = (updatedLists: SavedList[]) => {
     setLists(updatedLists);
-    localStorage.setItem('sa_saved_shopping_lists', JSON.stringify(updatedLists));
+    try {
+      localStorage.setItem('sa_saved_shopping_lists', JSON.stringify(updatedLists));
+    } catch {}
 
-    // Async sync to Supabase if logged in
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user?.id) {
+    if (!isSupabaseConfigured) return;
+
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        if (!session?.user?.id) return;
         updatedLists.forEach(async (list) => {
           try {
             await supabase.from('shopping_lists').upsert({
@@ -139,14 +180,14 @@ export default function ShoppingListsManager({ products, onAddToBasket, currentB
               user_id: session.user.id,
               name: list.name,
               items: list.items,
-              updated_at: new Date().toISOString(),
+              updated_at: new Date().toISOString()
             });
           } catch (e) {
             console.warn('Could not sync shopping list to Supabase:', e);
           }
         });
-      }
-    });
+      })
+      .catch(() => {});
   };
 
   const handleCreateList = (e: React.FormEvent) => {
@@ -166,17 +207,18 @@ export default function ShoppingListsManager({ products, onAddToBasket, currentB
     setSelectedListId(newList.id);
     setNewListName('');
     setNewListBudget(500);
-    triggerSuccess('New shopping list created successfully!');
+    toast.success(`Created "${newList.name}"`);
   };
 
-  const handleCreateFromTemplate = (tpl: typeof STARTER_TEMPLATES[0]) => {
+  const handleCreateFromTemplate = (tpl: (typeof STARTER_TEMPLATES)[0]) => {
     const templateItems: BasketItem[] = tpl.itemIds
       .filter(id => products.some(p => p.id === id))
       .map(productId => ({ productId, quantity: 1 }));
 
-    const finalItems = templateItems.length > 0 
-      ? templateItems 
-      : products.slice(0, 4).map(p => ({ productId: p.id, quantity: 1 }));
+    const finalItems =
+      templateItems.length > 0
+        ? templateItems
+        : products.slice(0, 4).map(p => ({ productId: p.id, quantity: 1 }));
 
     const newList: SavedList = {
       id: `list-${Date.now()}`,
@@ -189,42 +231,34 @@ export default function ShoppingListsManager({ products, onAddToBasket, currentB
     const updated = [...lists, newList];
     saveListsToStorage(updated);
     setSelectedListId(newList.id);
-    triggerSuccess(`Created "${tpl.name}" list!`);
+    toast.success(`Created "${tpl.name}" list!`);
   };
 
-  const handleDeleteList = (id: string, name: string) => {
-    if (confirm(`Are you sure you want to delete "${name}"?`)) {
-      const updated = lists.filter(list => list.id !== id);
-      saveListsToStorage(updated);
-      if (selectedListId === id) {
-        setSelectedListId(updated.length > 0 ? updated[0].id : null);
-      }
-      triggerSuccess('List deleted.');
+  const confirmDeleteList = () => {
+    if (!listToDelete) return;
+    const { id, name } = listToDelete;
+    const updated = lists.filter(list => list.id !== id);
+    saveListsToStorage(updated);
+    if (selectedListId === id) {
+      setSelectedListId(updated.length > 0 ? updated[0].id : null);
     }
-  };
-
-  const triggerSuccess = (msg: string) => {
-    setSuccessMsg(msg);
-    setTimeout(() => setSuccessMsg(''), 3000);
+    setListToDelete(null);
+    toast.success(`Deleted "${name}"`);
   };
 
   const activeList = lists.find(list => list.id === selectedListId);
 
-  // Add a product to the active list
   const handleAddProductToList = (productId: string) => {
     if (!selectedListId) return;
 
     const updated = lists.map(list => {
       if (list.id === selectedListId) {
         const existing = list.items.find(item => item.productId === productId);
-        let newItems: BasketItem[];
-        if (existing) {
-          newItems = list.items.map(item => 
-            item.productId === productId ? { ...item, quantity: item.quantity + 1 } : item
-          );
-        } else {
-          newItems = [...list.items, { productId, quantity: 1 }];
-        }
+        const newItems = existing
+          ? list.items.map(item =>
+              item.productId === productId ? { ...item, quantity: item.quantity + 1 } : item
+            )
+          : [...list.items, { productId, quantity: 1 }];
         return { ...list, items: newItems };
       }
       return list;
@@ -233,7 +267,6 @@ export default function ShoppingListsManager({ products, onAddToBasket, currentB
     saveListsToStorage(updated);
   };
 
-  // Remove a product from the active list
   const handleRemoveProductFromList = (productId: string) => {
     if (!selectedListId) return;
 
@@ -250,7 +283,6 @@ export default function ShoppingListsManager({ products, onAddToBasket, currentB
     saveListsToStorage(updated);
   };
 
-  // Update quantity inside the list
   const handleUpdateQuantityInList = (productId: string, delta: number) => {
     if (!selectedListId) return;
 
@@ -260,8 +292,7 @@ export default function ShoppingListsManager({ products, onAddToBasket, currentB
           ...list,
           items: list.items.map(item => {
             if (item.productId === productId) {
-              const newQty = item.quantity + delta;
-              return { ...item, quantity: Math.max(1, newQty) };
+              return { ...item, quantity: Math.max(1, item.quantity + delta) };
             }
             return item;
           })
@@ -273,7 +304,6 @@ export default function ShoppingListsManager({ products, onAddToBasket, currentB
     saveListsToStorage(updated);
   };
 
-  // Check off an item (for in-store shopping simulation)
   const toggleCheckItem = (productId: string) => {
     if (!selectedListId) return;
     setCheckedItems(prev => {
@@ -288,10 +318,15 @@ export default function ShoppingListsManager({ products, onAddToBasket, currentB
     });
   };
 
-  // Import active app basket into a new list
+  const resetCheckedForActiveList = () => {
+    if (!selectedListId) return;
+    setCheckedItems(prev => ({ ...prev, [selectedListId]: {} }));
+    toast.info('Cleared in-store checkmarks');
+  };
+
   const handleImportCurrentBasket = () => {
     if (currentBasket.length === 0) {
-      alert('Your current basket is empty. Add products from the Product Directory first!');
+      toast.info('Your basket is empty. Add groceries from the catalog first.');
       return;
     }
 
@@ -307,27 +342,26 @@ export default function ShoppingListsManager({ products, onAddToBasket, currentB
     const updated = [...lists, newList];
     saveListsToStorage(updated);
     setSelectedListId(newList.id);
-    triggerSuccess('Imported current basket into new list!');
+    toast.success('Imported current basket into a new list');
   };
 
-  // Copy whole list items to the active basket optimizer
-  const handleCopyToBasket = () => {
+  const handleLoadListIntoBasket = () => {
     if (!activeList || activeList.items.length === 0) return;
-    
+
     activeList.items.forEach(item => {
       for (let i = 0; i < item.quantity; i++) {
         onAddToBasket(item.productId);
       }
     });
 
-    triggerSuccess(`Added all ${activeList.items.length} items to your active Basket Optimizer!`);
+    toast.success(`Loaded ${activeList.items.length} items from "${activeList.name}" into your basket`);
   };
 
   // Calculate prices per store for the selected list
-  const calculateTotals = () => {
+  const totals = useMemo(() => {
     if (!activeList || activeList.items.length === 0) return [];
 
-    const storeTotals = STORES.map(store => {
+    return STORES.map(store => {
       let total = 0;
       let missingItemsCount = 0;
 
@@ -335,10 +369,9 @@ export default function ShoppingListsManager({ products, onAddToBasket, currentB
         const prod = products.find(p => p.id === item.productId);
         if (prod) {
           const storePrice = prod.prices.find(p => p.storeId === store.id);
-          if (storePrice && storePrice.inStock) {
+          if (storePrice && storePrice.inStock && storePrice.price > 0) {
             total += storePrice.price * item.quantity;
           } else {
-            // fallback to national average or base estimation
             const genericPrice = prod.prices[0]?.price || 30;
             total += genericPrice * item.quantity;
             missingItemsCount++;
@@ -348,103 +381,135 @@ export default function ShoppingListsManager({ products, onAddToBasket, currentB
 
       return {
         storeId: store.id,
-        storeName: store.name,
+        storeName: RETAILER_THEMES[store.id]?.name || store.name,
         total,
         missingItemsCount
       };
-    });
+    }).sort((a, b) => a.total - b.total);
+  }, [activeList, products]);
 
-    // Sort by lowest price
-    return storeTotals.sort((a, b) => a.total - b.total);
-  };
-
-  const totals = calculateTotals();
   const cheapestStore = totals[0];
   const mostExpensiveStore = totals[totals.length - 1];
-  const maxSavings = cheapestStore && mostExpensiveStore ? (mostExpensiveStore.total - cheapestStore.total) : 0;
+  const maxSavings =
+    cheapestStore && mostExpensiveStore ? mostExpensiveStore.total - cheapestStore.total : 0;
 
-  // Filter products for suggestions inside list
-  const suggestedProducts = products
-    .filter(p => {
-      if (searchQuery === '') return p.isPopular;
-      return p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-             p.category.toLowerCase().includes(searchQuery.toLowerCase());
-    })
-    .slice(0, 5);
+  // Color-coded budget progress bar (Emerald <80%, Amber 80-100%, Rose >100%)
+  const budgetUsedPct =
+    activeList && activeList.budget > 0 && cheapestStore
+      ? (cheapestStore.total / activeList.budget) * 100
+      : 0;
+  const budgetBarColor =
+    budgetUsedPct > 100
+      ? 'bg-rose-500'
+      : budgetUsedPct >= 80
+      ? 'bg-amber-400'
+      : 'bg-emerald-500';
+  const budgetTextColor =
+    budgetUsedPct > 100
+      ? 'text-rose-400'
+      : budgetUsedPct >= 80
+      ? 'text-amber-300'
+      : 'text-emerald-400';
+
+  // In-Store Checkoff sorting: checked items move to bottom when inStoreMode is enabled
+  const orderedActiveItems = useMemo(() => {
+    if (!activeList) return [];
+    const listChecks = checkedItems[activeList.id] || {};
+    if (!inStoreMode) return activeList.items;
+    return [...activeList.items].sort((a, b) => {
+      const aChecked = Boolean(listChecks[a.productId]);
+      const bChecked = Boolean(listChecks[b.productId]);
+      if (aChecked === bChecked) return 0;
+      return aChecked ? 1 : -1;
+    });
+  }, [activeList, checkedItems, inStoreMode]);
+
+  const checkedCount = activeList
+    ? activeList.items.filter(item => Boolean(checkedItems[activeList.id]?.[item.productId])).length
+    : 0;
+
+  const suggestedProducts = useMemo(() => {
+    return products
+      .filter(p => {
+        if (searchQuery === '') return p.isPopular;
+        return (
+          p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          p.category.toLowerCase().includes(searchQuery.toLowerCase())
+        );
+      })
+      .slice(0, 5);
+  }, [products, searchQuery]);
 
   return (
-    <div className="space-y-8 text-left">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-slate-200">
+    <div className="space-y-6 text-left font-sans">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-5 border-b border-slate-200">
         <div>
-          <h2 className="text-2xl font-black text-slate-900 font-sans tracking-tight">My Shopping Lists</h2>
-          <p className="text-xs text-slate-600 font-medium mt-1 font-sans">Design staple lists, track local budgets, and compare supermarket basket totals</p>
+          <h2 className="text-2xl font-black text-slate-950 font-display uppercase tracking-tight">
+            My Shopping Lists
+          </h2>
+          <p className="text-xs text-slate-600 font-medium mt-1">
+            Plan staple lists, monitor budgets in real time, and check off items in-store
+          </p>
         </div>
-        
+
         <div className="flex flex-col sm:items-end gap-1.5">
-          <button 
+          <button
+            type="button"
             onClick={handleImportCurrentBasket}
             disabled={currentBasket.length === 0}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition-all shadow-xs ${
+            className={`min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-xs ${
               currentBasket.length === 0
-                ? 'bg-neutral-100 text-neutral-500 border border-neutral-300 cursor-not-allowed'
-                : 'bg-[#FFE600] border border-black text-black hover:bg-black hover:text-white transition-all cursor-pointer active:scale-95'
+                ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                : 'bg-[#FFE600] border border-yellow-400 text-slate-950 hover:bg-yellow-400 cursor-pointer active:scale-95'
             }`}
-            title={currentBasket.length === 0 ? "Basket is empty. Add groceries first to import." : "Import live basket items into a list"}
           >
             <ListPlus className="w-4 h-4" />
             <span>Import Live Basket</span>
           </button>
-          {currentBasket.length === 0 && (
-            <span className="text-[11px] text-slate-500 font-sans font-medium">
-              Basket empty • Add groceries first to import as list
-            </span>
-          )}
         </div>
       </div>
 
-      {successMsg && (
-        <div className="bg-emerald-50 border border-emerald-100 text-emerald-800 text-xs p-4 rounded-2xl flex items-center gap-2.5 font-bold font-sans">
-          <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>{successMsg}</span>
-        </div>
-      )}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Sidebar */}
+        <div className="lg:col-span-4 space-y-5">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-2xs">
+            <span className="text-xs font-extrabold text-slate-800 uppercase tracking-wider block">
+              Saved Shopping Lists ({lists.length})
+            </span>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        
-        {/* Left Side: List Selectors & Creator */}
-        <div className="lg:col-span-4 space-y-6">
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
-            <span className="text-xs font-bold text-slate-800 font-sans block">Saved Shopping Lists</span>
-            
-            <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1 no-scrollbar">
+            <div className="space-y-2 max-h-[240px] overflow-y-auto pr-1 no-scrollbar">
               {lists.map(list => {
                 const isActive = list.id === selectedListId;
                 return (
-                  <div 
+                  <div
                     key={list.id}
                     onClick={() => setSelectedListId(list.id)}
                     className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between group ${
-                      isActive 
-                        ? 'bg-[#FFE600]/15 border-yellow-400 ring-1 ring-yellow-400/40' 
+                      isActive
+                        ? 'bg-[#FFE600]/20 border-yellow-400 ring-1 ring-yellow-400/40'
                         : 'bg-slate-50 hover:bg-slate-100 border-slate-200'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5">
-                      <ClipboardList className={`w-4 h-4 ${isActive ? 'text-black' : 'text-slate-500'}`} />
-                      <div className="text-left leading-none">
-                        <span className="text-xs font-bold text-slate-800 block truncate max-w-[130px]">{list.name}</span>
-                        <span className="text-[10px] text-slate-500 font-semibold block mt-1 font-sans">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <ClipboardList className={`w-4 h-4 shrink-0 ${isActive ? 'text-slate-950' : 'text-slate-500'}`} />
+                      <div className="text-left leading-none min-w-0">
+                        <span className="text-xs font-bold text-slate-900 block truncate">
+                          {list.name}
+                        </span>
+                        <span className="text-[10.5px] text-slate-500 font-semibold block mt-1 tabular-nums">
                           {list.items.length} items • Budget: R{list.budget}
                         </span>
                       </div>
                     </div>
-                    
-                    <button 
+
+                    <button
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleDeleteList(list.id, list.name);
+                        setListToDelete({ id: list.id, name: list.name });
                       }}
-                      className="p-1.5 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-50 opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="p-2 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
+                      aria-label={`Delete ${list.name}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -454,71 +519,83 @@ export default function ShoppingListsManager({ products, onAddToBasket, currentB
 
               {lists.length === 0 && (
                 <div className="text-center py-6 border border-dashed border-slate-300 rounded-lg bg-slate-50">
-                  <span className="text-xs text-slate-600 font-semibold font-sans">No saved lists. Create one or pick a template below!</span>
+                  <span className="text-xs text-slate-600 font-semibold">
+                    No saved lists yet. Create one or pick a starter template!
+                  </span>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Quick Starter Templates Pill List */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5 shadow-xs">
-            <span className="text-xs font-bold text-slate-800 font-sans block">Starter Templates</span>
+          {/* Starter Templates */}
+          <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5 shadow-2xs">
+            <span className="text-xs font-extrabold text-slate-800 uppercase tracking-wider block">
+              Starter Templates
+            </span>
             <div className="space-y-1.5">
               {STARTER_TEMPLATES.map((tpl) => (
                 <button
                   key={tpl.name}
                   type="button"
                   onClick={() => handleCreateFromTemplate(tpl)}
-                  className="w-full text-left px-3 py-2 rounded-lg border border-slate-200 hover:border-slate-300 bg-slate-50 hover:bg-slate-100 flex items-center justify-between transition-colors group cursor-pointer"
+                  className="w-full min-h-[44px] text-left px-3 py-2 rounded-lg border border-slate-200 hover:border-slate-300 bg-slate-50 hover:bg-slate-100 flex items-center justify-between transition-colors group cursor-pointer"
                 >
                   <div className="min-w-0 pr-2">
-                    <span className="text-xs font-bold text-slate-800 font-sans block group-hover:text-black truncate">{tpl.name}</span>
-                    <span className="text-[10px] text-slate-500 font-sans block">Budget: R{tpl.budget}</span>
+                    <span className="text-xs font-bold text-slate-800 block group-hover:text-black truncate">
+                      {tpl.name}
+                    </span>
+                    <span className="text-[10px] text-slate-500 block tabular-nums">
+                      Budget: R{tpl.budget}
+                    </span>
                   </div>
-                  <Plus className="w-3.5 h-3.5 text-slate-500 group-hover:text-black shrink-0" />
+                  <Plus className="w-4 h-4 text-slate-500 group-hover:text-black shrink-0" />
                 </button>
               ))}
             </div>
           </div>
 
           {/* Create New List */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-xs">
-            <span className="text-xs font-bold text-slate-800 font-sans block">New Shopping List</span>
-            
+          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4 shadow-2xs">
+            <span className="text-xs font-extrabold text-slate-800 uppercase tracking-wider block">
+              New Shopping List
+            </span>
+
             <form onSubmit={handleCreateList} className="space-y-3.5">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-600 font-sans block">List Name</label>
-                <input 
+                <label className="text-xs font-semibold text-slate-600 block">List Name</label>
+                <input
                   type="text"
                   placeholder="e.g. Monthly Pantry Staples"
                   value={newListName}
                   onChange={e => setNewListName(e.target.value)}
-                  className="w-full px-3 py-2 bg-white rounded-lg border border-slate-300 focus:outline-none focus:border-black text-xs font-semibold text-slate-800 font-sans shadow-2xs"
+                  className="w-full px-3 py-2 bg-white rounded-lg border border-slate-300 focus:outline-none focus:border-slate-950 text-xs font-semibold text-slate-800"
                   required
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-600 font-sans block">Allocated Budget (ZAR)</label>
-                <input 
+                <label className="text-xs font-semibold text-slate-600 block">
+                  Allocated Budget (ZAR)
+                </label>
+                <input
                   type="number"
                   placeholder="e.g. 500"
                   value={newListBudget}
                   onChange={e => setNewListBudget(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-white rounded-lg border border-slate-300 focus:outline-none focus:border-black text-xs font-semibold text-slate-800 font-sans shadow-2xs"
+                  className="w-full px-3 py-2 bg-white rounded-lg border border-slate-300 focus:outline-none focus:border-slate-950 text-xs font-semibold text-slate-800 tabular-nums"
                   min="50"
-                  max="10000"
+                  max="20000"
                   required
                 />
               </div>
 
-              <button 
+              <button
                 type="submit"
                 disabled={!newListName.trim()}
-                className={`w-full py-2.5 transition-all rounded-lg text-xs font-bold font-sans ${
+                className={`w-full min-h-[42px] py-2.5 transition-all rounded-lg text-xs font-bold ${
                   !newListName.trim()
-                    ? 'bg-neutral-100 text-neutral-500 border border-neutral-300 cursor-not-allowed'
-                    : 'bg-black text-white hover:bg-[#FFE600] hover:text-black cursor-pointer shadow-xs'
+                    ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                    : 'bg-slate-950 text-white hover:bg-[#FFE600] hover:text-slate-950 cursor-pointer shadow-xs'
                 }`}
               >
                 Create New List
@@ -530,136 +607,229 @@ export default function ShoppingListsManager({ products, onAddToBasket, currentB
         {/* Right Side: Active List Workspace */}
         <div className="lg:col-span-8 space-y-6">
           {activeList ? (
-            <div className="space-y-6">
-              
-              {/* Header Profile Info */}
-              <div className="bg-slate-900 text-white rounded-[28px] p-6 shadow-sm space-y-4.5 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-[#FFE600]/10 rounded-full blur-2xl -mr-6 -mt-6"></div>
-                
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 relative z-10">
+            <div className="space-y-5">
+              {/* Header + Budget Progress Bar */}
+              <div className="bg-slate-950 text-white rounded-2xl p-5 sm:p-6 shadow-sm space-y-4 relative overflow-hidden border border-slate-800">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-xl font-black uppercase tracking-tight text-white">{activeList.name}</h3>
-                      <span className="bg-[#FFE600] text-black text-[9px] font-black px-2 py-0.5 rounded uppercase tracking-wider">
-                        Active Workspace
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="text-xl font-black font-display uppercase tracking-tight text-white">
+                        {activeList.name}
+                      </h3>
+                      <span className="bg-[#FFE600] text-slate-950 text-[9.5px] font-black px-2 py-0.5 rounded uppercase tracking-wider">
+                        Active
                       </span>
                     </div>
-                    <span className="text-xs text-slate-400 font-medium block">Created on {activeList.createdAt}</span>
+                    <span className="text-xs text-slate-400 font-medium block">
+                      Created on {activeList.createdAt}
+                    </span>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <button 
-                      onClick={handleCopyToBasket}
-                      className="px-3.5 py-1.8 bg-[#FFE600] text-black text-[10px] font-black uppercase tracking-wider rounded-lg border border-transparent hover:bg-white hover:border-black transition-all cursor-pointer"
-                    >
-                      Sync to Optimizer
-                    </button>
+                  <button
+                    type="button"
+                    onClick={handleLoadListIntoBasket}
+                    disabled={activeList.items.length === 0}
+                    className="min-h-[40px] px-4 py-2 bg-[#FFE600] hover:bg-yellow-400 text-slate-950 text-xs font-black rounded-lg transition-all cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
+                  >
+                    <ShoppingBag className="w-3.5 h-3.5" />
+                    <span>Load List into Basket</span>
+                  </button>
+                </div>
+
+                {/* Color-Coded Budget Progress Bar */}
+                <div className="space-y-1.5 pt-2 border-t border-slate-800">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-400 font-semibold">Budget Utilization</span>
+                    <span className={`font-black tabular-nums ${budgetTextColor}`}>
+                      R{cheapestStore ? cheapestStore.total.toFixed(2) : '0.00'} / R{activeList.budget}{' '}
+                      ({Math.round(budgetUsedPct)}%)
+                    </span>
+                  </div>
+                  <div className="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full transition-all duration-300 rounded-full ${budgetBarColor}`}
+                      style={{ width: `${Math.min(100, Math.max(0, budgetUsedPct))}%` }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] text-slate-400 font-medium">
+                    <span>Emerald &lt;80% · Amber 80–100% · Rose &gt;100%</span>
+                    {cheapestStore && cheapestStore.total <= activeList.budget && (
+                      <span className="text-emerald-400 font-bold tabular-nums">
+                        R{(activeList.budget - cheapestStore.total).toFixed(2)} remaining
+                      </span>
+                    )}
                   </div>
                 </div>
 
                 {/* KPI Metrics */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-slate-850">
-                  <div className="bg-slate-850 border border-slate-800 rounded-xl p-3">
-                    <span className="text-[9px] text-slate-400 font-bold block uppercase tracking-wider">Budget limit</span>
-                    <span className="text-sm font-black text-slate-100 block mt-1">R {activeList.budget}</span>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+                  <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                    <span className="text-[9.5px] text-slate-400 font-bold block uppercase tracking-wider">
+                      Budget Limit
+                    </span>
+                    <span className="text-sm font-black text-slate-100 block mt-1 tabular-nums">
+                      R{activeList.budget}
+                    </span>
                   </div>
 
-                  <div className="bg-slate-850 border border-slate-800 rounded-xl p-3">
-                    <span className="text-[9px] text-slate-400 font-bold block uppercase tracking-wider">Cheapest Store</span>
+                  <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                    <span className="text-[9.5px] text-slate-400 font-bold block uppercase tracking-wider">
+                      Cheapest Store
+                    </span>
                     <span className="text-sm font-black text-[#FFE600] block mt-1 truncate">
                       {cheapestStore ? cheapestStore.storeName : 'N/A'}
                     </span>
                   </div>
 
-                  <div className="bg-slate-850 border border-slate-800 rounded-xl p-3">
-                    <span className="text-[9px] text-slate-400 font-bold block uppercase tracking-wider">Estimated Total</span>
-                    <span className="text-sm font-black text-slate-100 block mt-1">
-                      {cheapestStore ? `R ${cheapestStore.total.toFixed(2)}` : 'R 0.00'}
+                  <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                    <span className="text-[9.5px] text-slate-400 font-bold block uppercase tracking-wider">
+                      Estimated Total
+                    </span>
+                    <span className="text-sm font-black text-slate-100 block mt-1 tabular-nums">
+                      {cheapestStore ? `R${cheapestStore.total.toFixed(2)}` : 'R0.00'}
                     </span>
                   </div>
 
-                  <div className="bg-slate-850 border border-slate-800 rounded-xl p-3">
-                    <span className="text-[9px] text-slate-400 font-bold block uppercase tracking-wider">Max Saving Spread</span>
-                    <span className="text-sm font-black text-emerald-400 block mt-1">
-                      R {maxSavings.toFixed(2)}
+                  <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
+                    <span className="text-[9.5px] text-slate-400 font-bold block uppercase tracking-wider">
+                      Max Spread
+                    </span>
+                    <span className="text-sm font-black text-emerald-400 block mt-1 tabular-nums">
+                      R{maxSavings.toFixed(2)}
                     </span>
                   </div>
                 </div>
 
-                {/* Budget alert */}
                 {cheapestStore && cheapestStore.total > activeList.budget && (
-                  <div className="bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs p-3 rounded-xl flex items-center gap-2 font-semibold font-sans">
+                  <div className="bg-rose-500/15 border border-rose-500/30 text-rose-200 text-xs p-3 rounded-xl flex items-center gap-2 font-semibold">
                     <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
-                    <span>Warning: Cheapest index pricing R{cheapestStore.total.toFixed(2)} exceeds your allocated list budget limit of R{activeList.budget}! Consider removing 1-2 non-staples.</span>
+                    <span className="tabular-nums">
+                      Cheapest total (R{cheapestStore.total.toFixed(2)}) is R
+                      {(cheapestStore.total - activeList.budget).toFixed(2)} over your R{activeList.budget} budget.
+                    </span>
                   </div>
                 )}
               </div>
 
-              {/* Shopping items list */}
-              <div className="bg-white border border-slate-200 rounded-[28px] p-6 shadow-xs space-y-5">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">List Products Index ({activeList.items.length})</span>
-                  <span className="text-[9px] text-slate-400 font-bold">Check off items as you walk in store to stay on track</span>
+              {/* In-Store Checkoff Items Panel */}
+              <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                  <div>
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-slate-800 block">
+                      List Items ({activeList.items.length})
+                    </span>
+                    <span className="text-[11px] text-slate-500 font-medium tabular-nums">
+                      {checkedCount} of {activeList.items.length} collected in-store
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setInStoreMode(!inStoreMode)}
+                      className={`min-h-[34px] px-3 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
+                        inStoreMode
+                          ? 'bg-emerald-700 text-white border-emerald-700'
+                          : 'bg-slate-50 text-slate-600 border-slate-200'
+                      }`}
+                    >
+                      {inStoreMode ? 'In-Store Sort: Checked Bottom' : 'Default Order'}
+                    </button>
+
+                    {checkedCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={resetCheckedForActiveList}
+                        className="min-h-[34px] px-2.5 py-1 rounded-full text-[11px] font-bold text-slate-600 hover:text-slate-950 bg-slate-100 hover:bg-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Reset</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
-                <div className="space-y-2.5">
-                  {activeList.items.map(item => {
+                <div className="space-y-2">
+                  {orderedActiveItems.map(item => {
                     const prod = products.find(p => p.id === item.productId);
                     if (!prod) return null;
-                    const isChecked = checkedItems[selectedListId!]?.[item.productId] || false;
-                    
+                    const isChecked = Boolean(checkedItems[selectedListId!]?.[item.productId]);
+
                     return (
-                      <div 
+                      <div
                         key={item.productId}
-                        className={`flex items-center justify-between p-3 border rounded-2xl transition-all ${
-                          isChecked ? 'bg-slate-50 border-slate-200/50 opacity-60' : 'bg-white border-slate-100 hover:border-slate-300/80'
+                        className={`flex items-center justify-between gap-3 border rounded-xl transition-all ${
+                          isChecked
+                            ? 'px-3 py-2 bg-slate-50 border-slate-200/70 opacity-65'
+                            : 'p-3 bg-white border-slate-200 hover:border-slate-300'
                         }`}
                       >
-                        <div className="flex items-center gap-3">
-                          <button 
+                        <div className="flex items-center gap-3 min-w-0">
+                          <button
+                            type="button"
                             onClick={() => toggleCheckItem(item.productId)}
-                            className="text-slate-400 hover:text-black transition-colors"
+                            className="p-1 text-slate-400 hover:text-slate-950 transition-colors cursor-pointer shrink-0"
+                            aria-label={isChecked ? `Uncheck ${prod.name}` : `Check off ${prod.name}`}
                           >
                             {isChecked ? (
-                              <CheckCircle2 className="w-5 h-5 text-emerald-500 fill-emerald-100" />
+                              <CheckCircle2 className="w-5 h-5 text-emerald-600 fill-emerald-100" />
                             ) : (
                               <Circle className="w-5 h-5 text-slate-300" />
                             )}
                           </button>
-                          
-                          <img 
-                            src={prod.imageUrl} 
-                            alt={prod.name} 
-                            className="w-10 h-10 object-cover rounded-lg bg-slate-50 border border-slate-100"
-                          />
 
-                          <div className="text-left">
-                            <span className={`text-xs font-bold text-slate-800 block ${isChecked ? 'line-through text-slate-400' : ''}`}>{prod.name}</span>
-                            <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">{prod.unit} • {prod.category}</span>
+                          {!isChecked && (
+                            <img
+                              src={prod.imageUrl}
+                              alt={prod.name}
+                              className="w-10 h-10 object-contain rounded-lg bg-slate-50 border border-slate-100 p-1 shrink-0"
+                            />
+                          )}
+
+                          <div className="text-left min-w-0">
+                            <span
+                              className={`text-xs font-bold block truncate ${
+                                isChecked ? 'line-through text-slate-400' : 'text-slate-900'
+                              }`}
+                            >
+                              {prod.name}
+                            </span>
+                            {!isChecked && (
+                              <span className="text-[10px] text-slate-500 font-semibold">
+                                {prod.unit} • {prod.category}
+                              </span>
+                            )}
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-4">
-                          {/* Quantity adjustments */}
-                          <div className="flex items-center gap-1.5 bg-slate-100 rounded-lg p-1 border border-slate-200/60">
-                            <button 
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex items-center gap-1 bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+                            <button
+                              type="button"
                               onClick={() => handleUpdateQuantityInList(item.productId, -1)}
-                              className="w-6 h-6 rounded-md bg-white flex items-center justify-center text-xs font-black shadow-xs hover:bg-slate-50"
+                              className="w-7 h-7 rounded-md bg-white flex items-center justify-center text-xs font-black shadow-2xs hover:bg-slate-50 cursor-pointer"
+                              aria-label="Decrease quantity"
                             >
                               -
                             </button>
-                            <span className="w-6 text-center text-xs font-black text-slate-800">{item.quantity}</span>
-                            <button 
+                            <span className="w-6 text-center text-xs font-black text-slate-800 tabular-nums">
+                              {item.quantity}
+                            </span>
+                            <button
+                              type="button"
                               onClick={() => handleUpdateQuantityInList(item.productId, 1)}
-                              className="w-6 h-6 rounded-md bg-white flex items-center justify-center text-xs font-black shadow-xs hover:bg-slate-50"
+                              className="w-7 h-7 rounded-md bg-white flex items-center justify-center text-xs font-black shadow-2xs hover:bg-slate-50 cursor-pointer"
+                              aria-label="Increase quantity"
                             >
                               +
                             </button>
                           </div>
 
-                          <button 
+                          <button
+                            type="button"
                             onClick={() => handleRemoveProductFromList(item.productId)}
-                            className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg"
+                            className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                            aria-label={`Remove ${prod.name}`}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -669,58 +839,67 @@ export default function ShoppingListsManager({ products, onAddToBasket, currentB
                   })}
 
                   {activeList.items.length === 0 && (
-                    <div className="text-center py-12 border-2 border-dashed border-slate-100 rounded-3xl space-y-3">
+                    <div className="text-center py-10 border-2 border-dashed border-slate-200 rounded-xl space-y-2">
                       <ClipboardList className="w-8 h-8 text-slate-300 mx-auto" />
-                      <div className="text-xs text-slate-400 font-bold uppercase tracking-wider">Your list container is empty</div>
-                      <p className="text-[10px] text-slate-400 max-w-sm mx-auto font-medium">Use the quick product compiler below or head to the Product Directory to add items to this workspace list.</p>
+                      <div className="text-xs text-slate-500 font-bold uppercase tracking-wider">
+                        Your list is empty
+                      </div>
+                      <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
+                        Add items quickly below to compare supermarket totals.
+                      </p>
                     </div>
                   )}
                 </div>
               </div>
 
               {/* Quick Item Search and Compiler */}
-              <div className="bg-white border border-slate-200 rounded-[28px] p-6 shadow-xs space-y-4">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Quick List Product Compiler</span>
-                
-                <div className="relative">
-                  <input 
-                    type="text"
-                    placeholder="Search standard SA grocery catalogue (e.g. coffee, milk, sugar)..."
-                    value={searchQuery}
-                    onChange={e => setSearchQuery(e.target.value)}
-                    className="w-full pl-3 pr-4 py-2.5 bg-slate-50 border border-slate-250/80 rounded-xl focus:outline-none focus:border-yellow-400 text-xs font-semibold"
-                  />
-                </div>
+              <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs space-y-3.5">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-800 block">
+                  Quick Add to List
+                </span>
 
-                <div className="space-y-1.5 pt-1.5">
+                <input
+                  type="text"
+                  placeholder="Search SA grocery catalog (e.g. coffee, milk, sugar)..."
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-950 focus:bg-white text-xs font-semibold"
+                />
+
+                <div className="space-y-1.5">
                   {suggestedProducts.map(prod => {
                     const isAlreadyIn = activeList.items.some(item => item.productId === prod.id);
                     return (
-                      <div 
+                      <div
                         key={prod.id}
-                        className="flex items-center justify-between p-2.5 border border-slate-100 hover:border-slate-200 rounded-xl transition-all"
+                        className="flex items-center justify-between p-2.5 border border-slate-100 hover:border-slate-200 rounded-xl transition-all gap-2"
                       >
-                        <div className="flex items-center gap-2.5 text-left">
-                          <img 
-                            src={prod.imageUrl} 
-                            alt={prod.name} 
-                            className="w-7 h-7 object-cover rounded bg-slate-50"
+                        <div className="flex items-center gap-2.5 text-left min-w-0">
+                          <img
+                            src={prod.imageUrl}
+                            alt={prod.name}
+                            className="w-8 h-8 object-contain rounded bg-slate-50 border border-slate-100 p-0.5 shrink-0"
                           />
-                          <div>
-                            <span className="text-xs font-bold text-slate-800 block leading-none">{prod.name}</span>
-                            <span className="text-[8px] text-slate-400 font-bold block mt-0.5">{prod.unit} • {prod.category}</span>
+                          <div className="min-w-0">
+                            <span className="text-xs font-bold text-slate-800 block leading-tight truncate">
+                              {prod.name}
+                            </span>
+                            <span className="text-[10px] text-slate-400 font-semibold block mt-0.5">
+                              {prod.unit} • {prod.category}
+                            </span>
                           </div>
                         </div>
 
-                        <button 
+                        <button
+                          type="button"
                           onClick={() => {
                             handleAddProductToList(prod.id);
-                            triggerSuccess(`Added ${prod.name} to "${activeList.name}"!`);
+                            toast.success(`Added ${prod.name} to "${activeList.name}"`);
                           }}
-                          className="flex items-center gap-1 text-[10px] font-black uppercase bg-[#FFE600] px-2.5 py-1.5 rounded-lg border border-transparent hover:border-black transition-all"
+                          className="min-h-[34px] flex items-center gap-1 text-[10.5px] font-black uppercase bg-[#FFE600] hover:bg-yellow-400 text-slate-950 px-3 py-1.5 rounded-lg border border-yellow-400 transition-all cursor-pointer shrink-0"
                         >
                           <Plus className="w-3.5 h-3.5" />
-                          <span>{isAlreadyIn ? 'Add Extra' : 'Add to List'}</span>
+                          <span>{isAlreadyIn ? 'Add +1' : 'Add'}</span>
                         </button>
                       </div>
                     );
@@ -728,50 +907,75 @@ export default function ShoppingListsManager({ products, onAddToBasket, currentB
                 </div>
               </div>
 
-              {/* Live Competitive Totals comparison */}
+              {/* Comparative Multi-Store Totals */}
               {activeList.items.length > 0 && (
-                <div className="bg-white border border-slate-200 rounded-[28px] p-6 shadow-xs space-y-4">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Comparative Multi-Store Basket Price Totals</span>
-                  
-                  <div className="space-y-2.5">
+                <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs space-y-3.5">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-slate-800 block">
+                    7-Supermarket List Comparison
+                  </span>
+
+                  <div className="space-y-2">
                     {totals.map((t, idx) => {
                       const isCheapest = idx === 0;
-                      const isMostExpensive = idx === totals.length - 1;
-                      const percentAboveCheapest = isCheapest ? 0 : ((t.total - cheapestStore.total) / cheapestStore.total) * 100;
-                      
+                      const theme = RETAILER_THEMES[t.storeId];
+                      const percentAboveCheapest =
+                        isCheapest || !cheapestStore?.total
+                          ? 0
+                          : ((t.total - cheapestStore.total) / cheapestStore.total) * 100;
+
                       return (
-                        <div 
+                        <div
                           key={t.storeId}
-                          className={`flex items-center justify-between p-3.5 border rounded-2xl transition-all ${
-                            isCheapest 
-                              ? 'bg-emerald-50/50 border-emerald-300 ring-1 ring-emerald-300/10 shadow-xs' 
-                              : 'bg-white border-slate-100 hover:border-slate-200'
+                          className={`flex items-center justify-between p-3 border rounded-xl transition-all ${
+                            isCheapest
+                              ? 'bg-emerald-50/60 border-emerald-300'
+                              : 'bg-white border-slate-200'
                           }`}
                         >
-                          <div className="flex items-center gap-3">
-                            <div className={`w-8 h-8 rounded-full flex items-center justify-center font-black text-xs border ${
-                              isCheapest ? 'bg-emerald-500 text-white border-emerald-400' : 'bg-slate-100 text-slate-600 border-slate-200'
-                            }`}>
-                              {idx + 1}
-                            </div>
-                            
-                            <div className="text-left">
-                              <span className="text-xs font-black text-slate-800 flex items-center gap-1.5">
-                                {t.storeName}
+                          <div className="flex items-center gap-2.5">
+                            <span
+                              className={`w-6 h-6 rounded-md flex items-center justify-center font-black text-[11px] ${
+                                isCheapest
+                                  ? 'bg-emerald-700 text-white'
+                                  : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              #{idx + 1}
+                            </span>
+
+                            <div>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span
+                                  className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${theme?.badgeBg} ${theme?.badgeText}`}
+                                >
+                                  {theme?.shortName || t.storeName}
+                                </span>
                                 {isCheapest && (
-                                  <span className="bg-emerald-500 text-white text-[7px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded">Cheapest Store</span>
+                                  <span className="text-[9.5px] font-extrabold text-emerald-800 uppercase">
+                                    Cheapest
+                                  </span>
                                 )}
-                              </span>
-                              <span className="text-[9px] text-slate-400 font-bold block mt-0.5 uppercase tracking-wide">
-                                {t.missingItemsCount > 0 ? `Estimated (${t.missingItemsCount} items missing stock)` : '100% In-Stock'}
+                              </div>
+                              <span className="text-[10px] text-slate-500 font-medium block mt-0.5">
+                                {t.missingItemsCount > 0
+                                  ? `Estimated (${t.missingItemsCount} OOS)`
+                                  : '100% In-Stock'}
                               </span>
                             </div>
                           </div>
 
                           <div className="text-right">
-                            <span className={`text-sm font-black block ${isCheapest ? 'text-emerald-600' : 'text-slate-800'}`}>R {t.total.toFixed(2)}</span>
+                            <span
+                              className={`text-sm font-black block tabular-nums ${
+                                isCheapest ? 'text-emerald-700' : 'text-slate-900'
+                              }`}
+                            >
+                              R{t.total.toFixed(2)}
+                            </span>
                             {!isCheapest && (
-                              <span className="text-[9px] text-rose-500 font-bold block mt-0.5 uppercase tracking-wider">+{percentAboveCheapest.toFixed(1)}% extra cost</span>
+                              <span className="text-[10px] text-rose-600 font-bold block tabular-nums">
+                                +{percentAboveCheapest.toFixed(1)}%
+                              </span>
                             )}
                           </div>
                         </div>
@@ -780,52 +984,77 @@ export default function ShoppingListsManager({ products, onAddToBasket, currentB
                   </div>
                 </div>
               )}
-
             </div>
           ) : (
-            <div className="bg-white border border-slate-300 rounded-2xl p-8 sm:p-10 text-center space-y-6 shadow-xs">
+            <div className="bg-white border border-slate-200 rounded-xl p-8 sm:p-10 text-center space-y-6 shadow-2xs">
               <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-slate-600">
                 <ClipboardList className="w-6 h-6" />
               </div>
               <div className="space-y-1.5">
-                <h3 className="text-base sm:text-lg font-bold text-slate-900 font-sans">
+                <h3 className="text-base sm:text-lg font-bold text-slate-900">
                   Select a list or pick a template below to compare basket prices
                 </h3>
-                <p className="text-xs text-slate-600 max-w-md mx-auto font-sans leading-relaxed">
-                  Start planning your multi-supermarket basket optimization by selecting a saved list or picking one of our pre-built starter templates.
+                <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+                  Plan your multi-supermarket shop with starter templates or import your live basket.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-2 text-left">
                 {STARTER_TEMPLATES.map((tpl) => (
-                  <div 
+                  <button
                     key={tpl.name}
-                    className="p-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100/90 hover:border-slate-300 transition-all flex flex-col justify-between space-y-3 shadow-2xs"
+                    type="button"
+                    onClick={() => handleCreateFromTemplate(tpl)}
+                    className="p-4 rounded-xl border border-slate-200 hover:border-slate-400 bg-slate-50 hover:bg-white transition-all cursor-pointer flex flex-col justify-between gap-3"
                   >
                     <div>
-                      <span className="text-xs font-bold text-slate-900 font-sans block">{tpl.name}</span>
-                      <span className="text-[11px] text-slate-600 font-sans block mt-1 leading-snug">{tpl.description}</span>
-                      <span className="inline-block mt-2 text-[10px] font-semibold text-slate-700 bg-white border border-slate-200 px-2 py-0.5 rounded-full">
-                        Budget: R{tpl.budget}
+                      <span className="text-xs font-extrabold text-slate-900 block">
+                        {tpl.name}
                       </span>
+                      <p className="text-[11px] text-slate-500 mt-1 leading-snug">
+                        {tpl.description}
+                      </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleCreateFromTemplate(tpl)}
-                      className="w-full py-2 px-3 rounded-lg bg-black text-white hover:bg-[#FFE600] hover:text-black font-sans text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>Use Template</span>
-                    </button>
-                  </div>
+                    <span className="text-[11px] font-bold text-emerald-700 tabular-nums">
+                      Budget: R{tpl.budget} →
+                    </span>
+                  </button>
                 ))}
               </div>
             </div>
           )}
         </div>
-
       </div>
 
+      {/* Radix AlertDialog replacing window.confirm() */}
+      <AlertDialog
+        open={Boolean(listToDelete)}
+        onOpenChange={(open) => {
+          if (!open) setListToDelete(null);
+        }}
+      >
+        <AlertDialogContent className="bg-white border-slate-200 text-slate-900">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-display font-black uppercase text-slate-950">
+              Delete Shopping List?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-slate-600 text-xs">
+              Are you sure you want to permanently delete{' '}
+              <strong className="text-slate-900">"{listToDelete?.name}"</strong>? This action cannot
+              be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="cursor-pointer">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDeleteList}
+              className="bg-rose-600 hover:bg-rose-700 text-white cursor-pointer"
+            >
+              Delete List
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

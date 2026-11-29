@@ -34,7 +34,7 @@ import { motion, AnimatePresence } from 'motion/react';
 interface NearbyStoresModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSelectStoreBranch: (branch: SupermarketBranch) => void;
+  onSelectStoreBranch: (branch: BranchWithDistance) => void;
   currentSelectedBranchId?: string;
 }
 
@@ -49,6 +49,15 @@ export function NearbyStoresModal({
   const [locationError, setLocationError] = useState<string | null>(null);
   const [selectedChainFilter, setSelectedChainFilter] = useState<StoreId | 'all'>('all');
   const [radiusKm, setRadiusKm] = useState<number>(25);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   // Trigger GPS retrieval
   const handleDetectGPS = async () => {

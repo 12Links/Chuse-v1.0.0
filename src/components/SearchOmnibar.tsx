@@ -16,6 +16,7 @@ import {
 import { Product } from '../types';
 import { RETAILER_THEMES } from '../lib/retailerTokens';
 import { motion, AnimatePresence } from 'motion/react';
+import { toast } from 'sonner';
 
 interface SearchOmnibarProps {
   value: string;
@@ -109,7 +110,7 @@ export function SearchOmnibar({
   const handleVoiceSearch = () => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      alert("Voice search is not supported in this browser. Please type your search or use modern Chrome/Edge/Safari.");
+      toast.info('Voice search is not supported in this browser. Try Chrome, Edge, or Safari.');
       return;
     }
 
@@ -287,7 +288,7 @@ export function SearchOmnibar({
                                 R{minPrice.toFixed(2)}
                               </span>
                               {retailer && (
-                                <span className={`text-[9.5px] px-1.5 py-0.2 rounded font-sans font-bold ${retailer.badgeBg} ${retailer.badgeText}`}>
+                                <span className={`text-[9.5px] px-1.5 py-0.5 rounded font-sans font-bold ${retailer.badgeBg} ${retailer.badgeText}`}>
                                   {retailer.shortName}
                                 </span>
                               )}
