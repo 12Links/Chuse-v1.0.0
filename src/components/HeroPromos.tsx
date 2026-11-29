@@ -1,36 +1,55 @@
 import React from 'react';
 import { StoreId } from '../types';
 import { RETAILER_THEMES } from '../lib/retailerTokens';
-import { Sparkles, ArrowRight } from 'lucide-react';
+import { ArrowRight, TrendingUp } from 'lucide-react';
 
 interface HeroPromosProps {
   selectedStore: StoreId | 'all';
   onSelectStore: (store: StoreId | 'all') => void;
   onOpenAiWizard?: () => void;
   onOpenSpecials?: () => void;
+  onOpenStats?: () => void;
 }
 
-const STORE_PILLS: Array<{ 
-  id: StoreId | 'all'; 
-  name: string; 
-  dotColor: string; 
-  activeBg: string; 
-}> = [
-  { id: 'all', name: 'All 7 Supermarkets', dotColor: 'bg-slate-900', activeBg: 'bg-slate-950 text-white' },
-  { id: 'checkers', name: 'Checkers', dotColor: 'bg-[#004D40]', activeBg: 'bg-[#004D40] text-[#FFE600]' },
-  { id: 'pnp', name: 'Pick n Pay', dotColor: 'bg-[#0B2B6B]', activeBg: 'bg-[#0B2B6B] text-white' },
-  { id: 'woolworths', name: 'Woolworths', dotColor: 'bg-black', activeBg: 'bg-black text-white' },
-  { id: 'shoprite', name: 'Shoprite', dotColor: 'bg-[#DC2626]', activeBg: 'bg-[#DC2626] text-white' },
-  { id: 'spar', name: 'SPAR', dotColor: 'bg-[#15803D]', activeBg: 'bg-[#15803D] text-white' },
-  { id: 'boxer', name: 'Boxer', dotColor: 'bg-[#EA580C]', activeBg: 'bg-[#EA580C] text-white' },
-  { id: 'foodlovers', name: "Food Lover's", dotColor: 'bg-[#365314]', activeBg: 'bg-[#365314] text-white' },
+const CANONICAL_STORE_ORDER: StoreId[] = [
+  'checkers',
+  'pnp',
+  'woolworths',
+  'shoprite',
+  'spar',
+  'boxer',
+  'foodlovers'
 ];
 
 export default function HeroPromos({
   selectedStore,
   onSelectStore,
-  onOpenSpecials
+  onOpenSpecials,
+  onOpenStats
 }: HeroPromosProps) {
+  const storePills: Array<{
+    id: StoreId | 'all';
+    name: string;
+    dotColor: string;
+    activeClass: string;
+  }> = [
+    {
+      id: 'all',
+      name: 'All 7 Supermarkets',
+      dotColor: 'bg-slate-900',
+      activeClass: 'bg-slate-950 text-white'
+    },
+    ...CANONICAL_STORE_ORDER.map((storeId) => {
+      const theme = RETAILER_THEMES[storeId];
+      return {
+        id: storeId,
+        name: theme.shortName === 'PnP' ? 'Pick n Pay' : theme.shortName === 'Woolies' ? 'Woolworths' : theme.shortName,
+        dotColor: theme.dotColor,
+        activeClass: `${theme.badgeBg} ${theme.badgeText}`
+      };
+    })
+  ];
+
   return (
     <div className="bg-white border border-slate-200 rounded-xl px-3 sm:px-4 py-2 sm:py-2.5 shadow-2xs w-full max-w-full overflow-hidden font-sans">
       <div className="flex items-center justify-between gap-2.5 sm:gap-3 w-full min-w-0">
@@ -42,16 +61,16 @@ export default function HeroPromos({
           </span>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {STORE_PILLS.map((st) => {
+            {storePills.map((st) => {
               const isSelected = selectedStore === st.id;
               return (
                 <button
                   key={st.id}
                   type="button"
                   onClick={() => onSelectStore(st.id)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 font-sans ${
+                  className={`min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 font-sans ${
                     isSelected
-                      ? `${st.activeBg} font-black shadow-xs ring-1 ring-black/10`
+                      ? `${st.activeClass} font-black shadow-xs ring-1 ring-black/10`
                       : 'bg-slate-50 text-slate-700 border border-slate-200 hover:border-slate-300 hover:text-black hover:bg-slate-100'
                   }`}
                 >
@@ -67,17 +86,31 @@ export default function HeroPromos({
           </div>
         </div>
 
-        {/* Right: Active Specials link */}
-        {onOpenSpecials && (
-          <button
-            type="button"
-            onClick={onOpenSpecials}
-            className="hidden md:inline-flex items-center gap-1.5 text-xs font-bold text-slate-950 hover:text-black shrink-0 px-3 py-1.5 rounded-lg bg-[#FFE600] hover:bg-yellow-400 border border-yellow-400 transition-colors cursor-pointer font-sans shadow-2xs"
-          >
-            <span>Active Specials</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        )}
+        {/* Right: Quick Links (Inflation Index on mobile + Active Specials on desktop) */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onOpenStats && (
+            <button
+              type="button"
+              onClick={onOpenStats}
+              className="inline-flex md:hidden items-center gap-1 text-[11px] font-bold text-slate-800 px-2.5 py-1.5 min-h-[36px] rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer font-sans"
+              title="Open Inflation Index"
+            >
+              <TrendingUp className="w-3.5 h-3.5 text-emerald-700" />
+              <span>Index</span>
+            </button>
+          )}
+
+          {onOpenSpecials && (
+            <button
+              type="button"
+              onClick={onOpenSpecials}
+              className="hidden md:inline-flex items-center gap-1.5 text-xs font-bold text-slate-950 hover:text-black shrink-0 px-3 py-1.5 rounded-lg bg-[#FFE600] hover:bg-yellow-400 border border-yellow-400 transition-colors cursor-pointer font-sans shadow-2xs"
+            >
+              <span>Active Specials</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
