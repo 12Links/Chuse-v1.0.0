@@ -26,7 +26,7 @@ import { supabase } from './lib/supabase';
 import { getCurrentUserProfile, loginUser, syncBasket } from './lib/api';
 import { FulfillmentModal, FulfillmentSettings } from './components/FulfillmentModal';
 import { NearbyStoresModal } from './components/NearbyStoresModal';
-import { findNearestBranches } from './lib/locationService';
+import { resolveLocationFromCoordinates, saveUserCoordinates } from './lib/locationService';
 import { SearchOmnibar } from './components/SearchOmnibar';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { Toaster } from './components/ui/sonner';
@@ -272,7 +272,7 @@ function MainPage({ user, setUser }: MainPageProps) {
     };
     fetchLiveProducts();
 
-    // Automatic GPS location update
+    // Automatic GPS location update (supports both metros within 35km and regional SA towns)
     if (typeof navigator !== 'undefined' && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
@@ -282,26 +282,26 @@ function MainPage({ user, setUser }: MainPageProps) {
             accuracy: position.coords.accuracy,
             source: 'gps' as const
           };
-          try {
-            localStorage.setItem('chuse_user_coordinates', JSON.stringify(coords));
-          } catch {}
+          saveUserCoordinates(coords);
 
-          const branches = findNearestBranches(coords, { maxDistanceKm: 35, limit: 1 });
-          if (branches.length > 0) {
-            const closest = branches[0];
+          const resolved = resolveLocationFromCoordinates(coords, 35);
+          if (resolved) {
             setFulfillmentSettings(prev => {
-              if (prev.suburb === closest.suburb && prev.activeStoreBranchId === closest.id) {
+              if (
+                prev.suburb === resolved.suburb &&
+                prev.activeStoreBranchId === resolved.branch?.id
+              ) {
                 return prev;
               }
               const updated: FulfillmentSettings = {
                 ...prev,
-                suburb: closest.suburb,
-                postalCode: closest.postalCode,
-                province: closest.province,
-                hub: closest.city,
-                activeStoreBranchId: closest.id,
-                activeStoreBranchName: closest.name,
-                distanceFormatted: closest.distanceFormatted
+                suburb: resolved.suburb,
+                postalCode: resolved.postalCode,
+                province: resolved.province,
+                hub: resolved.hub,
+                activeStoreBranchId: resolved.branch?.id,
+                activeStoreBranchName: resolved.branch?.name,
+                distanceFormatted: resolved.distanceFormatted
               };
               try {
                 localStorage.setItem('sa_fulfillment_settings', JSON.stringify(updated));
@@ -961,6 +961,12 @@ function MainPage({ user, setUser }: MainPageProps) {
         onClose={() => setIsNearbyStoresModalOpen(false)}
         currentSelectedBranchId={fulfillmentSettings.activeStoreBranchId}
         onSelectStoreBranch={(branch) => {
+          saveUserCoordinates({
+            lat: branch.coordinates.lat,
+            lng: branch.coordinates.lng,
+            suburbName: branch.suburb,
+            source: 'saved'
+          });
           const updated: FulfillmentSettings = {
             ...fulfillmentSettings,
             suburb: branch.suburb,

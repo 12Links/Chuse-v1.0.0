@@ -48,7 +48,12 @@ export function NearbyStoresModal({
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [selectedChainFilter, setSelectedChainFilter] = useState<StoreId | 'all'>('all');
-  const [radiusKm, setRadiusKm] = useState<number>(25);
+  const [radiusKm, setRadiusKm] = useState<number>(35);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setUserCoords(getSavedOrFallbackCoordinates());
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -73,12 +78,13 @@ export function NearbyStoresModal({
     }
   };
 
-  // Compute nearest branches
+  // Compute nearest branches (0 represents nationwide / any distance)
   const nearestBranches = React.useMemo(() => {
     return findNearestBranches(userCoords, {
       storeId: selectedChainFilter,
-      maxDistanceKm: radiusKm,
-      limit: 30
+      maxDistanceKm: radiusKm === 0 ? Infinity : radiusKm,
+      limit: 30,
+      fallbackToNearest: false
     });
   }, [userCoords, selectedChainFilter, radiusKm]);
 
@@ -141,7 +147,13 @@ export function NearbyStoresModal({
                 <strong className="text-slate-900 font-sans font-bold">
                   {userCoords.lat.toFixed(4)}° S, {userCoords.lng.toFixed(4)}° E
                 </strong>{' '}
-                {userCoords.source === 'gps' ? '(Live GPS)' : '(Default: Sandton)'}
+                {userCoords.source === 'gps'
+                  ? '(Live GPS)'
+                  : userCoords.source === 'saved'
+                    ? userCoords.suburbName
+                      ? `(${userCoords.suburbName})`
+                      : '(Saved location)'
+                    : '(Default: Sandton)'}
               </span>
             </div>
 
@@ -209,8 +221,10 @@ export function NearbyStoresModal({
                 className="bg-white border border-slate-200 text-xs rounded px-1.5 py-1 font-sans font-semibold text-slate-800 cursor-pointer focus:outline-none"
               >
                 <option value={10}>10 km</option>
-                <option value={25}>25 km</option>
-                <option value={50}>50 km</option>
+                <option value={35}>35 km</option>
+                <option value={100}>100 km</option>
+                <option value={250}>250 km</option>
+                <option value={0}>All SA</option>
               </select>
             </div>
           </div>
@@ -218,7 +232,10 @@ export function NearbyStoresModal({
           {/* Branches List */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 font-sans">
             <div className="flex items-center justify-between text-xs text-slate-600 font-sans font-bold mb-1">
-              <span>{nearestBranches.length} Supermarkets Found within {radiusKm} km</span>
+              <span>
+                {nearestBranches.length} Supermarkets Found{' '}
+                {radiusKm === 0 ? 'across South Africa' : `within ${radiusKm} km`}
+              </span>
               <span>Sorted by Distance</span>
             </div>
 
@@ -346,17 +363,32 @@ export function NearbyStoresModal({
             {nearestBranches.length === 0 && (
               <div className="p-10 text-center space-y-3 bg-slate-50 rounded-xl border border-slate-200">
                 <MapPin className="w-8 h-8 text-slate-400 mx-auto" />
-                <h4 className="font-bold text-slate-900 text-sm">No supermarkets found within {radiusKm} km</h4>
+                <h4 className="font-bold text-slate-900 text-sm">
+                  No supermarkets found {radiusKm === 0 ? 'for this retailer filter' : `within ${radiusKm} km`}
+                </h4>
                 <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                  Try expanding the search radius to 50 km or click "Use My Exact Location" to refresh GPS coordinates.
+                  Outside major metros, branches can be further apart. Show the closest regional supermarkets across South Africa or refresh your GPS coordinates.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setRadiusKm(50)}
-                  className="px-4 py-2 bg-slate-950 text-white rounded-lg text-xs font-bold font-sans cursor-pointer hover:bg-black transition-colors"
-                >
-                  Expand Radius to 50 km
-                </button>
+                <div className="flex items-center justify-center gap-2 flex-wrap">
+                  {radiusKm !== 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setRadiusKm(0)}
+                      className="px-4 py-2 bg-slate-950 text-white rounded-lg text-xs font-bold font-sans cursor-pointer hover:bg-black transition-colors"
+                    >
+                      Show Closest Across SA
+                    </button>
+                  )}
+                  {selectedChainFilter !== 'all' && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedChainFilter('all')}
+                      className="px-4 py-2 bg-white border border-slate-300 text-slate-900 rounded-lg text-xs font-bold font-sans cursor-pointer hover:bg-slate-100 transition-colors"
+                    >
+                      Show All Brands
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>

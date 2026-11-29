@@ -12,6 +12,7 @@ if CURRENT_DIR not in sys.path:
 from app.database import engine, Base
 import app.models  # Register SQLAlchemy models
 from app.routers.api_v1 import router as api_v1_router
+from app.routers.intelligence import router as intelligence_router
 
 # Synchronize database tables if possible
 try:
@@ -36,6 +37,9 @@ app.add_middleware(
 )
 
 app.include_router(api_v1_router)
+app.include_router(intelligence_router)
+app.include_router(intelligence_router, prefix="/api/v1")
+app.include_router(intelligence_router, prefix="/api/py")
 
 @app.get("/")
 def root():

@@ -178,11 +178,26 @@ ${
           text: m.text
         }));
 
+      let activeProvince = user?.preferredStoreLocation || 'Gauteng';
+      try {
+        const storedFulfillment = localStorage.getItem('sa_fulfillment_settings');
+        if (storedFulfillment) {
+          const parsed = JSON.parse(storedFulfillment);
+          if (parsed?.province) {
+            activeProvince = parsed.suburb
+              ? `${parsed.suburb}, ${parsed.province}`
+              : parsed.province;
+          }
+        }
+      } catch {
+        // Ignore storage read errors
+      }
+
       const requestPayload = {
         message: textToSend,
         basket: basketDetails,
         loyaltyCards: user?.loyaltyCards || {},
-        province: user?.preferredStoreLocation || 'Gauteng',
+        province: activeProvince,
         history
       };
 

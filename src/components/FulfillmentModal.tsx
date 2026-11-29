@@ -1,27 +1,30 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  MapPin, 
-  X, 
-  Search, 
-  Check, 
-  Truck, 
-  Store, 
-  Clock, 
-  Sparkles,
+import {
+  MapPin,
+  X,
+  Search,
+  Check,
+  Truck,
+  Store,
   ChevronRight,
   Navigation,
-  ExternalLink,
   ArrowRight
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  requestUserLocation, 
-  findNearestBranches, 
+import {
+  requestUserLocation,
+  findNearestBranches,
   getSavedOrFallbackCoordinates,
-  BranchWithDistance 
+  saveUserCoordinates,
+  resolveLocationFromCoordinates,
+  searchSuburbs,
+  SA_SUBURBS,
+  SA_PROVINCES,
+  SuburbEntry,
+  BranchWithDistance
 } from '../lib/locationService';
 import { RETAILER_THEMES } from '../lib/retailerTokens';
-import { SupermarketBranch } from '../data/supermarketBranches';
+import { SUPERMARKET_BRANCHES } from '../data/supermarketBranches';
 
 export interface FulfillmentSettings {
   suburb: string;
@@ -42,38 +45,7 @@ interface FulfillmentModalProps {
   onOpenNearbyStores?: () => void;
 }
 
-export const POPULAR_SUBURBS = [
-  // Gauteng - Pretoria & Joburg
-  { suburb: 'Hatfield', postalCode: '0083', province: 'Gauteng', hub: 'Pretoria Central' },
-  { suburb: 'Brooklyn', postalCode: '0181', province: 'Gauteng', hub: 'Pretoria East' },
-  { suburb: 'Menlyn Park', postalCode: '0081', province: 'Gauteng', hub: 'Pretoria East' },
-  { suburb: 'Centurion Mall', postalCode: '0157', province: 'Gauteng', hub: 'Centurion' },
-  { suburb: 'Sandton City', postalCode: '2196', province: 'Gauteng', hub: 'Johannesburg' },
-  { suburb: 'Fourways Hyper', postalCode: '2055', province: 'Gauteng', hub: 'Johannesburg North' },
-  { suburb: 'Rosebank Mall', postalCode: '2196', province: 'Gauteng', hub: 'Johannesburg' },
-  { suburb: 'Bryanston', postalCode: '2191', province: 'Gauteng', hub: 'Johannesburg North' },
-
-  // Western Cape
-  { suburb: 'V&A Waterfront', postalCode: '8001', province: 'Western Cape', hub: 'Cape Town Central' },
-  { suburb: 'Camps Bay', postalCode: '8005', province: 'Western Cape', hub: 'Atlantic Seaboard' },
-  { suburb: 'Sea Point', postalCode: '8005', province: 'Western Cape', hub: 'Atlantic Seaboard' },
-  { suburb: 'Century City', postalCode: '7441', province: 'Western Cape', hub: 'Cape Town Northern' },
-  { suburb: 'Stellenbosch Square', postalCode: '7600', province: 'Western Cape', hub: 'Winelands' },
-  { suburb: 'Claremont', postalCode: '7708', province: 'Western Cape', hub: 'Southern Suburbs' },
-
-  // KwaZulu-Natal
-  { suburb: 'Umhlanga Gateway', postalCode: '4319', province: 'KwaZulu-Natal', hub: 'Durban North' },
-  { suburb: 'Durban North', postalCode: '4051', province: 'KwaZulu-Natal', hub: 'Durban' },
-  { suburb: 'Ballito Junction', postalCode: '4399', province: 'KwaZulu-Natal', hub: 'North Coast' },
-  { suburb: 'Westville', postalCode: '3629', province: 'KwaZulu-Natal', hub: 'Durban West' },
-
-  // Eastern Cape
-  { suburb: 'Summerstrand', postalCode: '6001', province: 'Eastern Cape', hub: 'Gqeberha' },
-  { suburb: 'Beacon Bay', postalCode: '5241', province: 'Eastern Cape', hub: 'East London' },
-
-  // Free State
-  { suburb: 'Westdene', postalCode: '9301', province: 'Free State', hub: 'Bloemfontein' },
-];
+export const POPULAR_SUBURBS: SuburbEntry[] = SA_SUBURBS;
 
 export function FulfillmentModal({
   isOpen,
@@ -85,14 +57,27 @@ export function FulfillmentModal({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMode, setSelectedMode] = useState<'deliveryApp' | 'inStore'>(settings.mode);
   const [tempSettings, setTempSettings] = useState<FulfillmentSettings>(settings);
+  const [customProvince, setCustomProvince] = useState<string>(settings.province || 'KwaZulu-Natal');
 
   // GPS State
   const [isLocating, setIsLocating] = useState(false);
   const [nearbyBranches, setNearbyBranches] = useState<BranchWithDistance[]>(() => {
     const coords = getSavedOrFallbackCoordinates();
-    return findNearestBranches(coords, { maxDistanceKm: 25, limit: 3 });
+    return findNearestBranches(coords, { maxDistanceKm: 35, limit: 3, fallbackToNearest: true });
   });
   const [gpsError, setGpsError] = useState<string | null>(null);
+
+  // Sync modal state whenever it opens or external settings update (e.g. after background GPS)
+  useEffect(() => {
+    if (!isOpen) return;
+    setTempSettings(settings);
+    setSelectedMode(settings.mode);
+    setCustomProvince(settings.province || 'KwaZulu-Natal');
+    const coords = getSavedOrFallbackCoordinates();
+    setNearbyBranches(
+      findNearestBranches(coords, { maxDistanceKm: 35, limit: 3, fallbackToNearest: true })
+    );
+  }, [isOpen, settings]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -105,17 +90,20 @@ export function FulfillmentModal({
 
   if (!isOpen) return null;
 
-  const filteredSuburbs = POPULAR_SUBURBS.filter(item => 
-    item.suburb.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    item.postalCode.includes(searchQuery) ||
-    item.province.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    item.hub.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const trimmedQuery = searchQuery.trim();
+  const filteredSuburbs = searchSuburbs(searchQuery);
+  const isShowingRegionalFallback = nearbyBranches.length > 0 && Boolean(nearbyBranches[0].isOutsideRadius);
 
-  const handleApply = (suburbItem?: typeof POPULAR_SUBURBS[0], branch?: BranchWithDistance) => {
+  const handleApply = (suburbItem?: SuburbEntry, branch?: BranchWithDistance) => {
     let final: FulfillmentSettings;
 
     if (branch) {
+      saveUserCoordinates({
+        lat: branch.coordinates.lat,
+        lng: branch.coordinates.lng,
+        suburbName: branch.suburb,
+        source: 'saved'
+      });
       final = {
         suburb: branch.suburb,
         postalCode: branch.postalCode,
@@ -127,12 +115,28 @@ export function FulfillmentModal({
         distanceFormatted: branch.distanceFormatted
       };
     } else if (suburbItem) {
+      const suburbCoords = {
+        lat: suburbItem.lat,
+        lng: suburbItem.lng,
+        suburbName: suburbItem.suburb,
+        source: 'saved' as const
+      };
+      saveUserCoordinates(suburbCoords);
+      const closestForSuburb = findNearestBranches(suburbCoords, {
+        maxDistanceKm: 35,
+        limit: 1,
+        fallbackToNearest: true
+      })[0];
+
       final = {
         suburb: suburbItem.suburb,
         postalCode: suburbItem.postalCode,
         province: suburbItem.province,
         hub: suburbItem.hub,
-        mode: selectedMode
+        mode: selectedMode,
+        activeStoreBranchId: closestForSuburb?.id,
+        activeStoreBranchName: closestForSuburb?.name,
+        distanceFormatted: closestForSuburb?.distanceFormatted
       };
     } else {
       final = {
@@ -145,33 +149,55 @@ export function FulfillmentModal({
     onClose();
   };
 
+  const handleApplyCustomTown = () => {
+    if (!trimmedQuery) return;
+    const isPostalCode = /^\d{4}$/.test(trimmedQuery);
+    const formattedName = trimmedQuery.replace(/\b\w/g, (c) => c.toUpperCase());
+
+    const final: FulfillmentSettings = {
+      suburb: isPostalCode ? `Postal Area ${trimmedQuery}` : formattedName,
+      postalCode: isPostalCode ? trimmedQuery : '',
+      province: customProvince,
+      hub: customProvince,
+      mode: selectedMode
+    };
+
+    onSave(final);
+    onClose();
+  };
+
   const handleDetectGPS = async () => {
     setIsLocating(true);
     setGpsError(null);
     try {
       const coords = await requestUserLocation();
-      const branches = findNearestBranches(coords, { maxDistanceKm: 35, limit: 3 });
+      const branches = findNearestBranches(coords, {
+        maxDistanceKm: 35,
+        limit: 3,
+        fallbackToNearest: true
+      });
       setNearbyBranches(branches);
 
-      if (branches.length > 0) {
-        const closest = branches[0];
+      const resolved = resolveLocationFromCoordinates(coords, 35);
+      if (resolved) {
         const autoApplied: FulfillmentSettings = {
           ...tempSettings,
-          suburb: closest.suburb,
-          postalCode: closest.postalCode,
-          province: closest.province,
-          hub: closest.city,
-          activeStoreBranchId: closest.id,
-          activeStoreBranchName: closest.name,
-          distanceFormatted: closest.distanceFormatted,
+          suburb: resolved.suburb,
+          postalCode: resolved.postalCode,
+          province: resolved.province,
+          hub: resolved.hub,
+          activeStoreBranchId: resolved.branch?.id,
+          activeStoreBranchName: resolved.branch?.name,
+          distanceFormatted: resolved.distanceFormatted,
           mode: selectedMode
         };
         setTempSettings(autoApplied);
-        // Automatically save and apply immediately without requiring manual update
         onSave(autoApplied);
         setTimeout(() => {
           onClose();
         }, 500);
+      } else {
+        setGpsError('Could not match your GPS coordinates to a South African region. Please search or enter your town below.');
       }
     } catch (err: any) {
       setGpsError(err.message || 'Could not access GPS location.');
@@ -210,7 +236,7 @@ export function FulfillmentModal({
                   Choose Fulfillment & Store
                 </h3>
                 <p className="text-xs text-slate-500 font-sans">
-                  Prices dynamically adjust to your suburb and fulfillment mode
+                  Prices dynamically adjust to your suburb or town and fulfillment mode
                 </p>
               </div>
             </div>
@@ -237,7 +263,7 @@ export function FulfillmentModal({
                       Find Closest Supermarkets
                     </span>
                     <span className="text-[10px] text-slate-500 font-sans">
-                      Uses browser GPS to calculate exact store distances
+                      Uses browser GPS to calculate exact store distances across SA
                     </span>
                   </div>
                 </div>
@@ -263,7 +289,9 @@ export function FulfillmentModal({
               {nearbyBranches.length > 0 && (
                 <div className="space-y-1.5 pt-1 border-t border-amber-200/60">
                   <span className="text-xs font-bold text-slate-600 font-sans block">
-                    Closest Supermarkets Around You:
+                    {isShowingRegionalFallback
+                      ? 'Closest Regional Supermarkets (Outside 35 km Metro Radius):'
+                      : 'Closest Supermarkets Around You:'}
                   </span>
                   <div className="grid grid-cols-1 gap-1.5">
                     {nearbyBranches.map((br) => {
@@ -284,7 +312,7 @@ export function FulfillmentModal({
                               </span>
                               <span className="text-[10px] text-slate-500 font-sans flex items-center gap-1">
                                 <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                                <span>{br.distanceFormatted} away • {br.suburb}</span>
+                                <span>{br.distanceFormatted} away • {br.suburb}, {br.province}</span>
                               </span>
                             </div>
                           </div>
@@ -306,7 +334,7 @@ export function FulfillmentModal({
                       }}
                       className="text-xs font-semibold text-slate-800 hover:text-black hover:underline flex items-center gap-1 pt-1 cursor-pointer font-sans"
                     >
-                      <span>Explore all 30+ supermarkets on live radar</span>
+                      <span>Explore all {SUPERMARKET_BRANCHES.length} supermarkets on live radar</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   )}
@@ -381,10 +409,10 @@ export function FulfillmentModal({
               </div>
             </div>
 
-            {/* 3. Suburb Search & Quick Selection */}
+            {/* 3. Suburb & Regional Town Search */}
             <div className="space-y-2">
               <label className="text-xs font-bold text-slate-700 font-sans block">
-                2. Suburb / Delivery Destination
+                2. Suburb, Town or Delivery Destination
               </label>
 
               <div className="relative">
@@ -393,7 +421,7 @@ export function FulfillmentModal({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search suburb, mall, or postal code (e.g. Sandton, 8001)..."
+                  placeholder="Search town, suburb, or postal code (e.g. Ladysmith, KZN, 3370)..."
                   className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-950 focus:bg-white transition-colors"
                 />
               </div>
@@ -404,7 +432,7 @@ export function FulfillmentModal({
                   const isCurrent = tempSettings.suburb === item.suburb;
                   return (
                     <div
-                      key={item.suburb}
+                      key={`${item.suburb}-${item.postalCode}`}
                       onClick={() => handleApply(item)}
                       className={`p-2.5 sm:p-3 flex items-center justify-between hover:bg-slate-50 cursor-pointer transition-colors ${
                         isCurrent ? 'bg-slate-50 font-bold' : ''
@@ -438,9 +466,31 @@ export function FulfillmentModal({
                 })}
 
                 {filteredSuburbs.length === 0 && (
-                  <div className="p-6 text-center text-xs text-slate-500 font-sans">
-                    No matching suburb found. You can keep{' '}
-                    <span className="font-bold text-slate-900">{tempSettings.suburb}</span> or try searching by postal code.
+                  <div className="p-4 text-center space-y-3 bg-slate-50/70">
+                    <p className="text-xs text-slate-600 font-sans">
+                      <span className="font-bold text-slate-900">"{trimmedQuery}"</span> isn't in our quick directory yet — you can still set it as your town below.
+                    </p>
+                    <div className="flex flex-col sm:flex-row items-center justify-center gap-2">
+                      <select
+                        value={customProvince}
+                        onChange={(e) => setCustomProvince(e.target.value)}
+                        aria-label="Select province for custom location"
+                        className="w-full sm:w-auto bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-slate-950"
+                      >
+                        {SA_PROVINCES.map((prov) => (
+                          <option key={prov} value={prov}>
+                            {prov}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={handleApplyCustomTown}
+                        className="w-full sm:w-auto px-3 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 text-[#FFE600] text-xs font-bold cursor-pointer transition-colors"
+                      >
+                        Use "{trimmedQuery}"
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>

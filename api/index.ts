@@ -27,11 +27,12 @@ if (supabaseUrl && supabaseKey && !supabaseUrl.includes("placeholder-project")) 
 }
 
 // Initialize Gemini API Client
+const geminiApiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "").trim();
 let ai: GoogleGenAI | null = null;
-if (process.env.GEMINI_API_KEY) {
+if (geminiApiKey) {
   try {
     ai = new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY,
+      apiKey: geminiApiKey,
       httpOptions: {
         headers: {
           "User-Agent": "aistudio-build",
@@ -44,7 +45,7 @@ if (process.env.GEMINI_API_KEY) {
   }
 } else {
   console.warn(
-    "[Gemini API] GEMINI_API_KEY not found. Running in mock/fallback mode for AI Savings Wizard."
+    "[Gemini API] GEMINI_API_KEY not found. Running in smart-fallback mode for AI Savings Wizard."
   );
 }
 
@@ -131,18 +132,24 @@ const FALLBACK_PRODUCTS = [
 ];
 
 // Product catalog database loading
-const productsFilePath = path.join(process.cwd(), "synced_products.json");
+const catalogCandidates = [
+  path.join(process.cwd(), "synced_products.json"),
+  path.join(process.cwd(), "src", "data", "initialProducts.json"),
+];
 let productsList: any[] = FALLBACK_PRODUCTS;
-try {
-  if (fs.existsSync(productsFilePath)) {
-    const data = fs.readFileSync(productsFilePath, "utf-8");
-    const parsed = JSON.parse(data);
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      productsList = parsed;
+for (const candidate of catalogCandidates) {
+  try {
+    if (fs.existsSync(candidate)) {
+      const data = fs.readFileSync(candidate, "utf-8");
+      const parsed = JSON.parse(data);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        productsList = parsed;
+        break;
+      }
     }
+  } catch {
+    // Try next candidate
   }
-} catch (err: any) {
-  // Use FALLBACK_PRODUCTS
 }
 
 // Token helper to extract UID from Supabase / JWT token
@@ -666,65 +673,445 @@ app.post("/api/v1/basket/sync", async (req, res) => {
   res.json({ status: "ok", items });
 });
 
-// POST /api/ai/chat
-app.post("/api/ai/chat", async (req, res) => {
-  const { message, basket, history = [] } = req.body;
+const ALL_STORE_IDS = [
+  "checkers",
+  "woolworths",
+  "pnp",
+  "shoprite",
+  "spar",
+  "foodlovers",
+  "boxer",
+] as const;
 
-  if (!message) {
+const STORE_NAMES: Record<string, string> = {
+  checkers: "Checkers",
+  woolworths: "Woolworths",
+  pnp: "Pick n Pay",
+  shoprite: "Shoprite",
+  spar: "SPAR",
+  foodlovers: "Food Lover's Market",
+  boxer: "Boxer Superstores",
+};
+
+const DELIVERY_FEES: Record<string, number> = {
+  checkers: 35,
+  pnp: 35,
+  woolworths: 45,
+  spar: 35,
+  shoprite: 35,
+  foodlovers: 40,
+  boxer: 35,
+};
+
+const LOYALTY_LABELS: Record<string, string> = {
+  checkers: "Checkers Xtra Savings",
+  pnp: "Smart Shopper",
+  woolworths: "W-Rewards",
+  spar: "SPAR Rewards",
+  shoprite: "Shoprite Xtra Savings",
+};
+
+function getEffectiveStorePrice(
+  storeId: string,
+  price: number,
+  onSpecial: boolean,
+  inStock: boolean,
+  loyaltyCards: Record<string, boolean>
+): number | null {
+  if (!inStock || !Number.isFinite(price) || price <= 0) return null;
+  const requiresCard = onSpecial && Boolean(LOYALTY_LABELS[storeId]) && !loyaltyCards[storeId];
+  return Number((requiresCard ? price * 1.05 : price).toFixed(2));
+}
+
+function summarizeAiBasket(basket: any[], loyaltyCards: Record<string, boolean>) {
+  if (!Array.isArray(basket) || basket.length === 0) {
+    return {
+      itemCount: 0,
+      cheapestSingleStore: null as null | {
+        storeId: string;
+        storeName: string;
+        total: number;
+        availableCount: number;
+        missingCount: number;
+      },
+      splitTotal: 0,
+      splitSavings: 0,
+      splitStores: [] as string[],
+      bestPerItem: [] as Array<{
+        name: string;
+        quantity: number;
+        store: string;
+        unitPrice: number;
+        lineTotal: number;
+        onSpecial: boolean;
+      }>,
+    };
+  }
+
+  const singleTotals: Array<{
+    storeId: string;
+    storeName: string;
+    total: number;
+    availableCount: number;
+    missingCount: number;
+  }> = [];
+
+  for (const storeId of ALL_STORE_IDS) {
+    let total = 0;
+    let availableCount = 0;
+    for (const item of basket) {
+      const qty = Math.max(1, Number(item?.quantity) || 1);
+      const match = (item?.prices || []).find((p: any) => p.storeId === storeId);
+      const eff = match
+        ? getEffectiveStorePrice(
+            storeId,
+            Number(match.price),
+            Boolean(match.onSpecial),
+            match.inStock !== false,
+            loyaltyCards
+          )
+        : null;
+      if (eff !== null) {
+        total += eff * qty;
+        availableCount++;
+      }
+    }
+    if (availableCount > 0) {
+      singleTotals.push({
+        storeId,
+        storeName: STORE_NAMES[storeId] || storeId,
+        total: Number(total.toFixed(2)),
+        availableCount,
+        missingCount: basket.length - availableCount,
+      });
+    }
+  }
+
+  singleTotals.sort((a, b) => a.missingCount - b.missingCount || a.total - b.total);
+  const cheapestSingleStore = singleTotals[0] || null;
+
+  let splitTotal = 0;
+  const splitStoresSet = new Set<string>();
+  const bestPerItem: Array<{
+    name: string;
+    quantity: number;
+    store: string;
+    unitPrice: number;
+    lineTotal: number;
+    onSpecial: boolean;
+  }> = [];
+
+  for (const item of basket) {
+    const qty = Math.max(1, Number(item?.quantity) || 1);
+    const candidates = (item?.prices || [])
+      .map((pr: any) => ({
+        storeId: pr.storeId,
+        onSpecial: Boolean(pr.onSpecial),
+        eff: getEffectiveStorePrice(
+          pr.storeId,
+          Number(pr.price),
+          Boolean(pr.onSpecial),
+          pr.inStock !== false,
+          loyaltyCards
+        ),
+      }))
+      .filter((c: any) => c.eff !== null)
+      .sort((a: any, b: any) => a.eff - b.eff);
+
+    if (candidates.length > 0) {
+      const best = candidates[0];
+      const lineTotal = Number((best.eff * qty).toFixed(2));
+      splitTotal += lineTotal;
+      const storeLabel = STORE_NAMES[best.storeId] || best.storeId;
+      splitStoresSet.add(storeLabel);
+      bestPerItem.push({
+        name: item.name || item.productId,
+        quantity: qty,
+        store: storeLabel,
+        unitPrice: best.eff,
+        lineTotal,
+        onSpecial: best.onSpecial,
+      });
+    }
+  }
+
+  splitTotal = Number(splitTotal.toFixed(2));
+  const splitSavings = cheapestSingleStore
+    ? Number(Math.max(0, cheapestSingleStore.total - splitTotal).toFixed(2))
+    : 0;
+
+  return {
+    itemCount: basket.reduce((sum, i) => sum + Math.max(1, Number(i?.quantity) || 1), 0),
+    cheapestSingleStore,
+    splitTotal,
+    splitSavings,
+    splitStores: Array.from(splitStoresSet).sort(),
+    bestPerItem: bestPerItem.slice(0, 8),
+  };
+}
+
+function buildSmartAiFallback(
+  message: string,
+  province: string,
+  loyaltyCards: Record<string, boolean>,
+  summary: ReturnType<typeof summarizeAiBasket>
+): string {
+  const lowerMsg = message.toLowerCase();
+  const activeCards = Object.entries(loyaltyCards || {})
+    .filter(([, enabled]) => Boolean(enabled))
+    .map(([k]) => LOYALTY_LABELS[k] || k);
+
+  const cardsLine =
+    activeCards.length > 0
+      ? `Active loyalty cards factored in: **${activeCards.join(", ")}**.`
+      : "Tip: Enable your **Checkers Xtra Savings** or **Smart Shopper** cards in Settings to unlock member-only shelf specials.";
+
+  if (summary.cheapestSingleStore && summary.itemCount > 0) {
+    const itemLines = summary.bestPerItem
+      .slice(0, 5)
+      .map(
+        (it) =>
+          `- **${it.name}** (x${it.quantity}): **R${it.lineTotal.toFixed(2)}** at **${it.store}**${
+            it.onSpecial ? " *(On Special)*" : ""
+          }`
+      )
+      .join("\n");
+
+    if (lowerMsg.includes("split") || lowerMsg.includes("cheapest") || lowerMsg.includes("optim")) {
+      return `**Howzit from ${province}!** Here is your sharpest basket breakdown in ZAR:\n\n- **Best Single Store:** **${summary.cheapestSingleStore.storeName}** at **R${summary.cheapestSingleStore.total.toFixed(2)}**\n- **Optimal Split Basket:** **R${summary.splitTotal.toFixed(2)}** across **${summary.splitStores.join(", ")}** (saves **R${summary.splitSavings.toFixed(2)}** vs. one store)\n\n**Cheapest picks per item:**\n${itemLines}\n\n${cardsLine}`;
+    }
+
+    if (lowerMsg.includes("swap") || lowerMsg.includes("house") || lowerMsg.includes("brand")) {
+      return `**Lekker!** Swapping branded items in your **${summary.itemCount}-item** basket to SA house-brands can trim another **15%–22%** off your **R${summary.cheapestSingleStore.total.toFixed(2)}** total:\n\n- **Checkers:** Swap to **Housebrand** or **Simple Truth**\n- **Pick n Pay:** Look for **No Name** & **Smart Shopper** specials\n- **Shoprite / Boxer:** Bulk 2kg–10kg staples usually beat smaller packs by 12%+\n\n${cardsLine}`;
+    }
+
+    return `**Howzit!** Looking at your **${summary.itemCount}-item** basket in **${province}**:\n\n- **Lowest single-store total:** **${summary.cheapestSingleStore.storeName}** at **R${summary.cheapestSingleStore.total.toFixed(2)}**\n- **Multi-store split total:** **R${summary.splitTotal.toFixed(2)}** (extra **R${summary.splitSavings.toFixed(2)}** saved)\n\n**Top picks from your basket:**\n${itemLines}\n\n${cardsLine}`;
+  }
+
+  if (lowerMsg.includes("swap") || lowerMsg.includes("house")) {
+    return `**Lekker!** Swapping to house-brands is the fastest way to save in **${province}**! 🛒\n\n- **Checkers House Brand** or **Simple Truth**\n- **PnP No Name** or **Smart Shopper** specials\n- **SPAR Brand** & **Boxer** bulk alternatives\n\nAdd a few items to your basket and I'll calculate exact ZAR savings for your list!`;
+  }
+
+  return `**Howzit!** I am the **chuse. Saving Wizard** for **${province}**!\n\nI can help you optimize your grocery budget across **Checkers, Pick n Pay, Woolworths, Shoprite, SPAR, Food Lover's Market, and Boxer**. Add staples like bread, milk, or eggs to your basket and ask me to **split my basket** or **suggest brand swaps**!`;
+}
+
+// POST /api/py/optimize & /api/optimize (local dev + Express parity with FastAPI)
+app.post(["/api/py/optimize", "/api/optimize"], (req, res) => {
+  const {
+    items = [],
+    excludedStores = [],
+    loyaltyCards = {},
+    includeDelivery = false,
+  } = req.body || {};
+
+  if (!Array.isArray(items) || items.length === 0) {
+    return res.json({ singleStoreBest: null, splitStoreBest: null });
+  }
+
+  const excludedSet = new Set<string>(excludedStores);
+  const allowedStores = ALL_STORE_IDS.filter((s) => !excludedSet.has(s));
+  if (allowedStores.length === 0) {
+    return res.json({ singleStoreBest: null, splitStoreBest: null });
+  }
+
+  const productById = new Map<string, any>(productsList.map((p) => [String(p.id), p]));
+  const hydrated = items
+    .map((it: any) => ({
+      product: productById.get(String(it.productId)),
+      quantity: Math.max(1, Number(it.quantity) || 1),
+    }))
+    .filter((entry: any) => Boolean(entry.product));
+
+  if (hydrated.length === 0) {
+    return res.json({ singleStoreBest: null, splitStoreBest: null });
+  }
+
+  const singleCandidates: Array<{ storeId: string; total: number; missingItems: string[] }> = [];
+  for (const storeId of allowedStores) {
+    let subtotal = 0;
+    let availableCount = 0;
+    const missingItems: string[] = [];
+
+    for (const { product, quantity } of hydrated) {
+      const match = (product.prices || []).find((p: any) => p.storeId === storeId);
+      const eff = match
+        ? getEffectiveStorePrice(
+            storeId,
+            Number(match.price),
+            Boolean(match.onSpecial),
+            match.inStock !== false,
+            loyaltyCards
+          )
+        : null;
+      if (eff !== null) {
+        subtotal += eff * quantity;
+        availableCount++;
+      } else {
+        missingItems.push(String(product.name || product.id));
+      }
+    }
+
+    if (availableCount === 0) continue;
+    const deliveryFee = includeDelivery ? DELIVERY_FEES[storeId] || 35 : 0;
+    singleCandidates.push({
+      storeId,
+      total: Number((subtotal + deliveryFee).toFixed(2)),
+      missingItems,
+    });
+  }
+
+  singleCandidates.sort((a, b) => a.missingItems.length - b.missingItems.length || a.total - b.total);
+  const singleStoreBest = singleCandidates[0] || null;
+
+  const allocations: any[] = [];
+  let splitSubtotal = 0;
+  const usedStores = new Set<string>();
+
+  for (const { product, quantity } of hydrated) {
+    const validOptions = (product.prices || [])
+      .filter((p: any) => p.storeId && !excludedSet.has(p.storeId))
+      .map((p: any) => ({
+        storeId: p.storeId,
+        onSpecial: Boolean(p.onSpecial),
+        unitPrice: getEffectiveStorePrice(
+          p.storeId,
+          Number(p.price),
+          Boolean(p.onSpecial),
+          p.inStock !== false,
+          loyaltyCards
+        ),
+      }))
+      .filter((opt: any) => opt.unitPrice !== null)
+      .sort((a: any, b: any) => a.unitPrice - b.unitPrice);
+
+    if (validOptions.length > 0) {
+      const best = validOptions[0];
+      const lineTotal = Number((best.unitPrice * quantity).toFixed(2));
+      splitSubtotal += lineTotal;
+      usedStores.add(best.storeId);
+      allocations.push({
+        productId: String(product.id),
+        productName: String(product.name),
+        quantity,
+        storeId: best.storeId,
+        unitPrice: best.unitPrice,
+        lineTotal,
+        onSpecial: best.onSpecial,
+      });
+    }
+  }
+
+  const splitDelivery = includeDelivery
+    ? Array.from(usedStores).reduce((sum, sId) => sum + (DELIVERY_FEES[sId] || 35), 0)
+    : 0;
+  const splitTotal = Number((splitSubtotal + splitDelivery).toFixed(2));
+  const savingsVsSingleStore = singleStoreBest
+    ? Number(Math.max(0, singleStoreBest.total - splitTotal).toFixed(2))
+    : 0;
+
+  return res.json({
+    singleStoreBest,
+    splitStoreBest:
+      allocations.length > 0
+        ? {
+            total: splitTotal,
+            savingsVsSingleStore,
+            allocations,
+          }
+        : null,
+  });
+});
+
+// POST /api/ai/chat, /api/ai/wizard & /api/py/ai-wizard
+app.post(["/api/ai/chat", "/api/ai/wizard", "/api/py/ai-wizard"], async (req, res) => {
+  const {
+    message,
+    basket = [],
+    loyaltyCards = {},
+    province = "Gauteng",
+    history = [],
+  } = req.body || {};
+
+  if (!message || !String(message).trim()) {
     return res.status(400).json({ error: "Missing message parameter" });
   }
 
-  if (!ai) {
-    let replyText = "";
-    const lowerMsg = message.toLowerCase();
-    if (lowerMsg.includes("split")) {
-      replyText = `**Howzit!** I see you're looking to split your shopping basket for maximum savings! 🇿🇦\n\nBased on your current basket, I recommend splitting your trip between **Checkers** (for bulk and staples) and **Shoprite** (for lowest commodity prices). This split strategy typically saves you around **12% to 15%** on your basic household staples!`;
-    } else if (lowerMsg.includes("swap") || lowerMsg.includes("house")) {
-      replyText = `**Lekker!** Swapping to house-brands is the fastest way to save! 🛒\n\nTry swapping brand-name items for:\n- **Checkers House Brand** or **Simple Truth**\n- **PnP No Name** or **Smart Shopper** specials\n- **SPAR Brand** alternatives\n\nThese simple swaps can put up to **20% back in your pocket** immediately!`;
-    } else {
-      replyText = `**Howzit!** I am the chuse. Saving Wizard! 🌟\n\nI can help you optimize your grocery budget, find house-brand swaps, or suggest budget South African recipes. Try adding basic staples like bread and milk, and ask me to "split my basket" or "suggest brand swaps"!`;
-    }
-    return res.json({ text: replyText });
-  }
+  const cleanMessage = String(message).trim();
+  const summary = summarizeAiBasket(basket, loyaltyCards);
 
-  try {
-    const systemInstruction = `You are the chuse. Saving Wizard! 🌟
+  if (ai) {
+    try {
+      const activeCards = Object.entries(loyaltyCards || {})
+        .filter(([, enabled]) => Boolean(enabled))
+        .map(([k]) => LOYALTY_LABELS[k] || k);
+
+      const systemInstruction = `You are the chuse. Saving Wizard! 🌟
 You are a personalized, Gemini-powered South African grocery budget coach and retail strategist.
-You compare prices across popular South African stores: Woolworths, Checkers, Pick n Pay, Shoprite, SPAR, and Boxer.
+You compare prices in South African Rand (ZAR / R) across Woolworths, Checkers, Pick n Pay, Shoprite, SPAR, Food Lover's Market, and Boxer.
+Shopper Province/Region: ${province}
+Active Loyalty Cards: ${activeCards.length > 0 ? activeCards.join(", ") : "None enabled"}
 
-When answering, always use friendly, objective, and professional South African slang like "Howzit!", "lekker", "banger", "chuse" or "ZAR" where appropriate.
-Provide specific, actionable grocery budget advice, split shopping tips, or smart house-brand swaps.
+When answering, use friendly, practical South African phrasing ("Howzit!", "lekker", "R") where natural.
+Always cite real Rand amounts from the basket summary below when available, and format tips cleanly with markdown bullets.
+
+Computed Basket Summary:
+${JSON.stringify(summary, null, 2)}
 
 Current Shopping Basket Context:
 ${JSON.stringify(basket || [], null, 2)}
 `;
 
-    const contents = [
-      ...history.map((h: any) => ({
-        role: h.role === "user" ? "user" : "model",
-        parts: [{ text: h.text }],
-      })),
-      {
-        role: "user",
-        parts: [{ text: message }],
-      },
-    ];
+      const contents = [
+        ...(Array.isArray(history) ? history : [])
+          .slice(-10)
+          .filter((h: any) => h?.text && String(h.text).trim())
+          .map((h: any) => ({
+            role: h.role === "user" ? "user" : "model",
+            parts: [{ text: String(h.text).trim() }],
+          })),
+        {
+          role: "user",
+          parts: [{ text: cleanMessage }],
+        },
+      ];
 
-    const aiResponse = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents,
-      config: {
-        systemInstruction,
-      },
-    });
+      let generatedText = "";
+      for (const modelName of ["gemini-2.5-flash", "gemini-2.0-flash"]) {
+        try {
+          const aiResponse = await ai.models.generateContent({
+            model: modelName,
+            contents,
+            config: { systemInstruction },
+          });
+          if (aiResponse.text && aiResponse.text.trim()) {
+            generatedText = aiResponse.text.trim();
+            break;
+          }
+        } catch (modelErr: any) {
+          console.warn(`[Gemini API] ${modelName} failed:`, modelErr.message);
+        }
+      }
 
-    res.json({
-      text: aiResponse.text || "I was unable to generate a response. Please try again.",
-    });
-  } catch (err: any) {
-    console.error("[Gemini API Error]", err.message);
-    res.status(500).json({ error: "Failed to generate savings advice", details: err.message });
+      if (generatedText) {
+        return res.json({
+          reply: generatedText,
+          text: generatedText,
+          source: "gemini",
+          basketSummary: summary,
+        });
+      }
+    } catch (err: any) {
+      console.error("[Gemini API Error]", err.message);
+    }
   }
+
+  const fallbackText = buildSmartAiFallback(cleanMessage, province, loyaltyCards, summary);
+  return res.json({
+    reply: fallbackText,
+    text: fallbackText,
+    source: "smart-fallback",
+    basketSummary: summary,
+  });
 });
 
 export default app;
