@@ -11,8 +11,7 @@ import {
   X,
   ExternalLink,
   ShoppingCart,
-  TrendingDown,
-  Flame
+  TrendingDown
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PriceHistoryChart } from './PriceHistoryChart';
@@ -111,18 +110,18 @@ export default function InteractiveSpecialDeals({
   return (
     <div id="specials-section" className="space-y-4 font-sans">
       {/* Header + Quick Filters */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 shadow-2xs space-y-3">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg sm:text-xl font-black text-slate-950 font-display uppercase tracking-tight flex items-center gap-2">
-              <Flame className="w-5 h-5 text-amber-500 fill-[#FFE600]" />
-              Live SA Supermarket Specials
+            <h2 className="text-lg sm:text-xl font-bold text-slate-950 font-display tracking-tight flex items-center gap-2">
+              <Tag className="w-4 h-4 text-emerald-700" />
+              Weekly Supermarket Specials
             </h2>
-            <p className="text-xs text-slate-500 font-medium">
-              Tap any deal to view 30-day price history and compare all 7 stores
+            <p className="text-xs text-slate-500">
+              Tap any item to check 30-day price history and compare all 7 supermarkets
             </p>
           </div>
-          <span className="text-xs font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg self-start sm:self-auto tabular-nums">
+          <span className="text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg self-start sm:self-auto tabular-nums">
             {filteredSpecials.length} active {filteredSpecials.length === 1 ? 'special' : 'specials'}
           </span>
         </div>
@@ -131,9 +130,9 @@ export default function InteractiveSpecialDeals({
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 text-xs">
           {(
             [
-              { id: 'all' as SpecialFilter, label: 'All Specials', icon: Tag },
-              { id: 'biggestPct' as SpecialFilter, label: 'Biggest % Off', icon: TrendingDown },
-              { id: 'multibuys' as SpecialFilter, label: 'Multi-Buys', icon: Layers },
+              { id: 'all' as SpecialFilter, label: 'All specials', icon: Tag },
+              { id: 'biggestPct' as SpecialFilter, label: 'Biggest % off', icon: TrendingDown },
+              { id: 'multibuys' as SpecialFilter, label: 'Multi-buys', icon: Layers },
               { id: 'under50' as SpecialFilter, label: 'Under R50', icon: Percent }
             ]
           ).map(({ id, label, icon: Icon }) => {
@@ -143,9 +142,9 @@ export default function InteractiveSpecialDeals({
                 key={id}
                 type="button"
                 onClick={() => setQuickFilter(id)}
-                className={`min-h-[36px] px-3 py-1.5 rounded-full font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border ${
+                className={`min-h-[40px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border ${
                   active
-                    ? 'bg-slate-950 text-[#FFE600] border-slate-950 shadow-xs'
+                    ? 'bg-slate-950 text-[#FFE600] border-slate-950'
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
                 }`}
               >
@@ -155,18 +154,18 @@ export default function InteractiveSpecialDeals({
             );
           })}
 
-          <span className="w-px h-4 bg-slate-300 mx-1 shrink-0" />
+          <span className="w-px h-5 bg-slate-200 mx-1 shrink-0" />
 
           <button
             type="button"
             onClick={() => setStoreFilter('all')}
-            className={`min-h-[36px] px-2.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap cursor-pointer border ${
+            className={`min-h-[40px] px-3 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer border active:scale-[0.98] transition-all ${
               storeFilter === 'all'
-                ? 'bg-[#FFE600] text-slate-950 border-yellow-400'
+                ? 'bg-[#FFE600] text-slate-950 border-amber-300 font-bold'
                 : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
             }`}
           >
-            All Stores
+            All stores
           </button>
 
           {STORES.map(store => {
@@ -177,9 +176,9 @@ export default function InteractiveSpecialDeals({
                 key={store.id}
                 type="button"
                 onClick={() => setStoreFilter(active ? 'all' : store.id)}
-                className={`min-h-[36px] px-2.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap cursor-pointer border transition-all ${
+                className={`min-h-[40px] px-3 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer border active:scale-[0.98] transition-all ${
                   active
-                    ? `${theme.badgeBg} ${theme.badgeText} border-transparent shadow-xs`
+                    ? `${theme.badgeBg} ${theme.badgeText} border-transparent`
                     : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
                 }`}
               >
@@ -280,10 +279,10 @@ export default function InteractiveSpecialDeals({
                 </div>
               </div>
 
-              {/* Action Row: Add to Basket / Live Stepper + Compare */}
-              <div className="flex items-center gap-1.5 pt-2 border-t border-slate-100 mt-auto">
+              {/* Action Row: Single Clear Add / Stepper (44px tap target) */}
+              <div className="pt-2 border-t border-slate-100 mt-auto">
                 {qtyInBasket > 0 ? (
-                  <div className="flex-1 flex items-center justify-between bg-slate-950 text-white rounded-lg p-0.5 sm:p-1 shadow-xs min-h-[40px]">
+                  <div className="w-full flex items-center justify-between bg-slate-950 text-white rounded-xl p-1 min-h-[44px]">
                     <button
                       type="button"
                       onClick={() => {
@@ -293,16 +292,16 @@ export default function InteractiveSpecialDeals({
                           updateQuantity?.(special.product.id, -1);
                         }
                       }}
-                      className="w-8 h-8 rounded hover:bg-slate-800 flex items-center justify-center text-[#FFE600] active:scale-95 transition-all cursor-pointer"
+                      className="w-9 h-9 rounded-lg hover:bg-slate-800 flex items-center justify-center text-[#FFE600] active:scale-95 transition-all cursor-pointer"
                       aria-label={qtyInBasket <= 1 ? `Remove ${special.product.name}` : `Decrease quantity`}
                     >
                       {qtyInBasket <= 1 ? (
-                        <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                        <Trash2 className="w-4 h-4 text-red-400" />
                       ) : (
-                        <Minus className="w-3.5 h-3.5 stroke-[3]" />
+                        <Minus className="w-4 h-4 stroke-[2.5]" />
                       )}
                     </button>
-                    <span className="font-black text-xs text-white px-1 tabular-nums">
+                    <span className="font-bold text-sm text-white px-2 tabular-nums">
                       {qtyInBasket}
                     </span>
                     <button
@@ -310,10 +309,10 @@ export default function InteractiveSpecialDeals({
                       onClick={() =>
                         updateQuantity ? updateQuantity(special.product.id, 1) : addToBasket(special.product.id)
                       }
-                      className="w-8 h-8 rounded hover:bg-slate-800 flex items-center justify-center text-[#FFE600] active:scale-95 transition-all cursor-pointer"
+                      className="w-9 h-9 rounded-lg hover:bg-slate-800 flex items-center justify-center text-[#FFE600] active:scale-95 transition-all cursor-pointer"
                       aria-label="Increase quantity"
                     >
-                      <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                      <Plus className="w-4 h-4 stroke-[2.5]" />
                     </button>
                   </div>
                 ) : (
@@ -321,21 +320,12 @@ export default function InteractiveSpecialDeals({
                     type="button"
                     id={`add-special-${special.product.id}`}
                     onClick={() => addToBasket(special.product.id)}
-                    className="flex-1 min-h-[40px] py-2 px-2 sm:px-3 rounded-lg bg-[#FFE600] hover:bg-yellow-400 active:scale-98 text-slate-950 font-extrabold text-[11px] sm:text-xs transition-all cursor-pointer flex items-center justify-center gap-1 border border-yellow-400 shadow-2xs"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#FFE600] hover:bg-[#F5DC00] active:scale-[0.98] text-slate-950 font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-amber-300/80"
                   >
-                    <Plus className="w-3.5 h-3.5 stroke-[3]" />
-                    <span className="sm:hidden">Add</span>
-                    <span className="hidden sm:inline">Add to Basket</span>
+                    <Plus className="w-4 h-4 stroke-[2.5]" />
+                    <span>Add to basket</span>
                   </button>
                 )}
-
-                <button
-                  type="button"
-                  onClick={() => setInspectProduct(special.product)}
-                  className="hidden sm:inline-flex min-h-[40px] items-center justify-center px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 hover:text-slate-950 text-[11px] font-bold transition-colors cursor-pointer shrink-0"
-                >
-                  History
-                </button>
               </div>
             </div>
           );
@@ -384,20 +374,20 @@ export default function InteractiveSpecialDeals({
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: '100%', opacity: 0 }}
               transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-              className="bg-white rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-safe max-w-xl w-full max-h-[92vh] overflow-y-auto shadow-2xl relative z-10 border border-slate-200 space-y-5 font-sans"
+              className="bg-white rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 pb-safe max-w-xl w-full max-h-[90dvh] overflow-y-auto shadow-xl relative z-10 border border-slate-200 space-y-5 font-sans"
             >
               <div className="sm:hidden w-10 h-1 rounded-full bg-slate-300 mx-auto -mt-1 mb-2" />
 
               <div className="flex items-start justify-between border-b border-slate-200 pb-4">
-                <div className="flex items-center gap-3.5">
+                <div className="flex items-center gap-3.5 min-w-0">
                   <img
                     src={inspectProduct.imageUrl || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=120'}
                     alt={inspectProduct.name}
                     className="w-14 h-14 rounded-lg object-contain bg-slate-50 p-2 border border-slate-200 shrink-0"
                   />
-                  <div>
-                    <span className="text-xs font-semibold text-slate-500 block">
-                      {inspectProduct.category} • {inspectProduct.unit}
+                  <div className="min-w-0">
+                    <span className="text-xs font-medium text-slate-500 block">
+                      {inspectProduct.category} · {inspectProduct.unit}
                     </span>
                     <h3 className="text-base font-bold text-slate-950 leading-tight">
                       {inspectProduct.name}
@@ -407,7 +397,7 @@ export default function InteractiveSpecialDeals({
                 <button
                   type="button"
                   onClick={() => setInspectProduct(null)}
-                  className="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 hover:text-black cursor-pointer shrink-0"
+                  className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center text-slate-500 hover:text-slate-950 transition-all cursor-pointer shrink-0"
                   aria-label="Close"
                 >
                   <X className="w-4 h-4" />

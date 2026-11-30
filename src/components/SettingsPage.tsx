@@ -221,20 +221,25 @@ export default function SettingsPage({
 
   return (
     <div id="settings-view" className="max-w-3xl mx-auto space-y-8">
-      {/* Settings Grid Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800 transition-colors duration-200">
+      {/* Settings Header */}
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-5 border-b border-slate-200">
         <div>
-          <h2 className="text-2xl font-black text-slate-900 dark:text-white uppercase">Chuse User Hub & Settings</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-450 font-medium mt-1">Manage loyalty card integrations, provinces, matching rules and profiles</p>
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-950 font-display tracking-tight">
+            Account & Preferences
+          </h2>
+          <p className="text-xs text-slate-500 mt-1">
+            Manage delivery region, loyalty cards, cloud sync, and account details
+          </p>
         </div>
-        
+
         {user && (
           <button
+            type="button"
             onClick={onLogout}
-            className="inline-flex items-center gap-2 px-4.5 py-2.5 rounded-full text-xs font-black text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/15 border border-rose-200 dark:border-rose-900/30 transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl text-xs font-semibold text-red-700 hover:bg-red-50 active:scale-[0.98] border border-red-200 transition-all cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
-            <span>Sign Out Profile</span>
+            <span>Sign out</span>
           </button>
         )}
       </div>
@@ -358,7 +363,7 @@ export default function SettingsPage({
                 <button
                   type="button"
                   onClick={onOpenFulfillmentModal}
-                  className="px-4 py-2.5 rounded-xl bg-slate-950 hover:bg-black text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition-colors"
+                  className="min-h-[44px] px-4 rounded-xl bg-slate-950 hover:bg-slate-800 active:scale-[0.98] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all"
                 >
                   <MapPin className="w-3.5 h-3.5 text-[#FFE600]" />
                   <span>Change Suburb & Pricing</span>
@@ -367,10 +372,10 @@ export default function SettingsPage({
                 <button
                   type="button"
                   onClick={onOpenNearbyStoresModal}
-                  className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs transition-colors"
+                  className="min-h-[44px] px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all"
                 >
                   <Navigation className="w-3.5 h-3.5 text-slate-700" />
-                  <span>Find Stores on GPS Radar</span>
+                  <span>Find Nearby Supermarkets</span>
                 </button>
               </div>
             </div>

@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { 
   MapPin, 
   Navigation, 
-  ScanBarcode, 
-  Sparkles, 
-  ShoppingBag, 
+  ScanBarcode,
+  ShoppingBag,
   ArrowRight, 
   Check, 
   X,

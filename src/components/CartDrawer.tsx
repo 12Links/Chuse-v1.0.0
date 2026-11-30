@@ -14,7 +14,7 @@ import {
   Check,
   Store,
   Layers,
-  Sparkles,
+  MessageSquareText,
   SlidersHorizontal,
   Truck,
   AlertCircle
@@ -325,35 +325,35 @@ export default function CartDrawer({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 350 }}
-            className="fixed inset-y-0 right-0 w-full max-w-full sm:max-w-xl bg-white shadow-2xl z-55 flex flex-col border-l border-slate-200 font-sans"
+            className="fixed top-0 bottom-0 right-0 h-dvh w-full max-w-full sm:max-w-xl bg-white shadow-xl z-55 flex flex-col border-l border-slate-200 font-sans pr-safe"
           >
             {/* Header */}
-            <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/80 pt-safe">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-[#FFE600] flex items-center justify-center text-slate-950 font-black shadow-xs">
+            <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/90 pt-safe">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#FFE600] flex items-center justify-center text-slate-950 shrink-0 border border-amber-300/60">
                   <ShoppingBag className="w-5 h-5" />
                 </div>
-                <div>
-                  <h3 className="text-base font-black text-slate-950 uppercase font-display flex items-center gap-2 tracking-tight">
+                <div className="min-w-0">
+                  <h3 className="text-base font-bold text-slate-950 font-display flex items-center gap-2 tracking-tight">
                     My Basket
-                    <span className="text-xs bg-slate-200 text-slate-800 px-2 py-0.5 rounded-full font-sans font-bold tabular-nums">
+                    <span className="text-xs bg-slate-200 text-slate-800 px-2 py-0.5 rounded-full font-sans font-semibold tabular-nums">
                       {totalItemsCount} {totalItemsCount === 1 ? 'item' : 'items'}
                     </span>
                   </h3>
-                  <span className="text-xs text-slate-500 font-sans">
-                    Multi-retailer price audit • {province}
+                  <span className="text-xs text-slate-500 font-sans block truncate">
+                    Compare across 7 supermarkets · {province}
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 {basketDetails.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setShowStoreControls(!showStoreControls)}
-                    className={`min-h-[36px] px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer inline-flex items-center gap-1 ${
+                    className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold border transition-all active:scale-95 cursor-pointer inline-flex items-center gap-1.5 ${
                       showStoreControls || excludedStores.length > 0
-                        ? 'bg-[#FFE600] border-yellow-400 text-slate-950'
+                        ? 'bg-[#FFE600] border-amber-300 text-slate-950'
                         : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
                     }`}
                     title="Filter supermarkets & delivery tradeoff"
@@ -361,7 +361,7 @@ export default function CartDrawer({
                     <SlidersHorizontal className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">Stores</span>
                     {excludedStores.length > 0 && (
-                      <span className="bg-slate-950 text-white text-[9.5px] px-1.5 rounded-full tabular-nums">
+                      <span className="bg-slate-950 text-white text-[10px] px-1.5 rounded-full tabular-nums">
                         -{excludedStores.length}
                       </span>
                     )}
@@ -371,7 +371,7 @@ export default function CartDrawer({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-9 h-9 rounded-lg bg-white border border-slate-200 hover:border-slate-300 flex items-center justify-center text-slate-500 hover:text-black cursor-pointer transition-colors"
+                  className="w-11 h-11 rounded-xl bg-white border border-slate-200 hover:border-slate-300 active:scale-95 flex items-center justify-center text-slate-500 hover:text-slate-950 cursor-pointer transition-all"
                   aria-label="Close Basket"
                 >
                   <X className="w-4 h-4" />
@@ -529,7 +529,7 @@ export default function CartDrawer({
                 </div>
               ) : (
                 <>
-                  {/* Contextual AI Savings Wizard CTA */}
+                  {/* Contextual AI Budget Coach CTA */}
                   {onOpenAiWizard && (
                     <button
                       type="button"
@@ -537,23 +537,23 @@ export default function CartDrawer({
                         onClose();
                         onOpenAiWizard();
                       }}
-                      className="w-full p-3 rounded-xl bg-slate-950 hover:bg-slate-900 text-white border border-slate-800 flex items-center justify-between gap-3 cursor-pointer transition-all shadow-xs group"
+                      className="w-full min-h-[52px] p-3.5 rounded-xl bg-slate-950 hover:bg-slate-900 active:scale-[0.99] text-white border border-slate-800 flex items-center justify-between gap-3 cursor-pointer transition-all group"
                     >
-                      <div className="flex items-center gap-2.5 text-left">
-                        <div className="w-8 h-8 rounded-lg bg-[#FFE600] text-slate-950 flex items-center justify-center shrink-0">
-                          <Sparkles className="w-4 h-4 fill-slate-950" />
+                      <div className="flex items-center gap-3 text-left">
+                        <div className="w-9 h-9 rounded-lg bg-[#FFE600] text-slate-950 flex items-center justify-center shrink-0">
+                          <MessageSquareText className="w-4 h-4" />
                         </div>
                         <div>
-                          <span className="text-xs font-black text-[#FFE600] block leading-tight">
-                            Ask AI to Cut My Basket
+                          <span className="text-xs font-bold text-white block leading-tight">
+                            Ask AI Coach to trim this basket
                           </span>
-                          <span className="text-[10.5px] text-slate-300 font-medium block mt-0.5">
-                            Get custom ZAR budget tips, swaps & meal plans
+                          <span className="text-[11px] text-slate-300 block mt-0.5">
+                            Budget swaps, split tips & ZAR meal ideas
                           </span>
                         </div>
                       </div>
-                      <span className="text-[10px] font-black uppercase bg-white/10 text-[#FFE600] px-2.5 py-1 rounded-md shrink-0 group-hover:bg-[#FFE600] group-hover:text-slate-950 transition-colors">
-                        Launch
+                      <span className="text-xs font-semibold bg-white/10 text-[#FFE600] px-2.5 py-1 rounded-lg shrink-0 group-hover:bg-[#FFE600] group-hover:text-slate-950 transition-colors">
+                        Open
                       </span>
                     </button>
                   )}
@@ -572,7 +572,7 @@ export default function CartDrawer({
                           return (
                             <div
                               key={group.storeId}
-                              className="rounded-xl border border-slate-200 overflow-hidden bg-white shadow-2xs"
+                              className={`rounded-xl border border-slate-200 border-l-4 ${retailer?.borderAccent || 'border-l-slate-900'} overflow-hidden bg-white`}
                             >
                               <div className="p-2.5 sm:p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                                 <div className="flex items-center gap-2">
@@ -757,21 +757,21 @@ export default function CartDrawer({
                     </div>
                   )}
 
-                  {/* Embedded Smart House-Brand Swaps (Fixed atomic swap!) */}
+                  {/* Lower-Price House-Brand Swaps */}
                   {availableSwaps.length > 0 && (
                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
                       <div className="flex items-center gap-1.5 text-xs font-sans font-bold text-slate-900 tracking-tight">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                        <span>Smart Staple Swaps</span>
+                        <TrendingDown className="w-3.5 h-3.5 text-emerald-700" />
+                        <span>Lower-price staple swaps</span>
                       </div>
                       <div className="space-y-2">
                         {availableSwaps.map(swap => (
                           <div
                             key={`${swap.currentProduct.id}-${swap.targetProduct.id}`}
-                            className="p-3 bg-white rounded-lg border border-slate-200 flex items-center justify-between gap-3 text-xs shadow-2xs"
+                            className="p-3 bg-white rounded-lg border border-slate-200 flex items-center justify-between gap-3 text-xs"
                           >
                             <div className="min-w-0 flex-1">
-                              <span className="font-bold text-slate-900 block font-sans">
+                              <span className="font-semibold text-slate-900 block font-sans">
                                 {swap.targetProduct.name}
                               </span>
                               <span className="text-[11px] text-emerald-700 font-sans font-semibold block whitespace-normal break-words leading-snug mt-0.5 tabular-nums">
@@ -786,7 +786,7 @@ export default function CartDrawer({
                                   `Swapped to ${swap.targetProduct.name} — saved ~R${swap.savings.toFixed(2)}`
                                 );
                               }}
-                              className="min-h-[36px] px-3 py-1.5 rounded-md bg-[#FFE600] hover:bg-yellow-400 text-slate-950 font-bold text-[10.5px] uppercase font-sans cursor-pointer shrink-0 shadow-2xs transition-colors"
+                              className="min-h-[40px] px-3.5 rounded-lg bg-[#FFE600] hover:bg-[#F5DC00] active:scale-95 text-slate-950 font-bold text-xs font-sans cursor-pointer shrink-0 border border-amber-300/80 transition-all"
                             >
                               Swap
                             </button>

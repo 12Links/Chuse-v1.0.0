@@ -224,11 +224,11 @@ export default function StatsDashboard({
       {/* Header + Quick CTA */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
         <div>
-          <h2 className="text-2xl font-black text-slate-950 font-display uppercase tracking-tight">
-            South African Grocery Inflation Index
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-950 font-display tracking-tight">
+            Grocery Price Index
           </h2>
-          <p className="text-xs text-slate-600 font-medium mt-0.5">
-            Live multi-supermarket benchmark across all 7 major SA retailers
+          <p className="text-xs text-slate-500 mt-0.5">
+            Basket benchmark across all 7 major South African supermarkets
           </p>
         </div>
 
@@ -236,10 +236,10 @@ export default function StatsDashboard({
           <button
             type="button"
             onClick={handleAddEssentials}
-            className="min-h-[42px] px-4 py-2 rounded-xl bg-[#FFE600] hover:bg-yellow-400 text-slate-950 font-extrabold text-xs border border-yellow-400 shadow-xs inline-flex items-center gap-2 cursor-pointer self-start sm:self-auto transition-all active:scale-95"
+            className="min-h-[44px] px-4 rounded-xl bg-[#FFE600] hover:bg-[#F5DC00] text-slate-950 font-bold text-xs border border-amber-300/80 inline-flex items-center gap-2 cursor-pointer self-start sm:self-auto transition-all active:scale-[0.98]"
           >
             <ShoppingCart className="w-4 h-4" />
-            <span>Add Essential Basket ({essentialItems.length}) to Cart</span>
+            <span>Add Essential Basket ({essentialItems.length})</span>
           </button>
         )}
       </div>
