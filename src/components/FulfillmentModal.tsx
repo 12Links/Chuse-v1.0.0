@@ -223,27 +223,27 @@ export function FulfillmentModal({
           initial={{ scale: 0.96, opacity: 0, y: 10 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
           exit={{ scale: 0.96, opacity: 0, y: 10 }}
-          className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-hidden shadow-2xl relative z-10 border border-slate-200 flex flex-col font-sans"
+          className="bg-white rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-hidden shadow-xl relative z-10 border border-slate-200 flex flex-col font-sans"
         >
           {/* Header */}
           <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#FFE600] flex items-center justify-center text-slate-950 font-bold shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-[#FFE600] flex items-center justify-center text-slate-950 font-bold border border-amber-300/60">
                 <MapPin className="w-5 h-5 text-slate-900" />
               </div>
               <div>
-                <h3 className="text-base font-black text-slate-950 font-display tracking-tight leading-snug">
+                <h3 className="text-base font-bold text-slate-950 font-display tracking-tight leading-snug">
                   Choose Fulfillment & Store
                 </h3>
                 <p className="text-xs text-slate-500 font-sans">
-                  Prices dynamically adjust to your suburb or town and fulfillment mode
+                  Prices adjust to your town and delivery mode
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:border-slate-300 flex items-center justify-center text-slate-500 hover:text-slate-950 cursor-pointer transition-colors"
+              className="w-11 h-11 rounded-xl bg-white border border-slate-200 hover:border-slate-300 active:scale-95 flex items-center justify-center text-slate-500 hover:text-slate-950 cursor-pointer transition-all shrink-0"
               aria-label="Close"
             >
               <X className="w-4 h-4" />
@@ -416,13 +416,13 @@ export function FulfillmentModal({
               </label>
 
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search town, suburb, or postal code (e.g. Ladysmith, KZN, 3370)..."
-                  className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-950 focus:bg-white transition-colors"
+                  className="w-full min-h-[44px] pl-10 pr-3 py-2 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 focus:bg-white transition-colors"
                 />
               </div>
 
@@ -498,11 +498,11 @@ export function FulfillmentModal({
           </div>
 
           {/* Footer */}
-          <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
-            <div className="text-[11px] text-slate-600 font-sans">
+          <div className="p-4 pb-safe border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+            <div className="text-xs text-slate-600 font-sans truncate">
               Currently: <strong className="text-slate-900">{tempSettings.suburb}</strong>{' '}
               {tempSettings.distanceFormatted && (
-                <span className="text-emerald-700 font-sans font-bold">
+                <span className="text-emerald-700 font-sans font-semibold tabular-nums">
                   ({tempSettings.distanceFormatted})
                 </span>
               )}
@@ -510,7 +510,7 @@ export function FulfillmentModal({
             <button
               type="button"
               onClick={() => handleApply()}
-              className="px-4 py-2 bg-[#FFE600] hover:bg-yellow-400 text-slate-950 font-bold text-xs rounded-lg transition-colors cursor-pointer border border-yellow-400 shadow-xs"
+              className="min-h-[44px] px-4 bg-[#FFE600] hover:bg-[#F5DC00] active:scale-[0.98] text-slate-950 font-bold text-xs rounded-xl transition-all cursor-pointer border border-amber-300/80 shrink-0"
             >
               Apply Settings
             </button>

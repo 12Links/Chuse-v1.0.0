@@ -24,7 +24,6 @@ import {
   AlertCircle, 
   Truck, 
   Store,
-  Sparkles,
   ChevronRight,
   Filter,
   Zap
@@ -107,20 +106,20 @@ export function NearbyStoresModal({
           initial={{ scale: 0.96, opacity: 0, y: 12 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
           exit={{ scale: 0.96, opacity: 0, y: 12 }}
-          className="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-hidden shadow-2xl relative z-10 border border-slate-200 flex flex-col font-sans"
+          className="bg-white rounded-2xl max-w-2xl w-full max-h-[90dvh] overflow-hidden shadow-xl relative z-10 border border-slate-200 flex flex-col font-sans"
         >
           {/* Header */}
           <div className="p-4 sm:p-5 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#FFE600] flex items-center justify-center text-slate-950 font-bold shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-[#FFE600] flex items-center justify-center text-slate-950 font-bold border border-amber-300/60">
                 <Navigation className="w-5 h-5 text-slate-950" />
               </div>
               <div>
-                <h3 className="text-base sm:text-lg font-black text-slate-950 font-display tracking-tight leading-snug">
-                  Supermarkets Close to You
+                <h3 className="text-base sm:text-lg font-bold text-slate-950 font-display tracking-tight leading-snug">
+                  Nearby Supermarkets
                 </h3>
                 <p className="text-xs text-slate-500 font-sans">
-                  Real-time GPS proximity, trading hours & online delivery fulfillment
+                  GPS distance, trading hours & delivery availability
                 </p>
               </div>
             </div>
@@ -128,7 +127,7 @@ export function NearbyStoresModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:border-slate-300 flex items-center justify-center text-slate-500 hover:text-black cursor-pointer transition-colors"
+              className="w-11 h-11 rounded-xl bg-white border border-slate-200 hover:border-slate-300 active:scale-95 flex items-center justify-center text-slate-500 hover:text-slate-950 cursor-pointer transition-all shrink-0"
               aria-label="Close"
             >
               <X className="w-4 h-4" />
@@ -308,7 +307,7 @@ export function NearbyStoresModal({
                           </span>
                         )}
                         {branch.hasLiquorShop && (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-sans font-bold bg-purple-50 text-purple-900">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-sans font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                             Liquor
                           </span>
                         )}
@@ -394,14 +393,14 @@ export function NearbyStoresModal({
           </div>
 
           {/* Footer */}
-          <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-xs text-slate-600 font-sans">
+          <div className="p-4 pb-safe border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2 text-xs text-slate-600 font-sans">
             <span>
-              Tip: Setting your store dynamically loads exact branch shelf pricing and delivery slots.
+              Setting your store loads branch pricing and delivery availability.
             </span>
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 font-bold text-slate-800 cursor-pointer"
+              className="min-h-[44px] px-4 rounded-xl bg-white border border-slate-200 hover:border-slate-300 active:scale-95 font-semibold text-slate-800 cursor-pointer shrink-0 transition-all"
             >
               Done
             </button>

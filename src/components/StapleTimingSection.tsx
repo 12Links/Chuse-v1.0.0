@@ -1,14 +1,10 @@
 import React from 'react';
 import { Product, StapleTimingAnalysis } from '../types';
-import { 
-  Bookmark, 
-  BookmarkCheck, 
-  Calendar, 
-  TrendingDown, 
-  TrendingUp, 
-  Clock, 
-  CheckCircle2, 
-  AlertTriangle,
+import {
+  Bookmark,
+  BookmarkCheck,
+  Calendar,
+  Clock,
   Lightbulb
 } from 'lucide-react';
 
@@ -42,184 +38,168 @@ export const StapleTimingSection: React.FC<StapleTimingSectionProps> = ({
   } = analysis;
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3.5 shadow-2xs font-sans">
+    <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3.5 font-sans">
       {/* Header & Status Pill */}
-      <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+      <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
           <div className="flex items-center gap-1.5 mb-1">
-            <Clock className="w-3.5 h-3.5 text-slate-700" />
-            <span className="text-xs font-semibold text-slate-500 font-sans">
-              {isStaple ? 'Price Check & Buy Timing' : 'Price Cycle Predictor'}
+            <Clock className="w-3.5 h-3.5 text-slate-500" />
+            <span className="text-xs font-medium text-slate-500">
+              {isStaple ? 'Best time to buy' : '30-day price check'}
             </span>
           </div>
-          <h4 className="text-sm font-black text-slate-950 font-sans tracking-tight">
+          <h4 className="text-sm font-bold text-slate-950 tracking-tight">
             {headline}
           </h4>
         </div>
 
-        {/* Status Pill */}
         <span
-          className={`shrink-0 inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-md border font-sans ${
+          className={`shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${
             status === 'buy'
-              ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
               : status === 'fair'
-              ? 'bg-amber-50 text-amber-800 border-amber-300'
-              : 'bg-rose-50 text-rose-700 border-rose-300'
+                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                : 'bg-red-50 text-red-700 border-red-200'
           }`}
         >
           <span
             className={`w-2 h-2 rounded-full ${
-              status === 'buy' ? 'bg-emerald-600 animate-pulse' : status === 'fair' ? 'bg-amber-500' : 'bg-rose-500'
+              status === 'buy'
+                ? 'bg-emerald-600'
+                : status === 'fair'
+                  ? 'bg-amber-500'
+                  : 'bg-red-600'
             }`}
           />
           {badgeLabel}
         </span>
       </div>
 
-      {/* 3-Segment Tactile Timing Gauge */}
+      {/* 3-Segment Timing Gauge */}
       <div>
-        <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1.5 font-sans">
-          <span>Timing Gauge</span>
-          <span className="flex items-center gap-1.5">
-            <span className={`w-2 h-2 rounded-full ${status === 'buy' ? 'bg-emerald-500' : status === 'fair' ? 'bg-amber-500' : 'bg-rose-500'}`} />
-            <span>{status === 'buy' ? 'Stock Up Zone' : status === 'fair' ? 'Normal Range' : 'Elevated Peak'}</span>
+        <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5">
+          <span className="font-medium">Price position</span>
+          <span className="font-semibold text-slate-700">
+            {status === 'buy'
+              ? 'Good time to stock up'
+              : status === 'fair'
+                ? 'Normal shelf price'
+                : 'Above recent average'}
           </span>
         </div>
         <div className="grid grid-cols-3 gap-1.5">
-          {/* Wait Segment */}
           <div
-            className={`py-1.5 px-2 rounded-md text-center border transition-all ${
+            className={`py-2 px-2 rounded-lg text-center border transition-colors ${
               status === 'wait'
-                ? 'bg-rose-100 border-rose-400 text-rose-900 font-black ring-1 ring-rose-400'
-                : 'bg-slate-50 border-slate-200 text-slate-400 font-bold opacity-60'
+                ? 'bg-red-50 border-red-300 text-red-800 font-bold'
+                : 'bg-slate-50 border-slate-200 text-slate-400 font-medium'
             }`}
           >
-            <span className="text-xs font-bold block font-sans">1. Wait</span>
-            <span className="text-[10px] font-sans text-slate-500 hidden sm:inline">Price Peak</span>
+            <span className="text-xs block">Wait</span>
+            <span className="text-[10px] opacity-80 hidden sm:inline">Near peak</span>
           </div>
 
-          {/* Fair Segment */}
           <div
-            className={`py-1.5 px-2 rounded-md text-center border transition-all ${
+            className={`py-2 px-2 rounded-lg text-center border transition-colors ${
               status === 'fair'
-                ? 'bg-amber-100 border-amber-400 text-amber-900 font-black ring-1 ring-amber-400'
-                : 'bg-slate-50 border-slate-200 text-slate-400 font-bold opacity-60'
+                ? 'bg-amber-50 border-amber-300 text-amber-900 font-bold'
+                : 'bg-slate-50 border-slate-200 text-slate-400 font-medium'
             }`}
           >
-            <span className="text-xs font-bold block font-sans">2. Fair</span>
-            <span className="text-[10px] font-sans text-slate-500 hidden sm:inline">Normal Shelf</span>
+            <span className="text-xs block">Fair</span>
+            <span className="text-[10px] opacity-80 hidden sm:inline">Average price</span>
           </div>
 
-          {/* Buy Now Segment */}
           <div
-            className={`py-1.5 px-2 rounded-md text-center border transition-all ${
+            className={`py-2 px-2 rounded-lg text-center border transition-colors ${
               status === 'buy'
-                ? 'bg-emerald-100 border-emerald-400 text-emerald-950 font-black ring-1 ring-emerald-400'
-                : 'bg-slate-50 border-slate-200 text-slate-400 font-bold opacity-60'
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-bold'
+                : 'bg-slate-50 border-slate-200 text-slate-400 font-medium'
             }`}
           >
-            <span className="text-xs font-bold block font-sans">3. Buy Now</span>
-            <span className="text-[10px] font-sans text-slate-500 hidden sm:inline">30d Low / Sale</span>
+            <span className="text-xs block">Buy now</span>
+            <span className="text-[10px] opacity-80 hidden sm:inline">30-day low</span>
           </div>
         </div>
       </div>
 
       {/* 4-Metric Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 font-sans">
-        <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-          <span className="text-[10px] text-slate-500 block font-semibold">
-            Today's Best
-          </span>
-          <span className="text-sm font-black text-slate-950 block tabular-nums">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+          <span className="text-[11px] text-slate-500 block">Lowest today</span>
+          <span className="text-sm font-bold text-slate-950 block tabular-nums mt-0.5">
             R{currentBestPrice.toFixed(2)}
           </span>
-          <span className="text-[10px] text-slate-500 truncate block">
-            {bestStoreName}
-          </span>
+          <span className="text-[11px] text-slate-500 truncate block">{bestStoreName}</span>
         </div>
 
-        <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-          <span className="text-[10px] text-slate-500 block font-semibold">
-            30-Day Low
-          </span>
-          <span className="text-sm font-black text-emerald-700 block tabular-nums">
+        <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+          <span className="text-[11px] text-slate-500 block">30-day low</span>
+          <span className="text-sm font-bold text-emerald-700 block tabular-nums mt-0.5">
             R{thirtyDayMin.toFixed(2)}
           </span>
-          <span className="text-[10px] text-slate-500 block">
-            Lowest seen
-          </span>
+          <span className="text-[11px] text-slate-500 block">Best recorded</span>
         </div>
 
-        <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-          <span className="text-[10px] text-slate-500 block font-semibold">
-            30-Day Avg
-          </span>
-          <span className="text-sm font-black text-slate-700 block tabular-nums">
+        <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+          <span className="text-[11px] text-slate-500 block">30-day avg</span>
+          <span className="text-sm font-bold text-slate-800 block tabular-nums mt-0.5">
             R{thirtyDayAvg.toFixed(2)}
           </span>
-          <span className="text-[10px] text-slate-500 block">
+          <span className="text-[11px] text-slate-500 block tabular-nums">
             {diffFromAvgPercent < 0 ? `${diffFromAvgPercent}% below` : `+${diffFromAvgPercent}% above`}
           </span>
         </div>
 
-        <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-          <span className="text-[10px] text-slate-500 block font-semibold">
-            30-Day Peak
-          </span>
-          <span className="text-sm font-black text-slate-800 block tabular-nums">
+        <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+          <span className="text-[11px] text-slate-500 block">30-day high</span>
+          <span className="text-sm font-bold text-slate-800 block tabular-nums mt-0.5">
             R{thirtyDayMax.toFixed(2)}
           </span>
-          <span className="text-[10px] text-slate-500 block">
-            Worst price
-          </span>
+          <span className="text-[11px] text-slate-500 block">Highest seen</span>
         </div>
       </div>
 
-      {/* Explanation & Retail Advice */}
-      <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1.5 text-xs text-slate-700">
-        <p className="font-medium leading-relaxed font-sans">
-          {explanation}
-        </p>
-        <p className="text-xs font-bold text-slate-900 flex items-center gap-1.5 font-sans">
-          <Lightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-          <span>Advice: {recommendedAction}</span>
+      {/* Summary & Advice */}
+      <div className="p-3 bg-slate-50 rounded-lg border border-slate-200/80 space-y-1.5 text-xs text-slate-700">
+        <p className="leading-relaxed">{explanation}</p>
+        <p className="font-semibold text-slate-900 flex items-center gap-1.5">
+          <Lightbulb className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+          <span>{recommendedAction}</span>
         </p>
       </div>
 
-      {/* South African Supermarket Flyer Cycle Note */}
-      <div className="flex items-start gap-2 p-2.5 bg-amber-50/70 border border-amber-200/80 rounded-lg text-xs text-amber-900 font-sans">
+      {/* Promo Cycle Note */}
+      <div className="flex items-start gap-2.5 p-3 bg-amber-50/60 border border-amber-200/80 rounded-lg text-xs text-amber-950">
         <Calendar className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-        <div className="text-[11px] leading-snug">
-          <span className="font-bold text-xs block font-sans text-amber-900">
-            SA Supermarket Promo Cycle
-          </span>
-          <span>{flyerCycleNote}</span>
+        <div className="leading-snug">
+          <span className="font-semibold block text-amber-950">Weekly flyer cycle</span>
+          <span className="text-amber-900/90">{flyerCycleNote}</span>
         </div>
       </div>
 
-      {/* Watchlist / Tracked Staple Button */}
-      <div className="pt-1">
-        <button
-          onClick={() => onToggleTrack(product.id)}
-          className={`w-full py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer border ${
-            isTracked
-              ? 'bg-slate-950 text-[#FFE600] border-black hover:bg-slate-900'
-              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-          }`}
-        >
-          {isTracked ? (
-            <>
-              <BookmarkCheck className="w-4 h-4 text-[#FFE600]" />
-              <span>Tracking This Staple (Saved in Local Storage)</span>
-            </>
-          ) : (
-            <>
-              <Bookmark className="w-4 h-4 text-slate-500" />
-              <span>Track Staple for Weekly Price Drops</span>
-            </>
-          )}
-        </button>
-      </div>
+      {/* Watchlist Toggle */}
+      <button
+        type="button"
+        onClick={() => onToggleTrack(product.id)}
+        className={`w-full min-h-[44px] px-3 rounded-xl text-xs font-semibold transition-all active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer border ${
+          isTracked
+            ? 'bg-slate-950 text-[#FFE600] border-slate-950 hover:bg-slate-800'
+            : 'bg-white text-slate-800 border-slate-200 hover:bg-slate-50'
+        }`}
+      >
+        {isTracked ? (
+          <>
+            <BookmarkCheck className="w-4 h-4 text-[#FFE600]" />
+            <span>Saved to tracked staples</span>
+          </>
+        ) : (
+          <>
+            <Bookmark className="w-4 h-4 text-slate-500" />
+            <span>Track staple for price drops</span>
+          </>
+        )}
+      </button>
     </div>
   );
 };

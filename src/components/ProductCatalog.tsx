@@ -505,60 +505,60 @@ export default function ProductCatalog({
         <button
           type="button"
           onClick={() => setActivePromoFilter('all')}
-          className={`min-h-[36px] px-3 py-1.5 rounded-full font-bold whitespace-nowrap transition-all cursor-pointer border ${
+          className={`min-h-[40px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer border ${
             activePromoFilter === 'all'
-              ? 'bg-slate-950 text-white border-slate-950 shadow-xs'
+              ? 'bg-slate-950 text-white border-slate-950'
               : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
           }`}
         >
-          All Items ({products.length})
+          All items ({products.length})
         </button>
 
         <button
           type="button"
           onClick={() => setActivePromoFilter(activePromoFilter === 'specials' ? 'all' : 'specials')}
-          className={`min-h-[36px] px-3 py-1.5 rounded-full font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border ${
+          className={`min-h-[40px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border ${
             activePromoFilter === 'specials'
-              ? 'bg-[#FFE600] text-slate-950 border-yellow-400 font-black shadow-xs'
+              ? 'bg-[#FFE600] text-slate-950 border-amber-300 font-bold'
               : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
           }`}
         >
           <Tag className="w-3.5 h-3.5 text-amber-600" />
-          <span>Specials Only ({filterCounts.specials})</span>
+          <span>Specials ({filterCounts.specials})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActivePromoFilter(activePromoFilter === 'multibuys' ? 'all' : 'multibuys')}
-          className={`min-h-[36px] px-3 py-1.5 rounded-full font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border ${
+          className={`min-h-[40px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border ${
             activePromoFilter === 'multibuys'
-              ? 'bg-[#004D40] text-[#FFE600] border-[#004D40] font-black shadow-xs'
+              ? 'bg-slate-950 text-[#FFE600] border-slate-950 font-bold'
               : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
           }`}
         >
-          <Layers className="w-3.5 h-3.5 text-teal-600" />
-          <span>Multi-Buys ({filterCounts.multibuys})</span>
+          <Layers className="w-3.5 h-3.5 text-slate-500" />
+          <span>Multi-buys ({filterCounts.multibuys})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActivePromoFilter(activePromoFilter === 'drops' ? 'all' : 'drops')}
-          className={`min-h-[36px] px-3 py-1.5 rounded-full font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border ${
+          className={`min-h-[40px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border ${
             activePromoFilter === 'drops'
-              ? 'bg-emerald-700 text-white border-emerald-700 font-black shadow-xs'
+              ? 'bg-emerald-700 text-white border-emerald-700 font-bold'
               : 'bg-white text-emerald-800 border-slate-200 hover:border-emerald-300'
           }`}
         >
           <TrendingDown className="w-3.5 h-3.5" />
-          <span>Price Drops &lt;30d ({filterCounts.drops})</span>
+          <span>Price drops ({filterCounts.drops})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActivePromoFilter(activePromoFilter === 'tracked' ? 'all' : 'tracked')}
-          className={`min-h-[36px] px-3 py-1.5 rounded-full font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border ${
+          className={`min-h-[40px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border ${
             activePromoFilter === 'tracked'
-              ? 'bg-slate-950 text-[#FFE600] border-slate-950 font-black shadow-xs'
+              ? 'bg-slate-950 text-[#FFE600] border-slate-950 font-bold'
               : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
           }`}
         >
@@ -567,17 +567,17 @@ export default function ProductCatalog({
               activePromoFilter === 'tracked' ? 'fill-[#FFE600] text-[#FFE600]' : 'text-slate-400'
             }`}
           />
-          <span>Saved Staples ({filterCounts.tracked})</span>
+          <span>Saved ({filterCounts.tracked})</span>
         </button>
 
-        <span className="w-px h-4 bg-slate-300 mx-1 shrink-0" />
+        <span className="w-px h-5 bg-slate-200 mx-1 shrink-0" />
 
         {/* Composable Dietary Filters */}
         {(
           [
             { tag: 'Halaal' as DietaryFilter, icon: ShieldCheck, activeBg: 'bg-emerald-700 text-white border-emerald-700' },
-            { tag: 'Vegan' as DietaryFilter, icon: Leaf, activeBg: 'bg-green-700 text-white border-green-700' },
-            { tag: 'Gluten-Free' as DietaryFilter, icon: CheckCircle2, activeBg: 'bg-amber-600 text-white border-amber-600' }
+            { tag: 'Vegan' as DietaryFilter, icon: Leaf, activeBg: 'bg-emerald-700 text-white border-emerald-700' },
+            { tag: 'Gluten-Free' as DietaryFilter, icon: CheckCircle2, activeBg: 'bg-amber-700 text-white border-amber-700' }
           ]
         ).map(({ tag, icon: Icon, activeBg }) => {
           const isActive = activeDietaryFilters.includes(tag);
@@ -587,9 +587,9 @@ export default function ProductCatalog({
               type="button"
               onClick={() => toggleDietaryFilter(tag)}
               aria-pressed={isActive}
-              className={`min-h-[36px] px-2.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 border font-sans ${
+              className={`min-h-[40px] px-3 rounded-full text-xs font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border font-sans ${
                 isActive
-                  ? `${activeBg} shadow-xs`
+                  ? activeBg
                   : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
               }`}
             >
@@ -690,14 +690,14 @@ export default function ProductCatalog({
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as any)}
-            className="w-full sm:w-auto min-h-[38px] px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-slate-950 cursor-pointer shadow-2xs font-sans"
+            className="w-full sm:w-auto min-h-[44px] px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer font-sans"
             aria-label="Sort products"
           >
             <option value="popular">Sort: Most Popular</option>
-            <option value="bestTimeToBuy">Sort: Best Price Drops (Stock Up)</option>
-            <option value="lowestPrice">Sort: Price (Low to High)</option>
-            <option value="biggestSavings">Sort: Highest Multi-Store Savings</option>
-            <option value="name">Sort: Name (A-Z)</option>
+            <option value="bestTimeToBuy">Sort: Best Time to Buy</option>
+            <option value="lowestPrice">Sort: Lowest Price Today</option>
+            <option value="biggestSavings">Sort: Biggest Multi-Store Savings</option>
+            <option value="name">Sort: Name (A–Z)</option>
           </select>
         </div>
       </div>
@@ -750,32 +750,32 @@ export default function ProductCatalog({
             const timing = timingAnalyses.get(product.id);
 
             return (
-              <div
+              <article
                 key={product.id}
-                className="bg-white rounded-xl border border-slate-200/90 p-2.5 sm:p-3.5 flex flex-col justify-between hover:border-slate-300 hover:shadow-md transition-all duration-200 shadow-2xs group relative min-w-0"
+                className="bg-white rounded-xl border border-slate-200 p-2.5 sm:p-3.5 flex flex-col justify-between hover:border-slate-300 transition-colors group relative min-w-0"
                 id={`product-card-${product.id}`}
               >
                 <div>
-                  {/* Product Image Packshot Box */}
+                  {/* 1. Product Image */}
                   <div
                     onClick={() => openInspectProduct(product)}
-                    className="relative aspect-square w-full rounded-lg bg-slate-50/80 p-2.5 sm:p-3 mb-2 flex items-center justify-center cursor-pointer group-hover:bg-slate-100/60 transition-colors"
+                    className="relative aspect-square w-full rounded-lg bg-slate-50 p-2.5 sm:p-3 mb-2.5 flex items-center justify-center cursor-pointer transition-colors group-hover:bg-slate-100/70"
                   >
                     {promoBadgeText ? (
                       <span
-                        className={`absolute top-1.5 left-1.5 z-10 text-[9px] sm:text-[10px] font-sans font-bold whitespace-nowrap px-1.5 sm:px-2 py-0.5 rounded shadow-xs ${
+                        className={`absolute top-1.5 left-1.5 z-10 text-[10px] font-sans font-semibold whitespace-nowrap px-2 py-0.5 rounded-md ${
                           bestRetailer ? `${bestRetailer.badgeBg} ${bestRetailer.badgeText}` : 'bg-slate-950 text-white'
                         }`}
                       >
                         {promoBadgeText}
                       </span>
                     ) : timing?.status === 'buy' ? (
-                      <span className="absolute top-1.5 left-1.5 z-10 text-[9px] sm:text-[10px] font-sans font-bold whitespace-nowrap px-1.5 sm:px-2 py-0.5 rounded bg-emerald-700 text-white shadow-xs">
-                        Best Drop
+                      <span className="absolute top-1.5 left-1.5 z-10 text-[10px] font-sans font-semibold whitespace-nowrap px-2 py-0.5 rounded-md bg-emerald-700 text-white">
+                        Lowest 30d
                       </span>
                     ) : null}
 
-                    {/* Watchlist Toggle */}
+                    {/* Watchlist Toggle (40px tap ergonomics) */}
                     <button
                       type="button"
                       onClick={(e) => {
@@ -783,29 +783,29 @@ export default function ProductCatalog({
                         toggleTrackStaple(product.id);
                         setTrackedIds(getTrackedStapleIds());
                       }}
-                      className={`absolute top-1.5 right-1.5 p-1.5 rounded-md border transition-all z-10 cursor-pointer ${
+                      className={`absolute top-1 right-1 w-9 h-9 rounded-lg border flex items-center justify-center transition-colors active:scale-95 z-10 cursor-pointer ${
                         trackedIds.includes(product.id)
-                          ? 'bg-slate-950 text-[#FFE600] border-slate-950 shadow-xs'
-                          : 'bg-white/95 hover:bg-white text-slate-400 hover:text-slate-950 border-slate-200 shadow-2xs'
+                          ? 'bg-slate-950 text-[#FFE600] border-slate-950'
+                          : 'bg-white/95 hover:bg-white text-slate-400 hover:text-slate-900 border-slate-200'
                       }`}
                       title={
                         trackedIds.includes(product.id)
-                          ? 'Saved in Local Storage (Tracking)'
-                          : 'Track price drops for this staple'
+                          ? 'Saved to tracked staples'
+                          : 'Track staple for price drops'
                       }
                       aria-label={trackedIds.includes(product.id) ? 'Untrack staple' : 'Track staple'}
                     >
                       {trackedIds.includes(product.id) ? (
-                        <BookmarkCheck className="w-3.5 h-3.5 text-[#FFE600]" />
+                        <BookmarkCheck className="w-4 h-4 text-[#FFE600]" />
                       ) : (
-                        <Bookmark className="w-3.5 h-3.5" />
+                        <Bookmark className="w-4 h-4" />
                       )}
                     </button>
 
                     <img
                       src={product.imageUrl || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=300'}
                       alt={product.name}
-                      className="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-200"
+                      className="w-full h-full object-contain mix-blend-multiply transition-transform duration-200 group-hover:scale-[1.03]"
                       loading="lazy"
                       onError={(e) => {
                         (e.target as HTMLImageElement).src = `https://placehold.co/200x200?text=${encodeURIComponent(
@@ -815,34 +815,34 @@ export default function ProductCatalog({
                     />
 
                     {product.unit && (
-                      <span className="absolute bottom-1.5 right-1.5 text-[9.5px] sm:text-[10px] font-sans bg-white/95 text-slate-800 px-1.5 py-0.5 rounded border border-slate-200 font-bold shadow-2xs">
+                      <span className="absolute bottom-1.5 right-1.5 text-[10px] font-sans bg-white/95 text-slate-700 px-1.5 py-0.5 rounded border border-slate-200 font-semibold">
                         {product.unit}
                       </span>
                     )}
                   </div>
 
-                  {/* Title & Category */}
-                  <div className="mb-1.5 sm:mb-2">
-                    <span className="text-[9.5px] sm:text-[10px] font-sans font-semibold text-slate-500 block truncate mb-0.5">
+                  {/* 2. Product Name & Category */}
+                  <div className="mb-2">
+                    <span className="text-[10.5px] font-sans font-medium text-slate-500 block truncate mb-0.5">
                       {product.category}
                     </span>
                     <h4
                       onClick={() => openInspectProduct(product)}
-                      className="font-bold text-slate-900 text-xs sm:text-[13px] leading-snug line-clamp-2 min-h-[2.25rem] hover:text-black cursor-pointer font-sans group-hover:text-slate-950"
+                      className="font-semibold text-slate-900 text-xs sm:text-sm leading-snug line-clamp-2 min-h-[2.25rem] hover:text-slate-950 cursor-pointer font-sans"
                     >
                       {product.name}
                     </h4>
                   </div>
 
-                  {/* Hero Pricing Row */}
-                  <div className="pt-1.5 sm:pt-2 border-t border-slate-100 mb-2.5 space-y-1">
-                    <div className="flex items-baseline justify-between gap-1 flex-wrap">
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-base sm:text-xl font-black text-slate-950 font-sans tracking-tight tabular-nums">
+                  {/* 3. Lowest Price + Scoped Store Badge */}
+                  <div className="pt-2 border-t border-slate-100 mb-2.5 space-y-1.5">
+                    <div className="flex items-baseline justify-between gap-1.5 flex-wrap">
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-base sm:text-xl font-extrabold text-slate-950 font-sans tracking-tight tabular-nums">
                           R{cheapest ? cheapest.price.toFixed(2) : '--'}
                         </span>
                         {strikethroughPrice && strikethroughPrice > (cheapest?.price || 0) && (
-                          <span className="text-[10px] sm:text-xs text-slate-400 line-through font-sans font-semibold tabular-nums">
+                          <span className="text-[11px] text-slate-400 line-through font-medium tabular-nums">
                             R{strikethroughPrice.toFixed(2)}
                           </span>
                         )}
@@ -850,17 +850,17 @@ export default function ProductCatalog({
 
                       {bestRetailer && (
                         <span
-                          className={`text-[9px] sm:text-[9.5px] font-bold px-1.5 sm:px-2 py-0.5 rounded font-sans uppercase tracking-tight shadow-2xs ${bestRetailer.badgeBg} ${bestRetailer.badgeText}`}
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-md font-sans tracking-tight ${bestRetailer.badgeBg} ${bestRetailer.badgeText}`}
                         >
                           {bestRetailer.shortName}
                         </span>
                       )}
                     </div>
 
-                    {/* Unit Price + Loyalty Card Match */}
-                    <div className="flex items-center justify-between gap-1 flex-wrap">
+                    {/* Unit Price + Active Loyalty Card Pill */}
+                    <div className="flex items-center justify-between gap-1 flex-wrap min-h-[16px]">
                       {unitPriceInfo ? (
-                        <span className="text-[10px] font-sans font-semibold text-slate-500 tabular-nums">
+                        <span className="text-[11px] font-sans font-medium text-slate-500 tabular-nums">
                           {unitPriceInfo.formatted}
                         </span>
                       ) : (
@@ -869,56 +869,40 @@ export default function ProductCatalog({
 
                       {matchesUserCard && bestRetailer && (
                         <span
-                          className="inline-flex items-center gap-0.5 text-[9px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded"
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded"
                           title={`Matches your ${bestRetailer.loyaltyProgram} card`}
                         >
                           <CreditCard className="w-2.5 h-2.5" />
-                          <span>Your Card</span>
+                          <span>Card match</span>
                         </span>
                       )}
                     </div>
 
-                    {/* 7-Store Comparison Rank Indicator */}
-                    <div
+                    {/* 4. Secondary Store Comparison Count */}
+                    <button
+                      type="button"
                       onClick={() => openInspectProduct(product)}
-                      className="pt-1 cursor-pointer"
-                      title="Tap to compare all 7 stores"
+                      className="w-full text-left pt-1 cursor-pointer group/cmp"
+                      title="Compare prices across supermarkets"
                     >
-                      <div className="flex items-center gap-1">
-                        {sortedPrices.slice(0, 5).map((pr, i) => {
-                          const r = RETAILER_THEMES[pr.storeId];
-                          return (
-                            <div
-                              key={pr.storeId}
-                              className={`h-1.5 rounded-full flex-1 transition-all ${
-                                i === 0
-                                  ? 'bg-emerald-600 ring-1 ring-emerald-700/40'
-                                  : 'bg-slate-200 hover:bg-slate-300'
-                              }`}
-                              title={`${r?.shortName || pr.storeId}: R${pr.price.toFixed(2)}`}
-                            />
-                          );
-                        })}
-                      </div>
-
-                      <div className="flex items-center justify-between text-[9.5px] sm:text-[10px] font-sans font-medium text-slate-500 mt-1 gap-1">
-                        <span className="text-emerald-700 font-bold truncate">
-                          Best: {bestRetailer?.shortName || cheapest?.storeId}
+                      <div className="flex items-center justify-between text-[11px] font-sans text-slate-500 gap-1">
+                        <span className="text-emerald-700 font-semibold truncate group-hover/cmp:underline">
+                          Compare {sortedPrices.length} {sortedPrices.length === 1 ? 'store' : 'stores'}
                         </span>
                         {secondCheapest && (
                           <span className="text-slate-400 shrink-0 tabular-nums">
-                            +R{(secondCheapest.price - (cheapest?.price || 0)).toFixed(2)}
+                            next +R{(secondCheapest.price - (cheapest?.price || 0)).toFixed(2)}
                           </span>
                         )}
                       </div>
-                    </div>
+                    </button>
                   </div>
                 </div>
 
-                {/* Action Buttons: Add / Stepper (with Trash2 at qty === 1) + Compare */}
-                <div className="flex items-center gap-1.5 pt-2 border-t border-slate-100">
+                {/* 5. Single Clear Add / Quantity Stepper (44px tap height) */}
+                <div className="pt-2 border-t border-slate-100">
                   {basketQty > 0 ? (
-                    <div className="flex-1 flex items-center justify-between bg-slate-950 text-white rounded-lg p-0.5 sm:p-1 shadow-xs min-h-[40px]">
+                    <div className="w-full flex items-center justify-between bg-slate-950 text-white rounded-xl p-1 min-h-[44px]">
                       <button
                         type="button"
                         onClick={() => {
@@ -928,49 +912,39 @@ export default function ProductCatalog({
                             updateQuantity(product.id, -1);
                           }
                         }}
-                        className="w-8 h-8 rounded hover:bg-slate-800 flex items-center justify-center text-[#FFE600] active:scale-95 transition-all cursor-pointer"
+                        className="w-9 h-9 rounded-lg hover:bg-slate-800 active:scale-95 flex items-center justify-center text-[#FFE600] transition-all cursor-pointer"
                         aria-label={basketQty <= 1 ? `Remove ${product.name} from basket` : `Decrease quantity of ${product.name}`}
                       >
                         {basketQty <= 1 ? (
-                          <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                          <Trash2 className="w-4 h-4 text-red-400" />
                         ) : (
-                          <Minus className="w-3.5 h-3.5 stroke-[3]" />
+                          <Minus className="w-4 h-4 stroke-[2.5]" />
                         )}
                       </button>
-                      <span className="font-sans font-black text-xs text-white px-1 tabular-nums">
+                      <span className="font-sans font-bold text-sm text-white px-2 tabular-nums">
                         {basketQty}
                       </span>
                       <button
                         type="button"
                         onClick={() => updateQuantity(product.id, 1)}
-                        className="w-8 h-8 rounded hover:bg-slate-800 flex items-center justify-center text-[#FFE600] active:scale-95 transition-all cursor-pointer"
+                        className="w-9 h-9 rounded-lg hover:bg-slate-800 active:scale-95 flex items-center justify-center text-[#FFE600] transition-all cursor-pointer"
                         aria-label={`Increase quantity of ${product.name}`}
                       >
-                        <Plus className="w-3.5 h-3.5 stroke-[3]" />
+                        <Plus className="w-4 h-4 stroke-[2.5]" />
                       </button>
                     </div>
                   ) : (
                     <button
                       type="button"
                       onClick={() => addToBasket(product.id)}
-                      className="flex-1 min-h-[40px] py-2 px-2 sm:px-3 rounded-lg bg-[#FFE600] hover:bg-yellow-400 active:scale-98 text-slate-950 font-extrabold text-[11px] sm:text-xs transition-all cursor-pointer flex items-center justify-center gap-1 font-sans border border-yellow-400 shadow-2xs hover:shadow-xs"
+                      className="w-full min-h-[44px] px-3 rounded-xl bg-[#FFE600] hover:bg-[#F5DC00] active:scale-[0.98] text-slate-950 font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 font-sans border border-amber-300/80"
                     >
-                      <Plus className="w-3.5 h-3.5 stroke-[3]" />
-                      <span className="sm:hidden">Add</span>
-                      <span className="hidden sm:inline">Add to Basket</span>
+                      <Plus className="w-4 h-4 stroke-[2.5]" />
+                      <span>Add to basket</span>
                     </button>
                   )}
-
-                  <button
-                    type="button"
-                    onClick={() => openInspectProduct(product)}
-                    className="hidden sm:inline-flex min-h-[40px] items-center justify-center px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 hover:text-slate-950 text-[11px] font-bold font-sans transition-colors cursor-pointer shrink-0"
-                    title="Compare all 7 supermarkets"
-                  >
-                    Compare
-                  </button>
                 </div>
-              </div>
+              </article>
             );
           })}
 
@@ -1038,21 +1012,21 @@ export default function ProductCatalog({
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: '100%', opacity: 0 }}
               transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-              className="bg-white rounded-t-2xl sm:rounded-xl p-5 sm:p-6 pb-safe max-w-xl w-full max-h-[92vh] overflow-y-auto shadow-2xl relative z-10 border border-slate-200 space-y-5 font-sans"
+              className="bg-white rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 pb-safe max-w-xl w-full max-h-[90dvh] overflow-y-auto shadow-xl relative z-10 border border-slate-200 space-y-5 font-sans"
             >
               {/* Mobile drag handle indicator */}
               <div className="sm:hidden w-10 h-1 rounded-full bg-slate-300 mx-auto -mt-1 mb-2" />
 
               <div className="flex items-start justify-between border-b border-slate-200 pb-4">
-                <div className="flex items-center gap-3.5">
+                <div className="flex items-center gap-3.5 min-w-0">
                   <img
                     src={inspectProduct.imageUrl || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=120'}
                     alt={inspectProduct.name}
                     className="w-14 h-14 rounded-lg object-contain bg-slate-50 p-2 border border-slate-200 shrink-0"
                   />
-                  <div>
-                    <span className="text-xs font-semibold text-slate-500 block font-sans">
-                      {inspectProduct.category} • {inspectProduct.unit}
+                  <div className="min-w-0">
+                    <span className="text-xs font-medium text-slate-500 block font-sans">
+                      {inspectProduct.category} · {inspectProduct.unit}
                     </span>
                     <h3 className="text-base font-bold text-slate-950 leading-tight font-sans">
                       {inspectProduct.name}
@@ -1062,14 +1036,14 @@ export default function ProductCatalog({
                 <button
                   type="button"
                   onClick={() => openInspectProduct(null)}
-                  className="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 hover:text-black transition-all cursor-pointer shrink-0"
+                  className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center text-slate-500 hover:text-slate-950 transition-all cursor-pointer shrink-0"
                   aria-label="Close comparison sheet"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* Best Time to Buy Predictor Breakdown */}
+              {/* Best Time to Buy Breakdown */}
               {(() => {
                 const analysis = timingAnalyses.get(inspectProduct.id) || analyzePriceTiming(inspectProduct);
                 const isTracked = trackedIds.includes(inspectProduct.id);
