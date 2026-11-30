@@ -12,17 +12,17 @@ export function AuthenticationPage({ setUser }: { setUser: (user: UserProfile | 
   };
 
   return (
-    <div className="w-full min-h-dvh bg-[#F8FAFC] lg:bg-white lg:grid lg:grid-cols-2 overflow-x-clip font-sans">
-      {/* Desktop Left Panel: Inset Photo Slideshow */}
-      <div className="hidden lg:block lg:h-dvh lg:sticky lg:top-0">
+    <div className="w-full min-h-dvh bg-[#F8FAFC] lg:bg-white lg:grid lg:grid-cols-2 overflow-x-clip font-sans pt-safe pb-safe px-safe">
+      {/* Desktop Left Panel: Inset Photo Slideshow (seamless white canvas matching right panel) */}
+      <div className="hidden lg:block lg:h-dvh lg:sticky lg:top-0 bg-white">
         <SignUpCarousel />
       </div>
 
-      {/* Right / Main Form Panel (Mobile & Tablet adaptive) */}
-      <div className="min-h-dvh flex flex-col justify-start sm:justify-center items-center px-4 sm:px-6 lg:px-10 py-4 sm:py-8 pt-safe pb-safe px-safe overflow-y-auto">
-        {/* Mobile Slim Visual Banner (< 640px) — keeps Google & form fields immediately above the fold */}
+      {/* Right / Main Form Panel — consistent top anchor on desktop so tablist never jumps */}
+      <div className="w-full min-h-dvh lg:min-h-0 flex flex-col justify-start sm:justify-center lg:justify-start items-center px-5 py-5 sm:px-8 sm:py-10 lg:px-12 lg:pt-16 lg:pb-10">
+        {/* Mobile Slim Visual Banner (< 640px) — padded cleanly inside px-5 */}
         <div className="sm:hidden w-full max-w-[400px] mb-5">
-          <div className="relative h-[104px] rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 flex items-end p-4">
+          <div className="relative h-[104px] rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 flex items-end p-4 shadow-2xs">
             <img
               src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=800&auto=format&fit=crop&q=80"
               alt="Fresh groceries"
@@ -36,7 +36,7 @@ export function AuthenticationPage({ setUser }: { setUser: (user: UserProfile | 
               <span className="text-2xl font-black font-display lowercase tracking-tight text-white leading-none block">
                 chuse<span className="text-[#FFE600] text-3xl font-black">.</span>
               </span>
-              <p className="text-xs text-white/85 mt-1 font-medium">
+              <p className="text-xs text-white/90 mt-1 font-medium">
                 Compare everyday groceries across 7 SA supermarkets
               </p>
             </div>
@@ -51,8 +51,8 @@ export function AuthenticationPage({ setUser }: { setUser: (user: UserProfile | 
         </div>
 
         {/* Centered Form Card (Clean white card on tablet, flush airy container on mobile & desktop) */}
-        <div className="w-full max-w-[400px] sm:max-w-[440px] lg:max-w-[400px] sm:bg-white lg:bg-transparent sm:border sm:border-slate-200 lg:border-0 sm:rounded-3xl sm:p-8 lg:p-0 sm:shadow-xs lg:shadow-none">
-          {/* Clean Segmented Switcher */}
+        <div className="w-full max-w-[400px] sm:max-w-[440px] lg:max-w-[400px] sm:bg-white lg:bg-transparent sm:border sm:border-slate-200 lg:border-0 sm:rounded-3xl sm:p-8 lg:p-0 sm:shadow-xs lg:shadow-none pb-6 sm:pb-8 lg:pb-0">
+          {/* Fixed-Position Segmented Switcher */}
           <div
             role="tablist"
             aria-label="Authentication mode"
@@ -63,7 +63,7 @@ export function AuthenticationPage({ setUser }: { setUser: (user: UserProfile | 
               role="tab"
               aria-selected={showSignIn}
               onClick={() => setShowSignIn(true)}
-              className={`min-h-[40px] rounded-lg text-sm font-semibold transition-all cursor-pointer ${
+              className={`min-h-[42px] rounded-lg text-sm font-semibold transition-all cursor-pointer ${
                 showSignIn
                   ? 'bg-white text-slate-950 shadow-2xs border border-slate-200/70'
                   : 'text-slate-500 hover:text-slate-900'
@@ -76,7 +76,7 @@ export function AuthenticationPage({ setUser }: { setUser: (user: UserProfile | 
               role="tab"
               aria-selected={!showSignIn}
               onClick={() => setShowSignIn(false)}
-              className={`min-h-[40px] rounded-lg text-sm font-semibold transition-all cursor-pointer ${
+              className={`min-h-[42px] rounded-lg text-sm font-semibold transition-all cursor-pointer ${
                 !showSignIn
                   ? 'bg-white text-slate-950 shadow-2xs border border-slate-200/70'
                   : 'text-slate-500 hover:text-slate-900'

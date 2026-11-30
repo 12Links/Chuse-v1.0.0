@@ -55,7 +55,7 @@ const SLIDES: SlideItem[] = [
   {
     id: 'pantry-baskets',
     imageUrl:
-      'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=1200&auto=format&fit=crop&q=85',
+      'https://images.unsplash.com/photo-1578916171728-46686eac8d58?w=1200&auto=format&fit=crop&q=85',
     fallbackGradient: 'from-slate-800 via-slate-900 to-slate-950',
     headline: 'Build smarter baskets before you shop',
     subtitle: 'Compare one-stop totals against split-store savings in one clean view.',
@@ -106,34 +106,36 @@ export function SignUpCarousel() {
   const currentSlide = SLIDES[activeIndex];
 
   return (
-    <div className="h-full w-full p-4 bg-slate-100/80 font-sans">
+    <div className="h-full w-full p-4 bg-white font-sans">
       <div
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
-        className="relative h-full w-full rounded-3xl overflow-hidden bg-slate-900 shadow-sm border border-slate-200/70 flex flex-col justify-between"
+        className="relative h-full w-full rounded-3xl overflow-hidden bg-slate-900 shadow-sm border border-slate-200/80 flex flex-col justify-between"
       >
-        {/* Crossfading Full-Bleed Slide Background */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentSlide.id}
-            initial={{ opacity: 0, scale: 1.04 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.01 }}
-            transition={{ duration: 0.65, ease: 'easeOut' }}
-            className={`absolute inset-0 bg-gradient-to-br ${currentSlide.fallbackGradient}`}
-          >
-            {!failedImages[currentSlide.id] && (
-              <img
-                src={currentSlide.imageUrl}
-                alt={currentSlide.headline}
-                className="w-full h-full object-cover"
-                onError={() =>
-                  setFailedImages((prev) => ({ ...prev, [currentSlide.id]: true }))
-                }
-              />
-            )}
-          </motion.div>
-        </AnimatePresence>
+        {/* Stacked Preloaded Slide Images — seamless crossfade with zero dark gaps */}
+        {SLIDES.map((slide, idx) => {
+          const isActive = idx === activeIndex;
+          return (
+            <div
+              key={slide.id}
+              aria-hidden={!isActive}
+              className={`absolute inset-0 bg-gradient-to-br ${slide.fallbackGradient} transition-all duration-700 ease-out ${
+                isActive ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.03] pointer-events-none'
+              }`}
+            >
+              {!failedImages[slide.id] && (
+                <img
+                  src={slide.imageUrl}
+                  alt={slide.headline}
+                  className="w-full h-full object-cover"
+                  onError={() =>
+                    setFailedImages((prev) => ({ ...prev, [slide.id]: true }))
+                  }
+                />
+              )}
+            </div>
+          );
+        })}
 
         {/* Subtle Dark Bottom Gradient Scrim for Effortless Legibility */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/15 pointer-events-none" />
@@ -201,7 +203,7 @@ export function SignUpCarousel() {
           {/* Progress Dots + Single-Line Retailer Footer */}
           <div className="pt-3 border-t border-white/15 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-4">
-              <p className="text-[11px] text-white/70 font-medium tracking-tight truncate">
+              <p className="text-[11px] text-white/75 font-medium tracking-tight truncate">
                 Checkers · Pick n Pay · Woolworths · Shoprite · SPAR · Boxer · Food Lover's
               </p>
 

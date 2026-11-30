@@ -44,7 +44,7 @@ export function SearchOmnibar({
   onSelectProduct,
   onAddToBasket,
   onOpenBarcodeScanner,
-  placeholder = 'Search milk, bread, coffee, or brands...',
+  placeholder = 'Search groceries...',
   isSearchingRealTime = false
 }: SearchOmnibarProps) {
   const [isOpen, setIsOpen] = useState(false);
