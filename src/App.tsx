@@ -510,18 +510,18 @@ function MainPage({ user, setUser }: MainPageProps) {
 
       {/* Sticky Utility Header */}
       <header className="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 w-full pt-safe px-safe">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-1.5 sm:py-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
             {/* Brand + Location Trigger + Mobile Right Actions */}
             <div className="flex items-center justify-between w-full sm:w-auto gap-2 shrink-0">
-              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                 <Link
                   to="/"
                   onClick={() => {
                     setSelectedStoreFilter('all');
                     setSelectedCategoryFilter('All');
                   }}
-                  className="flex items-center min-h-[44px] pr-1 cursor-pointer shrink-0"
+                  className="flex items-center min-h-[40px] pr-1 cursor-pointer shrink-0"
                 >
                   <span className="text-2xl font-black font-display lowercase tracking-tight text-slate-950 leading-none">
                     chuse<span className="text-[#FFE600] text-3xl font-black">.</span>
@@ -532,7 +532,7 @@ function MainPage({ user, setUser }: MainPageProps) {
                 <button
                   type="button"
                   onClick={() => setIsFulfillmentModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200/80 active:bg-slate-200 border border-slate-200 text-slate-800 text-xs font-semibold transition-colors cursor-pointer max-w-[185px] sm:max-w-[225px]"
+                  className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl bg-slate-100 hover:bg-slate-200/80 active:bg-slate-200 border border-slate-200 text-slate-800 text-xs font-semibold transition-colors cursor-pointer max-w-[185px] sm:max-w-[225px]"
                   title="Change suburb or delivery vs in-store mode"
                   aria-label="Select suburb and fulfillment mode"
                 >
@@ -617,7 +617,7 @@ function MainPage({ user, setUser }: MainPageProps) {
               <button
                 type="button"
                 onClick={() => setIsAiWizardOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-[0.98] text-slate-900 border border-slate-200 font-semibold text-xs cursor-pointer transition-all"
+                className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-[0.98] text-slate-900 border border-slate-200 font-semibold text-xs cursor-pointer transition-all"
                 title="Open AI Budget Coach"
               >
                 <MessageSquareText className="w-4 h-4 text-slate-700" />
@@ -628,7 +628,7 @@ function MainPage({ user, setUser }: MainPageProps) {
                 <button
                   type="button"
                   onClick={() => navigateToTab('settings')}
-                  className="inline-flex items-center gap-2 min-h-[44px] px-2 rounded-xl text-xs font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-2 min-h-[40px] px-2 rounded-xl text-xs font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer transition-colors"
                 >
                   <img
                     src={user.avatarUrl}
@@ -640,7 +640,7 @@ function MainPage({ user, setUser }: MainPageProps) {
               ) : (
                 <Link
                   to="/auth"
-                  className="inline-flex items-center min-h-[44px] px-3 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-950 hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="inline-flex items-center min-h-[40px] px-3 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-950 hover:bg-slate-100 transition-colors cursor-pointer"
                 >
                   Sign in
                 </Link>
@@ -650,7 +650,7 @@ function MainPage({ user, setUser }: MainPageProps) {
                 id="header-cart-button"
                 type="button"
                 onClick={() => setIsCartOpen(true)}
-                className="flex items-center gap-2 px-4 min-h-[44px] rounded-xl bg-[#FFE600] hover:bg-[#F5DC00] active:scale-[0.98] text-slate-950 font-bold text-xs cursor-pointer transition-all border border-amber-300/80"
+                className="flex items-center gap-2 px-3.5 min-h-[40px] rounded-xl bg-[#FFE600] hover:bg-[#F5DC00] active:scale-[0.98] text-slate-950 font-bold text-xs cursor-pointer transition-all border border-amber-300/80"
               >
                 <ShoppingBag className="w-4 h-4 stroke-[2.2]" />
                 <span className="font-sans font-bold tabular-nums">
@@ -667,10 +667,10 @@ function MainPage({ user, setUser }: MainPageProps) {
             </div>
           </div>
 
-          {/* Desktop/Tablet Navigation Bar (hidden on mobile) */}
+          {/* Desktop/Tablet Navigation Bar (compact for above-the-fold density) */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden md:flex items-center gap-1 border-t border-slate-100 mt-2.5 pt-1 text-sm font-semibold overflow-x-auto no-scrollbar"
+            className="hidden md:flex items-center gap-1 border-t border-slate-100 mt-1.5 pt-0.5 text-xs font-semibold overflow-x-auto no-scrollbar"
           >
             {(
               [
@@ -686,7 +686,7 @@ function MainPage({ user, setUser }: MainPageProps) {
                 type="button"
                 onClick={() => navigateToTab(tab.id)}
                 aria-current={activeTab === tab.id ? 'page' : undefined}
-                className={`relative min-h-[44px] px-3.5 whitespace-nowrap transition-colors cursor-pointer rounded-lg ${
+                className={`relative min-h-[36px] px-3 whitespace-nowrap transition-colors cursor-pointer rounded-lg ${
                   activeTab === tab.id
                     ? 'text-slate-950 font-bold'
                     : 'text-slate-500 hover:text-slate-950 hover:bg-slate-50'
@@ -703,9 +703,9 @@ function MainPage({ user, setUser }: MainPageProps) {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-5 pb-32 sm:pb-24">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 pb-32 sm:pb-24">
         {(activeTab === 'catalog' || activeTab === 'specials') && (
-          <div className="mb-3">
+          <div className="mb-2">
             <HeroPromos
               selectedStore={selectedStoreFilter}
               onSelectStore={(st) => {

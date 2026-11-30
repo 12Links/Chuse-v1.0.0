@@ -1,7 +1,7 @@
 import React from 'react';
 import { StoreId } from '../types';
 import { RETAILER_THEMES } from '../lib/retailerTokens';
-import { ArrowRight, TrendingUp } from 'lucide-react';
+import { TrendingUp } from 'lucide-react';
 
 interface HeroPromosProps {
   selectedStore: StoreId | 'all';
@@ -24,7 +24,6 @@ const CANONICAL_STORE_ORDER: StoreId[] = [
 export default function HeroPromos({
   selectedStore,
   onSelectStore,
-  onOpenSpecials,
   onOpenStats
 }: HeroPromosProps) {
   const storePills: Array<{
@@ -58,7 +57,7 @@ export default function HeroPromos({
   return (
     <section
       aria-label="Filter by supermarket"
-      className="bg-white border border-slate-200 rounded-xl px-2.5 sm:px-3.5 py-2 w-full max-w-full overflow-hidden font-sans"
+      className="bg-white border border-slate-200 rounded-xl px-2.5 sm:px-3 py-1.5 w-full max-w-full overflow-hidden font-sans"
     >
       <div className="flex items-center justify-between gap-2 w-full min-w-0">
         {/* Scrollable Store Filter Strip */}
@@ -75,7 +74,7 @@ export default function HeroPromos({
                 type="button"
                 onClick={() => onSelectStore(st.id)}
                 aria-pressed={isSelected}
-                className={`min-h-[44px] sm:min-h-[38px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer inline-flex items-center gap-1.5 border shrink-0 ${
+                className={`min-h-[40px] sm:min-h-[34px] px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer inline-flex items-center gap-1.5 border shrink-0 ${
                   isSelected
                     ? `${st.activeClass} font-bold`
                     : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-950'
@@ -92,31 +91,18 @@ export default function HeroPromos({
           })}
         </div>
 
-        {/* Right Quick Actions */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          {onOpenStats && (
-            <button
-              type="button"
-              onClick={onOpenStats}
-              className="inline-flex md:hidden items-center gap-1 text-xs font-semibold text-slate-800 px-3 min-h-[44px] rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-95 border border-slate-200 transition-all cursor-pointer"
-              title="Open Price Index"
-            >
-              <TrendingUp className="w-3.5 h-3.5 text-emerald-700" />
-              <span>Index</span>
-            </button>
-          )}
-
-          {onOpenSpecials && (
-            <button
-              type="button"
-              onClick={onOpenSpecials}
-              className="hidden md:inline-flex items-center gap-1.5 text-xs font-bold text-slate-950 shrink-0 px-3.5 min-h-[38px] rounded-lg bg-[#FFE600] hover:bg-[#F5DC00] active:scale-[0.98] border border-amber-300/80 transition-all cursor-pointer"
-            >
-              <span>Weekly Specials</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
+        {/* Mobile Price Index Shortcut (Desktop uses top nav; Basket stays the single primary yellow CTA) */}
+        {onOpenStats && (
+          <button
+            type="button"
+            onClick={onOpenStats}
+            className="inline-flex md:hidden items-center gap-1 text-xs font-semibold text-slate-800 px-2.5 min-h-[40px] rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-95 border border-slate-200 transition-all cursor-pointer shrink-0"
+            title="Open Price Index"
+          >
+            <TrendingUp className="w-3.5 h-3.5 text-emerald-700" />
+            <span>Index</span>
+          </button>
+        )}
       </div>
     </section>
   );

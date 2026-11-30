@@ -1,95 +1,233 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 
-// Live sample basket for the interactive receipt comparison
-const RECEIPT_ITEMS = [
-  { name: 'Clover Fresh Full Cream Milk 2L', checkers: 29.91, woolies: 42.94 },
-  { name: 'Sasko Premium White Bread 700g', checkers: 18.14, woolies: 21.32 },
-  { name: 'Nulaid Large Eggs 18pk', checkers: 52.99, woolies: 68.87 },
-  { name: 'Tastic Long Grain Rice 2kg', checkers: 45.31, woolies: 52.45 },
-  { name: 'Sunfoil Sunflower Cooking Oil 2L', checkers: 72.77, woolies: 87.68 },
+interface SlideItem {
+  id: string;
+  imageUrl: string;
+  fallbackGradient: string;
+  headline: string;
+  subtitle: string;
+  product: {
+    name: string;
+    unit: string;
+    price: string;
+    store: string;
+    storeBadgeClass: string;
+    thumbUrl: string;
+  };
+}
+
+const SLIDES: SlideItem[] = [
+  {
+    id: 'produce-staples',
+    imageUrl:
+      'https://images.unsplash.com/photo-1542838132-92c53300491e?w=1200&auto=format&fit=crop&q=85',
+    fallbackGradient: 'from-emerald-900 via-slate-900 to-slate-950',
+    headline: 'Compare everyday groceries in seconds',
+    subtitle: 'See real shelf prices across South Africa’s 7 major supermarkets before you shop.',
+    product: {
+      name: 'Clover Fresh Milk',
+      unit: '2L',
+      price: 'R29.91',
+      store: 'Checkers',
+      storeBadgeClass: 'bg-[#004D40] text-[#FFE600]',
+      thumbUrl:
+        'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=120&h=120&fit=crop&auto=format&q=80'
+    }
+  },
+  {
+    id: 'bakery-specials',
+    imageUrl:
+      'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=1200&auto=format&fit=crop&q=85',
+    fallbackGradient: 'from-amber-900 via-stone-900 to-slate-950',
+    headline: 'Spot real specials across 7 stores',
+    subtitle: 'Track 30-day price lows on bread, milk, eggs, and weekly family essentials.',
+    product: {
+      name: 'Albany Superior White',
+      unit: '700g',
+      price: 'R17.99',
+      store: 'Shoprite',
+      storeBadgeClass: 'bg-[#DC2626] text-white',
+      thumbUrl:
+        'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=120&h=120&fit=crop&auto=format&q=80'
+    }
+  },
+  {
+    id: 'pantry-baskets',
+    imageUrl:
+      'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=1200&auto=format&fit=crop&q=85',
+    fallbackGradient: 'from-slate-800 via-slate-900 to-slate-950',
+    headline: 'Build smarter baskets before you shop',
+    subtitle: 'Compare one-stop totals against split-store savings in one clean view.',
+    product: {
+      name: 'Tastic Long Grain Rice',
+      unit: '2kg',
+      price: 'R45.31',
+      store: 'Boxer',
+      storeBadgeClass: 'bg-[#EA580C] text-white',
+      thumbUrl:
+        'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=120&h=120&fit=crop&auto=format&q=80'
+    }
+  },
+  {
+    id: 'fresh-market',
+    imageUrl:
+      'https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=1200&auto=format&fit=crop&q=85',
+    fallbackGradient: 'from-teal-900 via-slate-900 to-slate-950',
+    headline: 'Your loyalty cards, factored in',
+    subtitle: 'Sync Xtra Savings, Smart Shopper, and W-Rewards to unlock member pricing.',
+    product: {
+      name: 'Large Eggs Pack',
+      unit: '18pk',
+      price: 'R52.99',
+      store: 'PnP',
+      storeBadgeClass: 'bg-[#0B2B6B] text-white',
+      thumbUrl:
+        'https://images.unsplash.com/photo-1516448620398-c5f44bf9f441?w=120&h=120&fit=crop&auto=format&q=80'
+    }
+  }
 ];
 
+const AUTO_ADVANCE_MS = 5500;
+
 export function SignUpCarousel() {
-  const checkersTotal = RECEIPT_ITEMS.reduce((sum, item) => sum + item.checkers, 0);
-  const wooliesTotal = RECEIPT_ITEMS.reduce((sum, item) => sum + item.woolies, 0);
-  const difference = wooliesTotal - checkersTotal;
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (isPaused) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % SLIDES.length);
+    }, AUTO_ADVANCE_MS);
+    return () => window.clearInterval(timer);
+  }, [isPaused]);
+
+  const currentSlide = SLIDES[activeIndex];
 
   return (
-    <div className="relative h-full w-full bg-[#121212] p-8 sm:p-12 flex flex-col justify-between overflow-y-auto text-white">
-      {/* Top Brand Banner */}
-      <div>
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-2xl font-black font-sans lowercase tracking-tight">
-            chuse<span className="text-[#FFE600]">.</span>
-          </span>
-          <span className="bg-[#FFE600] text-black font-extrabold text-[9px] px-2 py-0.5 rounded-[2px] font-sans uppercase tracking-wider">
-            Live Retail Audit
+    <div className="h-full w-full p-4 bg-slate-100/80 font-sans">
+      <div
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        className="relative h-full w-full rounded-3xl overflow-hidden bg-slate-900 shadow-sm border border-slate-200/70 flex flex-col justify-between"
+      >
+        {/* Crossfading Full-Bleed Slide Background */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentSlide.id}
+            initial={{ opacity: 0, scale: 1.04 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 1.01 }}
+            transition={{ duration: 0.65, ease: 'easeOut' }}
+            className={`absolute inset-0 bg-gradient-to-br ${currentSlide.fallbackGradient}`}
+          >
+            {!failedImages[currentSlide.id] && (
+              <img
+                src={currentSlide.imageUrl}
+                alt={currentSlide.headline}
+                className="w-full h-full object-cover"
+                onError={() =>
+                  setFailedImages((prev) => ({ ...prev, [currentSlide.id]: true }))
+                }
+              />
+            )}
+          </motion.div>
+        </AnimatePresence>
+
+        {/* Subtle Dark Bottom Gradient Scrim for Effortless Legibility */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/15 pointer-events-none" />
+
+        {/* Top-Left Clean Wordmark Only */}
+        <div className="relative z-10 p-7 sm:p-8 flex items-center justify-between">
+          <span className="text-3xl font-black font-display lowercase tracking-tight text-white leading-none select-none">
+            chuse<span className="text-[#FFE600] text-4xl font-black">.</span>
           </span>
         </div>
-        <p className="text-xs text-slate-400 font-sans max-w-sm">
-          South African supermarket comparison engine. We track shelf prices so you know which store has the lowest basket total before you leave home.
-        </p>
-      </div>
 
-      {/* Tactile Till Slip Comparison */}
-      <div className="my-6 space-y-4">
-        <div className="bg-[#FAF9F5] text-slate-900 rounded-[4px] p-5 shadow-2xl border border-slate-300 font-sans relative overflow-hidden">
-          {/* Receipt Top Header */}
-          <div className="text-center border-b border-dashed border-slate-400 pb-3 mb-3">
-            <span className="text-[10px] tracking-widest uppercase font-bold text-slate-500 block">
-              TAX INVOICE COMPARISON
-            </span>
-            <h4 className="text-sm font-black tracking-tight uppercase">
-              Checkers vs. Woolworths Food
-            </h4>
-            <span className="text-[9.5px] text-slate-400">
-              Johannesburg Central • 5 Basic Staples
-            </span>
-          </div>
-
-          {/* Receipt Line Items */}
-          <div className="space-y-1.5 text-xs border-b border-dashed border-slate-400 pb-3 mb-3">
-            {RECEIPT_ITEMS.map((item, idx) => (
-              <div key={idx} className="flex items-center justify-between gap-2">
-                <span className="truncate flex-1 text-[11px] text-slate-700">
-                  {item.name}
-                </span>
-                <span className="font-bold text-[#008374] text-[11px]">
-                  R{item.checkers.toFixed(2)}
-                </span>
-                <span className="text-slate-400 line-through text-[10.5px]">
-                  R{item.woolies.toFixed(2)}
-                </span>
+        {/* Bottom Content: Headline, Floating Product Pill, Progress Dots & Retailer Strip */}
+        <div className="relative z-10 p-7 sm:p-8 space-y-5">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentSlide.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.35, ease: 'easeOut' }}
+              className="space-y-4"
+            >
+              {/* Frosted-Glass Floating Product Price Pill */}
+              <div className="inline-flex items-center gap-3 px-3 py-2 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 text-white max-w-full shadow-sm">
+                <div className="w-10 h-10 rounded-xl overflow-hidden bg-white/90 shrink-0 border border-white/30">
+                  <img
+                    src={currentSlide.product.thumbUrl}
+                    alt={currentSlide.product.name}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = 'none';
+                    }}
+                  />
+                </div>
+                <div className="min-w-0 pr-1">
+                  <p className="text-xs font-semibold text-white truncate leading-tight">
+                    {currentSlide.product.name}{' '}
+                    <span className="text-white/70 font-normal">· {currentSlide.product.unit}</span>
+                  </p>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-sm font-bold text-[#FFE600] tabular-nums">
+                      {currentSlide.product.price}
+                    </span>
+                    <span
+                      className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${currentSlide.product.storeBadgeClass}`}
+                    >
+                      {currentSlide.product.store}
+                    </span>
+                  </div>
+                </div>
               </div>
-            ))}
-          </div>
 
-          {/* Receipt Totals Summary */}
-          <div className="space-y-1 text-xs pt-1">
-            <div className="flex justify-between font-bold text-slate-700">
-              <span>Woolworths Basket:</span>
-              <span>R{wooliesTotal.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between font-black text-[#008374] text-sm">
-              <span>Checkers Basket:</span>
-              <span>R{checkersTotal.toFixed(2)}</span>
-            </div>
-            <div className="mt-2.5 pt-2 border-t border-slate-900 flex justify-between font-black text-black text-xs bg-[#FFE600] px-2 py-1.5 rounded-[2px]">
-              <span>MZANSI BASKET SAVINGS:</span>
-              <span>R{difference.toFixed(2)}</span>
-            </div>
-          </div>
+              {/* Headline & Subtitle */}
+              <div className="space-y-1.5 max-w-md">
+                <h2 className="text-2xl xl:text-3xl font-bold text-white tracking-tight leading-snug font-sans">
+                  {currentSlide.headline}
+                </h2>
+                <p className="text-sm text-white/80 leading-relaxed font-sans">
+                  {currentSlide.subtitle}
+                </p>
+              </div>
+            </motion.div>
+          </AnimatePresence>
 
-          {/* Zigzag Receipt Bottom Edge */}
-          <div className="mt-3 text-center text-[10px] text-slate-500 font-sans font-semibold">
-            Verified Supermarket Shelf Pricing
+          {/* Progress Dots + Single-Line Retailer Footer */}
+          <div className="pt-3 border-t border-white/15 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-[11px] text-white/70 font-medium tracking-tight truncate">
+                Checkers · Pick n Pay · Woolworths · Shoprite · SPAR · Boxer · Food Lover's
+              </p>
+
+              <div className="flex items-center gap-1.5 shrink-0" role="tablist" aria-label="Slideshow navigation">
+                {SLIDES.map((slide, idx) => {
+                  const isActive = idx === activeIndex;
+                  return (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      aria-label={`View slide ${idx + 1}: ${slide.headline}`}
+                      onClick={() => setActiveIndex(idx)}
+                      className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                        isActive
+                          ? 'w-7 bg-[#FFE600]'
+                          : 'w-2 bg-white/40 hover:bg-white/70'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-
-      {/* Footer Dispatch */}
-      <div className="text-xs text-slate-400 font-sans border-t border-slate-800 pt-3">
-        <span>Includes Checkers, Pick n Pay, Woolies, Shoprite, SPAR, Boxer & Food Lover's.</span>
       </div>
     </div>
   );

@@ -70,18 +70,18 @@ export interface Aisle {
 }
 
 export const SUPERMARKET_AISLES: Aisle[] = [
-  { id: 'All', name: 'All Aisles', thumbnail: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=140' },
-  { id: 'Milk, Dairy & Eggs', name: 'Milk, Dairy & Eggs', thumbnail: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=140' },
-  { id: 'Bakery & Bread', name: 'Bakery & Bread', thumbnail: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=140' },
-  { id: 'Pantry Staples', name: 'Pantry Staples', thumbnail: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=140' },
-  { id: 'Breakfast & Cereals', name: 'Breakfast & Cereals', thumbnail: 'https://images.unsplash.com/photo-1521483451569-e33803c0330c?w=140' },
-  { id: 'Fresh Produce', name: 'Fresh Produce', thumbnail: 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=140' },
-  { id: 'Meat & Poultry', name: 'Meat & Poultry', thumbnail: 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=140' },
-  { id: 'Beverages', name: 'Beverages', thumbnail: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=140' },
-  { id: 'Snacks & Treats', name: 'Snacks & Treats', thumbnail: 'https://images.unsplash.com/photo-1582293041079-7814c2f12063?w=140' },
-  { id: 'Household & Cleaning', name: 'Household & Cleaning', thumbnail: 'https://images.unsplash.com/photo-1585421514738-01798e348b17?w=140' },
-  { id: 'Personal Care', name: 'Personal Care', thumbnail: 'https://images.unsplash.com/photo-1556228720-195a672e8a03?w=140' },
-  { id: 'Baby Care', name: 'Baby Care', thumbnail: 'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=140' }
+  { id: 'All', name: 'All Aisles', thumbnail: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=240&h=240&fit=crop&auto=format&q=80' },
+  { id: 'Milk, Dairy & Eggs', name: 'Dairy', thumbnail: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=240&h=240&fit=crop&auto=format&q=80' },
+  { id: 'Bakery & Bread', name: 'Bakery', thumbnail: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=240&h=240&fit=crop&auto=format&q=80' },
+  { id: 'Pantry Staples', name: 'Pantry', thumbnail: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=240&h=240&fit=crop&auto=format&q=80' },
+  { id: 'Breakfast & Cereals', name: 'Breakfast', thumbnail: 'https://images.unsplash.com/photo-1521483451569-e33803c0330c?w=240&h=240&fit=crop&auto=format&q=80' },
+  { id: 'Fresh Produce', name: 'Produce', thumbnail: 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=240&h=240&fit=crop&auto=format&q=80' },
+  { id: 'Meat & Poultry', name: 'Meat', thumbnail: 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=240&h=240&fit=crop&auto=format&q=80' },
+  { id: 'Beverages', name: 'Drinks', thumbnail: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=240&h=240&fit=crop&auto=format&q=80' },
+  { id: 'Snacks & Treats', name: 'Snacks', thumbnail: 'https://images.unsplash.com/photo-1582293041079-7814c2f12063?w=240&h=240&fit=crop&auto=format&q=80' },
+  { id: 'Household & Cleaning', name: 'Home', thumbnail: 'https://images.unsplash.com/photo-1585421514738-01798e348b17?w=240&h=240&fit=crop&auto=format&q=80' },
+  { id: 'Personal Care', name: 'Personal', thumbnail: 'https://images.unsplash.com/photo-1556228578-8c89e6adf883?w=240&h=240&fit=crop&auto=format&q=80' },
+  { id: 'Baby Care', name: 'Baby', thumbnail: 'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=240&h=240&fit=crop&auto=format&q=80' }
 ];
 
 type PromoFilter = 'all' | 'specials' | 'multibuys' | 'drops' | 'tracked';
@@ -201,6 +201,7 @@ export default function ProductCatalog({
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
   const [trackedIds, setTrackedIds] = useState<string[]>(() => getTrackedStapleIds());
   const [inspectProduct, setInspectProduct] = useState<Product | null>(null);
+  const [failedAisleThumbs, setFailedAisleThumbs] = useState<Record<string, boolean>>({});
 
   const userCoords = useMemo(() => getSavedOrFallbackCoordinates(), []);
   const categoryScrollRef = useRef<HTMLDivElement>(null);
@@ -302,15 +303,10 @@ export default function ProductCatalog({
   const aisleThumbnails = useMemo(() => {
     const map: Record<string, string> = {};
     SUPERMARKET_AISLES.forEach(aisle => {
-      if (aisle.id === 'All') {
-        map['All'] = 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=140';
-        return;
-      }
-      const sample = products.find(p => normalizeCategory(p.category) === aisle.id && p.imageUrl);
-      map[aisle.id] = sample?.imageUrl || aisle.thumbnail;
+      map[aisle.id] = aisle.thumbnail;
     });
     return map;
-  }, [products]);
+  }, []);
 
   const getBasketQty = (productId: string) => {
     return basket.find(item => item.productId === productId)?.quantity || 0;
@@ -418,66 +414,65 @@ export default function ProductCatalog({
   };
 
   return (
-    <div id="product-catalog-view" className="space-y-4">
-      {/* 1. Visual "Shop by Aisle" Strip */}
-      <div className="relative py-1 w-full max-w-full overflow-hidden">
-        <div className="hidden md:flex absolute left-0 top-0 bottom-0 w-12 bg-gradient-to-r from-[#F8FAFC] via-[#F8FAFC]/90 to-transparent z-10 items-center justify-start pointer-events-none">
-          <button
-            type="button"
-            onClick={() => scrollCategories('left')}
-            className="pointer-events-auto w-7 h-7 rounded-full bg-white border border-slate-200 shadow-md flex items-center justify-center text-slate-700 hover:text-black hover:bg-slate-50 transition-all cursor-pointer"
-            title="Scroll aisles left"
-            aria-label="Scroll aisles left"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-        </div>
+    <div id="product-catalog-view" className="space-y-2.5">
+      {/* 1. Compact Visual "Shop by Aisle" Carousel */}
+      <div className="relative flex items-center gap-1.5 w-full max-w-full">
+        <button
+          type="button"
+          onClick={() => scrollCategories('left')}
+          className="hidden md:flex shrink-0 w-8 h-8 rounded-full bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 active:scale-95 items-center justify-center text-slate-600 hover:text-slate-950 transition-all cursor-pointer -mt-4"
+          title="Scroll aisles left"
+          aria-label="Scroll aisles left"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
 
         <div
           ref={categoryScrollRef}
-          className="flex items-center gap-3 overflow-x-auto no-scrollbar py-1 px-1 sm:px-2 md:px-8 scroll-smooth select-none w-full"
+          className="flex items-start gap-2.5 sm:gap-3 overflow-x-auto no-scrollbar py-0.5 scroll-smooth select-none flex-1 min-w-0"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {activeAisles.map((aisle) => {
             const isSelected = selectedCategoryFilter === aisle.id;
             const thumbUrl = aisleThumbnails[aisle.id] || aisle.thumbnail;
+            const isFailed = Boolean(failedAisleThumbs[aisle.id]);
 
             return (
               <button
                 key={aisle.id}
                 type="button"
                 onClick={() => onSelectCategoryFilter?.(aisle.id)}
-                className="flex flex-col items-center gap-1.5 shrink-0 group cursor-pointer focus:outline-none"
+                className="flex flex-col items-center gap-1 shrink-0 group cursor-pointer focus:outline-none active:scale-[0.97] transition-transform"
               >
                 <div
-                  className={`w-14 h-14 sm:w-16 sm:h-16 rounded-xl flex items-center justify-center p-2 transition-all relative ${
+                  className={`w-16 h-16 md:w-[72px] md:h-[72px] rounded-xl overflow-hidden flex items-center justify-center transition-all relative ${
                     isSelected
-                      ? 'bg-slate-950 border-2 border-slate-950 shadow-md ring-2 ring-slate-950/20'
-                      : 'bg-white border border-slate-200 shadow-2xs group-hover:border-slate-300 group-hover:shadow-sm'
-                  }`}
+                      ? 'ring-2 ring-slate-950 ring-offset-2 ring-offset-[#F8FAFC]'
+                      : 'border border-slate-200 group-hover:border-slate-300'
+                  } ${isFailed ? 'bg-slate-100' : 'bg-slate-100'}`}
                 >
-                  {thumbUrl ? (
+                  {thumbUrl && !isFailed ? (
                     <img
                       src={thumbUrl}
                       alt={aisle.name}
-                      className={`w-full h-full object-contain transition-transform duration-200 group-hover:scale-105 ${
-                        isSelected ? 'brightness-110 drop-shadow-sm' : 'mix-blend-multiply'
-                      }`}
+                      className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
                       loading="lazy"
-                      onError={(e) => {
-                        (e.target as HTMLElement).style.display = 'none';
+                      onError={() => {
+                        setFailedAisleThumbs(prev => ({ ...prev, [aisle.id]: true }));
                       }}
                     />
                   ) : (
-                    <ShoppingBag className="w-5 h-5 text-slate-400" />
+                    <div className="w-full h-full bg-amber-50 flex items-center justify-center text-amber-700">
+                      <ShoppingBag className="w-5 h-5" />
+                    </div>
                   )}
                 </div>
 
                 <span
-                  className={`text-[11px] sm:text-xs text-center leading-tight line-clamp-1 max-w-[80px] transition-colors font-sans ${
+                  className={`text-[11px] sm:text-xs text-center leading-tight whitespace-nowrap transition-colors font-sans ${
                     isSelected
-                      ? 'font-black text-slate-950'
-                      : 'font-semibold text-slate-600 group-hover:text-black'
+                      ? 'font-bold text-slate-950'
+                      : 'font-medium text-slate-600 group-hover:text-slate-950'
                   }`}
                 >
                   {aisle.name}
@@ -487,25 +482,23 @@ export default function ProductCatalog({
           })}
         </div>
 
-        <div className="hidden md:flex absolute right-0 top-0 bottom-0 w-12 bg-gradient-to-l from-[#F8FAFC] via-[#F8FAFC]/90 to-transparent z-10 items-center justify-end pointer-events-none">
-          <button
-            type="button"
-            onClick={() => scrollCategories('right')}
-            className="pointer-events-auto w-7 h-7 rounded-full bg-white border border-slate-200 shadow-md flex items-center justify-center text-slate-700 hover:text-black hover:bg-slate-50 transition-all cursor-pointer"
-            title="Scroll aisles right"
-            aria-label="Scroll aisles right"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => scrollCategories('right')}
+          className="hidden md:flex shrink-0 w-8 h-8 rounded-full bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 active:scale-95 items-center justify-center text-slate-600 hover:text-slate-950 transition-all cursor-pointer -mt-4"
+          title="Scroll aisles right"
+          aria-label="Scroll aisles right"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
       </div>
 
-      {/* 2. Composable Promo + Dietary Filter Chips */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 text-xs font-sans w-full">
+      {/* 2. Compact Promo + Dietary Filter Chips */}
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-xs font-sans w-full">
         <button
           type="button"
           onClick={() => setActivePromoFilter('all')}
-          className={`min-h-[40px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer border ${
+          className={`min-h-[38px] sm:min-h-[34px] px-3 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer border ${
             activePromoFilter === 'all'
               ? 'bg-slate-950 text-white border-slate-950'
               : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
@@ -517,7 +510,7 @@ export default function ProductCatalog({
         <button
           type="button"
           onClick={() => setActivePromoFilter(activePromoFilter === 'specials' ? 'all' : 'specials')}
-          className={`min-h-[40px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border ${
+          className={`min-h-[38px] sm:min-h-[34px] px-3 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border ${
             activePromoFilter === 'specials'
               ? 'bg-[#FFE600] text-slate-950 border-amber-300 font-bold'
               : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
@@ -530,7 +523,7 @@ export default function ProductCatalog({
         <button
           type="button"
           onClick={() => setActivePromoFilter(activePromoFilter === 'multibuys' ? 'all' : 'multibuys')}
-          className={`min-h-[40px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border ${
+          className={`min-h-[38px] sm:min-h-[34px] px-3 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border ${
             activePromoFilter === 'multibuys'
               ? 'bg-slate-950 text-[#FFE600] border-slate-950 font-bold'
               : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
@@ -543,7 +536,7 @@ export default function ProductCatalog({
         <button
           type="button"
           onClick={() => setActivePromoFilter(activePromoFilter === 'drops' ? 'all' : 'drops')}
-          className={`min-h-[40px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border ${
+          className={`min-h-[38px] sm:min-h-[34px] px-3 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border ${
             activePromoFilter === 'drops'
               ? 'bg-emerald-700 text-white border-emerald-700 font-bold'
               : 'bg-white text-emerald-800 border-slate-200 hover:border-emerald-300'
@@ -556,7 +549,7 @@ export default function ProductCatalog({
         <button
           type="button"
           onClick={() => setActivePromoFilter(activePromoFilter === 'tracked' ? 'all' : 'tracked')}
-          className={`min-h-[40px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border ${
+          className={`min-h-[38px] sm:min-h-[34px] px-3 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border ${
             activePromoFilter === 'tracked'
               ? 'bg-slate-950 text-[#FFE600] border-slate-950 font-bold'
               : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
@@ -570,7 +563,7 @@ export default function ProductCatalog({
           <span>Saved ({filterCounts.tracked})</span>
         </button>
 
-        <span className="w-px h-5 bg-slate-200 mx-1 shrink-0" />
+        <span className="w-px h-4 bg-slate-200 mx-0.5 shrink-0" />
 
         {/* Composable Dietary Filters */}
         {(
@@ -587,7 +580,7 @@ export default function ProductCatalog({
               type="button"
               onClick={() => toggleDietaryFilter(tag)}
               aria-pressed={isActive}
-              className={`min-h-[40px] px-3 rounded-full text-xs font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border font-sans ${
+              className={`min-h-[38px] sm:min-h-[34px] px-3 rounded-full text-xs font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border font-sans ${
                 isActive
                   ? activeBg
                   : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
@@ -675,22 +668,22 @@ export default function ProductCatalog({
         </div>
       )}
 
-      {/* 3. Utility Toolbar: Aisle Header + Sort Dropdown */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pt-1 pb-1.5 border-b border-slate-200 font-sans w-full max-w-full">
-        <div className="flex items-center gap-2 flex-wrap" aria-live="polite">
-          <h3 className="text-base sm:text-lg font-black text-slate-950 font-display uppercase tracking-tight">
-            {selectedCategoryFilter === 'All' ? 'All Groceries' : selectedCategoryFilter}
-            <span className="ml-2 text-xs font-bold text-slate-500 normal-case font-sans tabular-nums">
-              ({processedProducts.length} {processedProducts.length === 1 ? 'item' : 'items'})
-            </span>
+      {/* 3. Compact Heading + Inline Sort Row */}
+      <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200/80 font-sans w-full max-w-full">
+        <div className="flex items-baseline gap-2 min-w-0" aria-live="polite">
+          <h3 className="text-sm sm:text-base font-bold text-slate-900 font-sans tracking-tight truncate">
+            {selectedCategoryFilter === 'All' ? 'All groceries' : selectedCategoryFilter}
           </h3>
+          <span className="text-xs font-medium text-slate-500 font-sans tabular-nums shrink-0">
+            {processedProducts.length} {processedProducts.length === 1 ? 'item' : 'items'}
+          </span>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0 w-full sm:w-auto">
+        <div className="flex items-center gap-1.5 shrink-0">
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as any)}
-            className="w-full sm:w-auto min-h-[44px] px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer font-sans"
+            className="min-h-[38px] sm:min-h-[34px] px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer font-sans"
             aria-label="Sort products"
           >
             <option value="popular">Sort: Most Popular</option>
@@ -705,27 +698,27 @@ export default function ProductCatalog({
       {/* 4. 2-Column Mobile / 4-Column Desktop Product Grid + Skeleton Loaders */}
       {isSearchingRealTime ? (
         <div
-          className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3.5"
+          className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3"
           aria-label="Loading products"
         >
           {Array.from({ length: 8 }).map((_, idx) => (
             <div
               key={idx}
-              className="bg-white rounded-xl border border-slate-200 p-2.5 sm:p-3.5 space-y-2.5"
+              className="bg-white rounded-xl border border-slate-200 p-2.5 sm:p-3 space-y-2"
             >
-              <Skeleton className="aspect-square w-full rounded-lg bg-slate-200/70" />
+              <Skeleton className="h-36 sm:h-40 w-full rounded-lg bg-slate-200/70" />
               <Skeleton className="h-3 w-1/2 bg-slate-200/70" />
               <Skeleton className="h-4 w-full bg-slate-200/70" />
               <div className="flex items-center justify-between pt-1">
-                <Skeleton className="h-6 w-20 bg-slate-200/70" />
+                <Skeleton className="h-5 w-20 bg-slate-200/70" />
                 <Skeleton className="h-5 w-14 bg-slate-200/70" />
               </div>
-              <Skeleton className="h-9 w-full rounded-lg bg-slate-200/70" />
+              <Skeleton className="h-10 w-full rounded-xl bg-slate-200/70" />
             </div>
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
           {displayedProducts.map((product) => {
             const basketQty = getBasketQty(product.id);
 
@@ -752,30 +745,26 @@ export default function ProductCatalog({
             return (
               <article
                 key={product.id}
-                className="bg-white rounded-xl border border-slate-200 p-2.5 sm:p-3.5 flex flex-col justify-between hover:border-slate-300 transition-colors group relative min-w-0"
+                className="bg-white rounded-xl border border-slate-200 p-2.5 sm:p-3 flex flex-col justify-between hover:border-slate-300 transition-colors group relative min-w-0"
                 id={`product-card-${product.id}`}
               >
                 <div>
-                  {/* 1. Product Image */}
+                  {/* 1. Compact Product Image Container */}
                   <div
                     onClick={() => openInspectProduct(product)}
-                    className="relative aspect-square w-full rounded-lg bg-slate-50 p-2.5 sm:p-3 mb-2.5 flex items-center justify-center cursor-pointer transition-colors group-hover:bg-slate-100/70"
+                    className="relative h-36 sm:h-40 w-full rounded-lg bg-slate-50 p-2.5 mb-2 flex items-center justify-center cursor-pointer transition-colors group-hover:bg-slate-100/70 overflow-hidden"
                   >
                     {promoBadgeText ? (
-                      <span
-                        className={`absolute top-1.5 left-1.5 z-10 text-[10px] font-sans font-semibold whitespace-nowrap px-2 py-0.5 rounded-md ${
-                          bestRetailer ? `${bestRetailer.badgeBg} ${bestRetailer.badgeText}` : 'bg-slate-950 text-white'
-                        }`}
-                      >
+                      <span className="absolute top-2 left-2 z-10 text-[10px] font-sans font-semibold whitespace-nowrap px-2 py-0.5 rounded-md bg-slate-900/90 text-white border border-slate-800/80">
                         {promoBadgeText}
                       </span>
                     ) : timing?.status === 'buy' ? (
-                      <span className="absolute top-1.5 left-1.5 z-10 text-[10px] font-sans font-semibold whitespace-nowrap px-2 py-0.5 rounded-md bg-emerald-700 text-white">
+                      <span className="absolute top-2 left-2 z-10 text-[10px] font-sans font-semibold whitespace-nowrap px-2 py-0.5 rounded-md bg-emerald-700 text-white">
                         Lowest 30d
                       </span>
                     ) : null}
 
-                    {/* Watchlist Toggle (40px tap ergonomics) */}
+                    {/* Frosted Circular Watchlist Toggle (40px tap target) */}
                     <button
                       type="button"
                       onClick={(e) => {
@@ -783,10 +772,10 @@ export default function ProductCatalog({
                         toggleTrackStaple(product.id);
                         setTrackedIds(getTrackedStapleIds());
                       }}
-                      className={`absolute top-1 right-1 w-9 h-9 rounded-lg border flex items-center justify-center transition-colors active:scale-95 z-10 cursor-pointer ${
+                      className={`absolute top-1.5 right-1.5 w-10 h-10 rounded-full border flex items-center justify-center transition-colors active:scale-95 z-10 cursor-pointer ${
                         trackedIds.includes(product.id)
-                          ? 'bg-slate-950 text-[#FFE600] border-slate-950'
-                          : 'bg-white/95 hover:bg-white text-slate-400 hover:text-slate-900 border-slate-200'
+                          ? 'bg-slate-950/90 backdrop-blur-sm text-[#FFE600] border-slate-950'
+                          : 'bg-white/90 backdrop-blur-sm hover:bg-white text-slate-600 hover:text-slate-950 border-slate-200/80 shadow-2xs'
                       }`}
                       title={
                         trackedIds.includes(product.id)
@@ -813,32 +802,27 @@ export default function ProductCatalog({
                         )}`;
                       }}
                     />
-
-                    {product.unit && (
-                      <span className="absolute bottom-1.5 right-1.5 text-[10px] font-sans bg-white/95 text-slate-700 px-1.5 py-0.5 rounded border border-slate-200 font-semibold">
-                        {product.unit}
-                      </span>
-                    )}
                   </div>
 
-                  {/* 2. Product Name & Category */}
-                  <div className="mb-2">
-                    <span className="text-[10.5px] font-sans font-medium text-slate-500 block truncate mb-0.5">
+                  {/* 2. Product Name & Muted Category + Pack Size Metadata */}
+                  <div className="mb-1.5">
+                    <span className="text-[11px] font-sans font-medium text-slate-500 block truncate mb-0.5">
                       {product.category}
+                      {product.unit ? ` · ${product.unit}` : ''}
                     </span>
                     <h4
                       onClick={() => openInspectProduct(product)}
-                      className="font-semibold text-slate-900 text-xs sm:text-sm leading-snug line-clamp-2 min-h-[2.25rem] hover:text-slate-950 cursor-pointer font-sans"
+                      className="font-semibold text-slate-900 text-xs sm:text-[13.5px] leading-snug line-clamp-2 min-h-[2.2rem] hover:text-slate-950 cursor-pointer font-sans"
                     >
                       {product.name}
                     </h4>
                   </div>
 
                   {/* 3. Lowest Price + Scoped Store Badge */}
-                  <div className="pt-2 border-t border-slate-100 mb-2.5 space-y-1.5">
+                  <div className="pt-1.5 border-t border-slate-100 mb-2 space-y-1">
                     <div className="flex items-baseline justify-between gap-1.5 flex-wrap">
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-base sm:text-xl font-extrabold text-slate-950 font-sans tracking-tight tabular-nums">
+                        <span className="text-base sm:text-lg font-extrabold text-slate-950 font-sans tracking-tight tabular-nums">
                           R{cheapest ? cheapest.price.toFixed(2) : '--'}
                         </span>
                         {strikethroughPrice && strikethroughPrice > (cheapest?.price || 0) && (
@@ -857,52 +841,42 @@ export default function ProductCatalog({
                       )}
                     </div>
 
-                    {/* Unit Price + Active Loyalty Card Pill */}
-                    <div className="flex items-center justify-between gap-1 flex-wrap min-h-[16px]">
-                      {unitPriceInfo ? (
-                        <span className="text-[11px] font-sans font-medium text-slate-500 tabular-nums">
-                          {unitPriceInfo.formatted}
-                        </span>
-                      ) : (
-                        <span />
-                      )}
+                    {/* Unit Price + Secondary Comparison Count */}
+                    <div className="flex items-center justify-between gap-1 text-[11px] font-sans">
+                      <button
+                        type="button"
+                        onClick={() => openInspectProduct(product)}
+                        className="text-emerald-700 font-semibold truncate hover:underline cursor-pointer text-left"
+                        title="Compare prices across supermarkets"
+                      >
+                        Compare {sortedPrices.length} {sortedPrices.length === 1 ? 'store' : 'stores'}
+                      </button>
 
-                      {matchesUserCard && bestRetailer && (
+                      {matchesUserCard && bestRetailer ? (
                         <span
-                          className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded"
+                          className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded shrink-0"
                           title={`Matches your ${bestRetailer.loyaltyProgram} card`}
                         >
                           <CreditCard className="w-2.5 h-2.5" />
-                          <span>Card match</span>
+                          <span>Card</span>
                         </span>
-                      )}
+                      ) : secondCheapest ? (
+                        <span className="text-slate-400 shrink-0 tabular-nums">
+                          next +R{(secondCheapest.price - (cheapest?.price || 0)).toFixed(2)}
+                        </span>
+                      ) : unitPriceInfo ? (
+                        <span className="text-slate-400 shrink-0 tabular-nums">
+                          {unitPriceInfo.formatted}
+                        </span>
+                      ) : null}
                     </div>
-
-                    {/* 4. Secondary Store Comparison Count */}
-                    <button
-                      type="button"
-                      onClick={() => openInspectProduct(product)}
-                      className="w-full text-left pt-1 cursor-pointer group/cmp"
-                      title="Compare prices across supermarkets"
-                    >
-                      <div className="flex items-center justify-between text-[11px] font-sans text-slate-500 gap-1">
-                        <span className="text-emerald-700 font-semibold truncate group-hover/cmp:underline">
-                          Compare {sortedPrices.length} {sortedPrices.length === 1 ? 'store' : 'stores'}
-                        </span>
-                        {secondCheapest && (
-                          <span className="text-slate-400 shrink-0 tabular-nums">
-                            next +R{(secondCheapest.price - (cheapest?.price || 0)).toFixed(2)}
-                          </span>
-                        )}
-                      </div>
-                    </button>
                   </div>
                 </div>
 
-                {/* 5. Single Clear Add / Quantity Stepper (44px tap height) */}
-                <div className="pt-2 border-t border-slate-100">
+                {/* 4. Single Clear Add / Quantity Stepper */}
+                <div className="pt-1.5 border-t border-slate-100">
                   {basketQty > 0 ? (
-                    <div className="w-full flex items-center justify-between bg-slate-950 text-white rounded-xl p-1 min-h-[44px]">
+                    <div className="w-full flex items-center justify-between bg-slate-950 text-white rounded-xl p-0.5 min-h-[40px] sm:min-h-[42px]">
                       <button
                         type="button"
                         onClick={() => {
@@ -937,10 +911,10 @@ export default function ProductCatalog({
                     <button
                       type="button"
                       onClick={() => addToBasket(product.id)}
-                      className="w-full min-h-[44px] px-3 rounded-xl bg-[#FFE600] hover:bg-[#F5DC00] active:scale-[0.98] text-slate-950 font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 font-sans border border-amber-300/80"
+                      className="w-full min-h-[40px] sm:min-h-[42px] px-3 rounded-xl bg-[#FFE600] hover:bg-[#F5DC00] active:scale-[0.98] text-slate-950 font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 font-sans border border-amber-300/80"
                     >
                       <Plus className="w-4 h-4 stroke-[2.5]" />
-                      <span>Add to basket</span>
+                      <span>Add</span>
                     </button>
                   )}
                 </div>
