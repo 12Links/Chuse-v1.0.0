@@ -44,6 +44,28 @@ export interface CustomProduct {
   prices: { [key in StoreId]?: number }; // user-input prices
 }
 
+export type LoyaltyRetailerKey =
+  | 'checkers'
+  | 'pnp'
+  | 'woolworths'
+  | 'shoprite'
+  | 'spar'
+  | 'foodlovers'
+  | 'boxer';
+
+export interface LoyaltyCardRecord {
+  cardNumber: string;
+  nickname?: string;
+  linkedAt: string;
+  verified: boolean;
+}
+
+export interface UserPreferences {
+  preferredStores: Record<StoreId, boolean>;
+  notifyPriceDrops: boolean;
+  prioritizeLoyaltySpecials: boolean;
+}
+
 export interface UserProfile {
   displayName: string;
   email: string;
@@ -55,7 +77,11 @@ export interface UserProfile {
     woolworths: boolean;
     shoprite: boolean;
     spar: boolean;
+    foodlovers?: boolean;
+    boxer?: boolean;
   };
+  loyaltyCardDetails?: Partial<Record<LoyaltyRetailerKey, LoyaltyCardRecord>>;
+  preferences?: UserPreferences;
   isGuest?: boolean;
 }
 
@@ -115,4 +141,3 @@ export interface StapleTimingAnalysis {
   recommendedAction: string;
   flyerCycleNote: string;
 }
-

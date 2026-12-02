@@ -8,9 +8,8 @@ import { createClient } from "@supabase/supabase-js";
 
 dotenv.config();
 
-// ---------------------------------------------------------------------------
 // Canonical 7 South African Supermarkets (Exact Parity)
-// ---------------------------------------------------------------------------
+
 const ALL_RETAILERS = [
   "woolworths",
   "checkers",
@@ -43,9 +42,9 @@ const LOYALTY_DISCOUNTS: Record<RetailerSlug, number> = {
   boxer: 0.05,
 };
 
-// ---------------------------------------------------------------------------
+
 // Supabase Server / Admin Client
-// ---------------------------------------------------------------------------
+
 const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const supabaseKey =
   process.env.SUPABASE_SERVICE_ROLE_KEY ||
@@ -64,9 +63,8 @@ if (supabaseUrl && supabaseKey && !supabaseUrl.includes("placeholder-project")) 
   console.log("[Supabase] Running with local JSON database fallback.");
 }
 
-// ---------------------------------------------------------------------------
 // Gemini API Client
-// ---------------------------------------------------------------------------
+
 const geminiApiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "").trim();
 let ai: GoogleGenAI | null = null;
 if (geminiApiKey) {
@@ -89,9 +87,9 @@ if (geminiApiKey) {
   );
 }
 
-// ---------------------------------------------------------------------------
+
 // Local JSON Fallback Storage (Stateless Serverless Safe)
-// ---------------------------------------------------------------------------
+
 const inMemoryUsers: Record<string, any> = {};
 const inMemoryBaskets: Record<string, any> = {};
 const inMemoryDiscrepancies: any[] = [];
@@ -245,7 +243,7 @@ function formatSupabaseProduct(d: any) {
 }
 
 export const app = express();
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "2mb" }));
 
 // CORS Hardening (Web + Capacitor Android/iOS)
 app.use((req, res, next) => {
@@ -261,9 +259,9 @@ app.use((req, res, next) => {
   next();
 });
 
-// ---------------------------------------------------------------------------
-// Health & Deployment Readiness Endpoint (Definition of Done #4)
-// ---------------------------------------------------------------------------
+
+// Health & Deployment Readiness Endpoint
+
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     status: "healthy",
@@ -276,9 +274,9 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// ---------------------------------------------------------------------------
+
 // Product Catalog, Search & Barcode Lookup
-// ---------------------------------------------------------------------------
+
 app.get("/api/products", async (req, res) => {
   if (supabase) {
     try {
@@ -434,9 +432,9 @@ app.get(["/api/barcode/:code", "/api/v1/barcode/:code"], async (req, res) => {
   return res.status(404).json({ error: "Product not found for barcode", barcode: rawCode });
 });
 
-// ---------------------------------------------------------------------------
+
 // Store Comparison (7-Retailer Parity + Loyalty & Excluded Store Filtering)
-// ---------------------------------------------------------------------------
+
 app.get(
   [
     "/products/:product_id/compare-stores",
@@ -518,9 +516,8 @@ app.get(
   }
 );
 
-// ---------------------------------------------------------------------------
-// Sprint 1 Deliverable: 30 / 60 / 90-Day Price History & Timing Analytics
-// ---------------------------------------------------------------------------
+// 30 / 60 / 90-Day Price History & Timing Analytics
+
 app.get(
   ["/api/prices/history/:productId", "/api/v1/prices/history/:productId"],
   async (req, res) => {
@@ -670,9 +667,8 @@ app.get(
   }
 );
 
-// ---------------------------------------------------------------------------
-// Sprint 1 Deliverable: Crowd-Sourced Shelf Price Discrepancy Reporting
-// ---------------------------------------------------------------------------
+// Crowd-Sourced Shelf Price Discrepancy Reporting
+
 const VALID_DISCREPANCY_TYPES = new Set([
   "IN_STORE_PROMO",
   "PRICE_INCREASED",
@@ -802,9 +798,71 @@ app.post(["/api/discrepancies", "/api/v1/discrepancies"], async (req, res) => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Sync Status, User Profile & Basket Sync
-// ---------------------------------------------------------------------------
+// Sync Status, User Profile, Real Loyalty Cards, Avatar & Basket Sync
+
+const DEFAULT_LOYALTY_FLAGS = {
+  checkers: false,
+  pnp: false,
+  woolworths: false,
+  shoprite: false,
+  spar: false,
+  foodlovers: false,
+  boxer: false,
+};
+
+const DEFAULT_USER_PREFERENCES = {
+  preferredStores: {
+    woolworths: true,
+    checkers: true,
+    pnp: true,
+    shoprite: true,
+    foodlovers: true,
+    boxer: true,
+    spar: true,
+  },
+  notifyPriceDrops: true,
+  prioritizeLoyaltySpecials: true,
+};
+
+function sanitizeCardNumber(raw: unknown): string {
+  return String(raw || "")
+    .replace(/[^0-9A-Za-z]/g, "")
+    .slice(0, 24);
+}
+
+/**
+ * Unpacks existing `profiles.loyalty_cards` JSONB (which holds boolean flags plus `_details` and `_preferences`)
+ */
+function unpackProfileRow(row: any) {
+  const rawLoyalty = row.loyalty_cards || {};
+  const flags: Record<string, boolean> = { ...DEFAULT_LOYALTY_FLAGS };
+  for (const key of Object.keys(DEFAULT_LOYALTY_FLAGS)) {
+    flags[key] = Boolean(rawLoyalty[key]);
+  }
+  return {
+    uid: row.id,
+    email: row.email,
+    displayName: row.display_name,
+    avatarUrl: row.avatar_url,
+    loyaltyCards: flags,
+    loyaltyCardDetails: rawLoyalty._details || {},
+    preferences: { ...DEFAULT_USER_PREFERENCES, ...(rawLoyalty._preferences || {}) },
+    preferredStoreLocation: row.preferred_store_location || "Gauteng",
+  };
+}
+
+/**
+ * Packs boolean flags, real card numbers/barcodes, and preferences into existing `loyalty_cards` JSONB column
+ */
+function packLoyaltyJsonb(profile: any) {
+  return {
+    ...DEFAULT_LOYALTY_FLAGS,
+    ...(profile.loyaltyCards || {}),
+    _details: profile.loyaltyCardDetails || {},
+    _preferences: { ...DEFAULT_USER_PREFERENCES, ...(profile.preferences || {}) },
+  };
+}
+
 app.get("/api/sync/status", (req, res) => {
   res.json({
     success: true,
@@ -818,7 +876,7 @@ app.get("/api/sync/status", (req, res) => {
     ],
     schedule: "0 2 * * * (Every day at 2am via GitHub Actions)",
     status: "Healthy",
-    version: "4.1.0-node",
+    version: "4.2.0-node",
     backend: supabase ? "Supabase (PostgreSQL)" : "Local In-Memory Cache Engine",
     supabaseConnected: Boolean(supabase),
   });
@@ -834,26 +892,22 @@ app.post("/api/v1/auth/register", async (req, res) => {
     uid,
     email,
     displayName: displayName || email.split("@")[0],
-    loyaltyCards: loyaltyCards || {
-      checkers: false,
-      pnp: false,
-      woolworths: false,
-      shoprite: false,
-      spar: false,
-    },
+    loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS, ...(loyaltyCards || {}) },
+    loyaltyCardDetails: {},
+    preferences: { ...DEFAULT_USER_PREFERENCES },
     preferredStoreLocation: preferredStoreLocation || "Gauteng",
   };
 
   usersDb[uid] = profile;
   writeJsonFile(USERS_FILE, usersDb);
 
-  if (supabase) {
+  if (supabase && uid !== "mock-user-123") {
     try {
       await supabase.from("profiles").upsert({
         id: uid,
         email,
         display_name: profile.displayName,
-        loyalty_cards: profile.loyaltyCards,
+        loyalty_cards: packLoyaltyJsonb(profile),
         preferred_store_location: profile.preferredStoreLocation,
         updated_at: new Date().toISOString(),
       });
@@ -873,20 +927,7 @@ app.post("/api/v1/auth/sync-profile", async (req, res) => {
     try {
       const { data } = await supabase.from("profiles").select("*").eq("id", uid).single();
       if (data) {
-        profile = {
-          uid: data.id,
-          email: data.email,
-          displayName: data.display_name,
-          avatarUrl: data.avatar_url,
-          loyaltyCards: data.loyalty_cards || {
-            checkers: false,
-            pnp: false,
-            woolworths: false,
-            shoprite: false,
-            spar: false,
-          },
-          preferredStoreLocation: data.preferred_store_location || "Gauteng",
-        };
+        profile = unpackProfileRow(data);
         usersDb[uid] = profile;
         writeJsonFile(USERS_FILE, usersDb);
       }
@@ -900,7 +941,9 @@ app.post("/api/v1/auth/sync-profile", async (req, res) => {
       uid,
       email: req.body?.email || `${uid}@example.com`,
       displayName: req.body?.displayName || `User-${uid.slice(0, 5)}`,
-      loyaltyCards: { checkers: false, pnp: false, woolworths: false, shoprite: false, spar: false },
+      loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS },
+      loyaltyCardDetails: {},
+      preferences: { ...DEFAULT_USER_PREFERENCES },
       preferredStoreLocation: "Gauteng",
     };
     usersDb[uid] = profile;
@@ -917,14 +960,7 @@ app.get("/api/v1/users/me", async (req, res) => {
     try {
       const { data } = await supabase.from("profiles").select("*").eq("id", uid).single();
       if (data) {
-        profile = {
-          uid: data.id,
-          email: data.email,
-          displayName: data.display_name,
-          avatarUrl: data.avatar_url,
-          loyaltyCards: data.loyalty_cards,
-          preferredStoreLocation: data.preferred_store_location,
-        };
+        profile = unpackProfileRow(data);
         usersDb[uid] = profile;
         writeJsonFile(USERS_FILE, usersDb);
       }
@@ -943,27 +979,68 @@ app.put("/api/v1/users/me", async (req, res) => {
     uid,
     email: `${uid}@example.com`,
     displayName: "User",
-    loyaltyCards: { checkers: false, pnp: false, woolworths: false, shoprite: false, spar: false },
+    loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS },
+    loyaltyCardDetails: {},
+    preferences: { ...DEFAULT_USER_PREFERENCES },
     preferredStoreLocation: "Gauteng",
   };
 
-  const { displayName, avatarUrl, loyaltyCards, preferredStoreLocation } = req.body || {};
-  if (displayName !== undefined) profile.displayName = displayName;
+  const {
+    displayName,
+    email,
+    avatarUrl,
+    loyaltyCards,
+    loyaltyCardDetails,
+    preferences,
+    preferredStoreLocation,
+  } = req.body || {};
+
+  if (displayName !== undefined) profile.displayName = String(displayName).trim() || profile.displayName;
+  if (email !== undefined && String(email).includes("@")) profile.email = String(email).trim();
   if (avatarUrl !== undefined) profile.avatarUrl = avatarUrl;
-  if (loyaltyCards !== undefined) profile.loyaltyCards = loyaltyCards;
-  if (preferredStoreLocation !== undefined) profile.preferredStoreLocation = preferredStoreLocation;
+  if (loyaltyCards !== undefined) {
+    profile.loyaltyCards = { ...DEFAULT_LOYALTY_FLAGS, ...loyaltyCards };
+  }
+  if (loyaltyCardDetails !== undefined && typeof loyaltyCardDetails === "object") {
+    const cleanedDetails: Record<string, any> = {};
+    for (const [key, val] of Object.entries(loyaltyCardDetails)) {
+      if (val && typeof val === "object" && (val as any).cardNumber) {
+        const cleanNum = sanitizeCardNumber((val as any).cardNumber);
+        if (cleanNum.length >= 6) {
+          cleanedDetails[key] = {
+            cardNumber: cleanNum,
+            nickname: String((val as any).nickname || "").slice(0, 40),
+            linkedAt: (val as any).linkedAt || new Date().toISOString(),
+            verified: true,
+          };
+          profile.loyaltyCards[key] = true;
+        }
+      }
+    }
+    profile.loyaltyCardDetails = cleanedDetails;
+  }
+  if (preferences !== undefined && typeof preferences === "object") {
+    profile.preferences = {
+      ...DEFAULT_USER_PREFERENCES,
+      ...(profile.preferences || {}),
+      ...preferences,
+    };
+  }
+  if (preferredStoreLocation !== undefined) {
+    profile.preferredStoreLocation = preferredStoreLocation;
+  }
 
   usersDb[uid] = profile;
   writeJsonFile(USERS_FILE, usersDb);
 
-  if (supabase) {
+  if (supabase && uid !== "mock-user-123") {
     try {
       await supabase.from("profiles").upsert({
         id: uid,
         email: profile.email,
         display_name: profile.displayName,
         avatar_url: profile.avatarUrl,
-        loyalty_cards: profile.loyaltyCards,
+        loyalty_cards: packLoyaltyJsonb(profile),
         preferred_store_location: profile.preferredStoreLocation,
         updated_at: new Date().toISOString(),
       });
@@ -973,6 +1050,157 @@ app.put("/api/v1/users/me", async (req, res) => {
   }
 
   res.json(profile);
+});
+
+// Upload & persist real user profile avatar into existing `profiles.avatar_url`
+app.post("/api/v1/users/me/avatar", async (req, res) => {
+  const uid = getUserIdFromRequest(req);
+  const { imageDataUrl, fileName = "avatar.webp" } = req.body || {};
+
+  if (!imageDataUrl || typeof imageDataUrl !== "string" || !imageDataUrl.startsWith("data:image/")) {
+    return res.status(400).json({ error: "Valid base64 imageDataUrl is required." });
+  }
+
+  if (Buffer.byteLength(imageDataUrl, "utf-8") > 500 * 1024) {
+    return res.status(413).json({ error: "Avatar image exceeds 500KB optimized limit." });
+  }
+
+  const existing = usersDb[uid] || {
+    uid,
+    email: `${uid}@example.com`,
+    displayName: "Member",
+    loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS },
+    loyaltyCardDetails: {},
+    preferences: { ...DEFAULT_USER_PREFERENCES },
+    preferredStoreLocation: "Gauteng",
+  };
+  existing.avatarUrl = imageDataUrl;
+  usersDb[uid] = existing;
+  writeJsonFile(USERS_FILE, usersDb);
+
+  if (supabase && uid !== "mock-user-123") {
+    try {
+      await supabase
+        .from("profiles")
+        .update({ avatar_url: imageDataUrl, updated_at: new Date().toISOString() })
+        .eq("id", uid);
+    } catch (err: any) {
+      console.warn("[Supabase] Avatar update warning:", err.message);
+    }
+  }
+
+  return res.json({ status: "ok", avatarUrl: imageDataUrl, fileName });
+});
+
+// Link or unlink real South African loyalty card numbers/barcodes into existing `profiles.loyalty_cards`
+app.put("/api/v1/users/me/loyalty-cards", async (req, res) => {
+  const uid = getUserIdFromRequest(req);
+  const { loyaltyCards = {}, loyaltyCardDetails = {} } = req.body || {};
+
+  const existing = usersDb[uid] || {
+    uid,
+    email: `${uid}@example.com`,
+    displayName: "Member",
+    loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS },
+    loyaltyCardDetails: {},
+    preferences: { ...DEFAULT_USER_PREFERENCES },
+    preferredStoreLocation: "Gauteng",
+  };
+
+  const nextFlags: Record<string, boolean> = { ...DEFAULT_LOYALTY_FLAGS, ...loyaltyCards };
+  const nextDetails: Record<string, any> = {};
+
+  for (const key of Object.keys(DEFAULT_LOYALTY_FLAGS)) {
+    const entry = loyaltyCardDetails?.[key];
+    if (entry && entry.cardNumber) {
+      const cleanNumber = sanitizeCardNumber(entry.cardNumber);
+      if (cleanNumber.length < 6) {
+        return res.status(400).json({
+          error: `Loyalty card number for ${key} must be at least 6 digits/characters.`,
+        });
+      }
+      nextDetails[key] = {
+        cardNumber: cleanNumber,
+        nickname: String(entry.nickname || "").slice(0, 40),
+        linkedAt: entry.linkedAt || new Date().toISOString(),
+        verified: true,
+      };
+      nextFlags[key] = true;
+    } else if (!nextFlags[key]) {
+      delete nextDetails[key];
+    }
+  }
+
+  existing.loyaltyCards = nextFlags;
+  existing.loyaltyCardDetails = nextDetails;
+  usersDb[uid] = existing;
+  writeJsonFile(USERS_FILE, usersDb);
+
+  if (supabase && uid !== "mock-user-123") {
+    try {
+      await supabase
+        .from("profiles")
+        .update({
+          loyalty_cards: packLoyaltyJsonb(existing),
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", uid);
+    } catch (err: any) {
+      console.warn("[Supabase] Loyalty card sync warning:", err.message);
+    }
+  }
+
+  return res.json({
+    status: "ok",
+    loyaltyCards: nextFlags,
+    loyaltyCardDetails: nextDetails,
+  });
+});
+
+// Live backend-grounded price drop alert
+app.post("/api/v1/notifications/test-alert", (req, res) => {
+  const { province = "Gauteng", loyaltyCards = {} } = req.body || {};
+  const activeStores = Object.entries(loyaltyCards)
+    .filter(([, enabled]) => Boolean(enabled))
+    .map(([k]) => k);
+
+  let matchedProduct: any = null;
+  let matchedPrice: any = null;
+
+  for (const prod of productsList) {
+    const promo = (prod.prices || []).find(
+      (p: any) =>
+        p.onSpecial &&
+        p.inStock !== false &&
+        (activeStores.length === 0 || activeStores.includes(p.storeId))
+    );
+    if (promo) {
+      matchedProduct = prod;
+      matchedPrice = promo;
+      break;
+    }
+  }
+
+  if (!matchedProduct && productsList.length > 0) {
+    matchedProduct = productsList[0];
+    matchedPrice = (matchedProduct.prices || [])[0];
+  }
+
+  const storeName = matchedPrice
+    ? STORES_MAP[matchedPrice.storeId as RetailerSlug] || matchedPrice.storeId
+    : "Checkers";
+  const priceStr = matchedPrice ? `R${Number(matchedPrice.price).toFixed(2)}` : "R34.99";
+  const specialTag = matchedPrice?.specialDetail ? ` (${matchedPrice.specialDetail})` : "";
+
+  return res.json({
+    status: "dispatched",
+    timestamp: new Date().toISOString(),
+    province,
+    title: `chuse. Price Drop Alert — ${province}`,
+    body: `${matchedProduct?.name || "Clover Full Cream Milk 2L"} dropped to ${priceStr} at ${storeName}${specialTag}!`,
+    storeId: matchedPrice?.storeId || "checkers",
+    productId: matchedProduct?.id || "sku-milk-2l",
+  });
 });
 
 app.get("/api/v1/basket", async (req, res) => {
@@ -1018,9 +1246,9 @@ app.post("/api/v1/basket/sync", async (req, res) => {
   res.json({ status: "ok", items });
 });
 
-// ---------------------------------------------------------------------------
+
 // 7-Retailer Basket Optimizer & AI Savings Wizard Helpers
-// ---------------------------------------------------------------------------
+
 const ALL_STORE_IDS = [
   "checkers",
   "woolworths",
@@ -1057,6 +1285,8 @@ const LOYALTY_LABELS: Record<string, string> = {
   woolworths: "W-Rewards",
   spar: "SPAR Rewards",
   shoprite: "Shoprite Xtra Savings",
+  foodlovers: "Fresh Society",
+  boxer: "Boxer Rewards",
 };
 
 function getEffectiveStorePrice(
@@ -1212,7 +1442,7 @@ function buildSmartAiFallback(
   const cardsLine =
     activeCards.length > 0
       ? `Active loyalty cards factored in: **${activeCards.join(", ")}**.`
-      : "Tip: Enable your **Checkers Xtra Savings** or **Smart Shopper** cards in Settings to unlock member-only shelf specials.";
+      : "Tip: Link your **Checkers Xtra Savings** or **Smart Shopper** cards in Settings to unlock member-only shelf specials.";
 
   if (summary.cheapestSingleStore && summary.itemCount > 0) {
     const itemLines = summary.bestPerItem
@@ -1243,7 +1473,7 @@ function buildSmartAiFallback(
   return `**Howzit!** I am the **chuse. Saving Wizard** for **${province}**!\n\nI can help you optimize your grocery budget across **Checkers, Pick n Pay, Woolworths, Shoprite, SPAR, Food Lover's Market, and Boxer**. Add staples like bread, milk, or eggs to your basket and ask me to **split my basket** or **suggest brand swaps**!`;
 }
 
-// POST /api/py/optimize & /api/optimize (local dev + Express parity with FastAPI)
+// POST /api/py/optimize & /api/optimize
 app.post(["/api/py/optimize", "/api/optimize"], (req, res) => {
   const {
     items = [],
