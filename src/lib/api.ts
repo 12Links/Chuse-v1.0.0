@@ -10,7 +10,9 @@ export async function apiRequest(
   options: RequestInit = {}
 ): Promise<any> {
   try {
-    const { data: { session } } = await supabase.auth.getSession();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
     const token =
       session?.access_token ||
       localStorage.getItem('supabase_token') ||
@@ -132,15 +134,34 @@ export async function uploadUserAvatar(
 }
 
 /**
- * Link or unlink South African loyalty card numbers/barcodes on backend
+ * Step 1: Validate South African loyalty card barcode / mobile number / SA ID
+ * and trigger 6-digit email OTP verification (or unlink an existing card)
  */
-export async function saveLoyaltyCards(
-  loyaltyCards: Record<string, boolean>,
-  loyaltyCardDetails: Record<string, any>
-): Promise<any> {
+export async function submitLoyaltyCardForOtp(payload: {
+  retailerKey: string;
+  rawIdentifier?: string;
+  credentialType?: 'barcode' | 'sa_id';
+  nickname?: string;
+  action?: 'link' | 'unlink';
+  userEmail?: string;
+  userDisplayName?: string;
+}): Promise<any> {
   return apiRequest('/api/v1/users/me/loyalty-cards', {
     method: 'PUT',
-    body: JSON.stringify({ loyaltyCards, loyaltyCardDetails }),
+    body: JSON.stringify(payload),
+  });
+}
+
+/**
+ * Step 2: Verify the 6-digit email OTP code to activate member-only loyalty discounts
+ */
+export async function verifyLoyaltyCardOtp(
+  retailerKey: string,
+  otpCode: string
+): Promise<any> {
+  return apiRequest('/api/v1/users/me/loyalty-cards/verify-otp', {
+    method: 'POST',
+    body: JSON.stringify({ retailerKey, otpCode }),
   });
 }
 

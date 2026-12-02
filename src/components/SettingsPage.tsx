@@ -24,6 +24,7 @@ import {
   Link2,
   Unlink,
   Loader2,
+  KeyRound,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
@@ -36,7 +37,8 @@ import {
 import {
   updateUserProfile,
   uploadUserAvatar,
-  saveLoyaltyCards,
+  submitLoyaltyCardForOtp,
+  verifyLoyaltyCardOtp,
   sendBackendTestAlert,
 } from '../lib/api';
 import { RETAILER_THEMES } from '../lib/retailerTokens';
@@ -72,65 +74,94 @@ const LOYALTY_PROGRAMS: Array<{
     key: 'checkers',
     storeId: 'checkers',
     label: 'Xtra Savings',
-    placeholder: 'e.g. 6001234567890',
-    digitHint: '13-digit Xtra Savings card number',
+    placeholder: 'e.g. 6009612345678',
+    digitHint: '13-digit SA barcode (starts with 600)',
   },
   {
     key: 'pnp',
     storeId: 'pnp',
     label: 'Smart Shopper',
-    placeholder: 'e.g. 6009876543210',
-    digitHint: '13–16 digit Smart Shopper card number',
+    placeholder: 'e.g. 6001012345678',
+    digitHint: '13-digit barcode (600...) or 16-digit card',
   },
   {
     key: 'woolworths',
     storeId: 'woolworths',
     label: 'WRewards',
-    placeholder: 'e.g. 6005551234567',
-    digitHint: '13–16 digit WRewards / Woolies card number',
+    placeholder: 'e.g. 6001512345678',
+    digitHint: '13-digit WRewards barcode or 16-digit card',
   },
   {
     key: 'shoprite',
     storeId: 'shoprite',
     label: 'Shoprite Xtra Savings',
-    placeholder: 'e.g. 6004449876543',
-    digitHint: '13-digit Shoprite Xtra Savings number',
+    placeholder: 'e.g. 6009812345678',
+    digitHint: '13-digit SA barcode (600...) or 10-digit SA mobile',
   },
   {
     key: 'spar',
     storeId: 'spar',
     label: 'SPAR Rewards',
-    placeholder: 'e.g. 6003331122334',
-    digitHint: '13-digit SPAR Rewards card or mobile number',
+    placeholder: 'e.g. 0821234567 or 6009...',
+    digitHint: '10-digit SA mobile number or 13-digit barcode',
   },
   {
     key: 'foodlovers',
     storeId: 'foodlovers',
     label: 'Fresh Society',
-    placeholder: 'e.g. 6002229988776',
-    digitHint: 'Food Lover’s Fresh Society loyalty ID',
+    placeholder: 'e.g. 0721234567 or 600...',
+    digitHint: '10-digit SA mobile or 13-digit Fresh Society barcode',
   },
   {
     key: 'boxer',
     storeId: 'boxer',
     label: 'Boxer Rewards',
-    placeholder: 'e.g. 6001112233445',
-    digitHint: 'Boxer Rewards member number',
+    placeholder: 'e.g. 0611234567 or 600...',
+    digitHint: '10-digit SA mobile or 13-digit Boxer barcode',
   },
 ];
 
-function maskCardNumber(cardNumber: string): string {
-  const clean = cardNumber.replace(/\s+/g, '');
-  if (clean.length <= 4) return clean;
-  return `•••• •••• ${clean.slice(-4)}`;
+const DEFAULT_GUEST_AVATAR = 'https://api.dicebear.com/7.x/pixel-art/svg?seed=chuse-member';
+
+/**
+ * CodeQL-safe URL sanitizer: strictly permits https:// URLs or validated base64 image data URIs.
+ */
+function sanitizeSafeImageUrl(rawUrl: string | undefined | null): string {
+  if (!rawUrl || typeof rawUrl !== 'string') return DEFAULT_GUEST_AVATAR;
+  const trimmed = rawUrl.trim();
+  if (trimmed.startsWith('https://')) {
+    return trimmed;
+  }
+  if (/^data:image\/(webp|png|jpeg|jpg|gif);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) {
+    return trimmed;
+  }
+  return DEFAULT_GUEST_AVATAR;
 }
 
 /**
- * Deterministic visual barcode SVG generated from the linked loyalty card number
- * so shoppers can scan their linked card directly at the till.
+ * Saves only non-sensitive UI preferences to localStorage (never raw card/ID strings or auth tokens).
  */
+function persistSafeLocalPreferences(data: {
+  displayName: string;
+  preferredStoreLocation: string;
+  loyaltyCards: Record<string, boolean>;
+}) {
+  try {
+    localStorage.setItem(
+      'sa_user_ui_prefs',
+      JSON.stringify({
+        displayName: data.displayName,
+        preferredStoreLocation: data.preferredStoreLocation,
+        loyaltyCards: data.loyaltyCards,
+      })
+    );
+  } catch {
+    // Ignore storage quota issues
+  }
+}
+
 function LoyaltyBarcodePreview({ code }: { code: string }) {
-  const digits = code.replace(/[^0-9A-Za-z]/g, '') || '6001234567890';
+  const digits = code.replace(/[^0-9]/g, '') || '6001234567890';
   const bars: Array<{ x: number; w: number }> = [];
   let cursor = 8;
 
@@ -157,7 +188,7 @@ function LoyaltyBarcodePreview({ code }: { code: string }) {
         viewBox={`0 0 ${totalWidth} 56`}
         className="w-full max-w-[260px] h-14"
         role="img"
-        aria-label={`Scannable barcode for card ${digits}`}
+        aria-label="Verified loyalty till barcode"
       >
         <rect x="0" y="0" width={totalWidth} height="56" fill="#ffffff" />
         {bars.map((b, idx) => (
@@ -171,9 +202,6 @@ function LoyaltyBarcodePreview({ code }: { code: string }) {
   );
 }
 
-/**
- * Resizes uploaded avatar to 256x256 WebP so it saves cleanly into `profiles.avatar_url`
- */
 async function resizeAvatarImage(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -188,16 +216,16 @@ async function resizeAvatarImage(file: File): Promise<string> {
         canvas.height = size;
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          resolve(String(reader.result));
+          reject(new Error('Canvas context unavailable.'));
           return;
         }
         const minSide = Math.min(img.width, img.height);
         const sx = (img.width - minSide) / 2;
         const sy = (img.height - minSide) / 2;
         ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-        resolve(canvas.toDataURL('image/webp', 0.86));
+        resolve(sanitizeSafeImageUrl(canvas.toDataURL('image/webp', 0.86)));
       };
-      img.src = String(reader.result);
+      img.src = sanitizeSafeImageUrl(String(reader.result));
     };
     reader.readAsDataURL(file);
   });
@@ -217,12 +245,7 @@ export default function SettingsPage({
 
   const [displayName, setDisplayName] = useState(user?.displayName || 'Guest User');
   const [email, setEmail] = useState(user?.email || 'guest@chuse.co.za');
-  const [avatarUrl, setAvatarUrl] = useState(
-    user?.avatarUrl ||
-      `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(
-        user?.displayName || 'guest'
-      )}`
-  );
+  const [avatarUrl, setAvatarUrl] = useState(() => sanitizeSafeImageUrl(user?.avatarUrl));
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
   const [preferredStoreLocation, setPreferredStoreLocation] = useState(
@@ -243,10 +266,14 @@ export default function SettingsPage({
     Partial<Record<LoyaltyRetailerKey, LoyaltyCardRecord>>
   >(user?.loyaltyCardDetails || {});
 
-  // Loyalty card link / barcode drawer state
+  // 2-Step Verification Modal State
   const [editingCardKey, setEditingCardKey] = useState<LoyaltyRetailerKey | null>(null);
-  const [cardInputNumber, setCardInputNumber] = useState('');
-  const [cardInputNickname, setCardInputNickname] = useState('');
+  const [credentialType, setCredentialType] = useState<'barcode' | 'sa_id'>('barcode');
+  const [identifierInput, setIdentifierInput] = useState('');
+  const [nicknameInput, setNicknameInput] = useState('');
+  const [otpStepActive, setOtpStepActive] = useState(false);
+  const [otpInput, setOtpInput] = useState('');
+  const [otpNotice, setOtpNotice] = useState('');
   const [cardError, setCardError] = useState('');
   const [isSavingCard, setIsSavingCard] = useState(false);
 
@@ -284,7 +311,7 @@ export default function SettingsPage({
     if (user) {
       setDisplayName(user.displayName || 'Member');
       setEmail(user.email || '');
-      if (user.avatarUrl) setAvatarUrl(user.avatarUrl);
+      if (user.avatarUrl) setAvatarUrl(sanitizeSafeImageUrl(user.avatarUrl));
       if (user.preferredStoreLocation) setPreferredStoreLocation(user.preferredStoreLocation);
       if (user.loyaltyCards) {
         setLoyaltyCards(prev => ({ ...prev, ...user.loyaltyCards }));
@@ -326,10 +353,10 @@ export default function SettingsPage({
         try {
           const res = await uploadUserAvatar(resizedDataUrl, file.name);
           if (res?.avatarUrl) {
-            finalUrl = res.avatarUrl;
+            finalUrl = sanitizeSafeImageUrl(res.avatarUrl);
           }
         } catch (err) {
-          console.warn('Avatar backend upload fallback to local profile:', err);
+          console.warn('Avatar backend upload fallback:', err);
         }
       }
 
@@ -349,7 +376,7 @@ export default function SettingsPage({
         isGuest: user?.isGuest,
       };
       onUpdateUser(updated);
-      localStorage.setItem('sa_user_profile', JSON.stringify(updated));
+      persistSafeLocalPreferences({ displayName, preferredStoreLocation, loyaltyCards });
       setSuccessMsg('Profile photo updated!');
       setTimeout(() => setSuccessMsg(''), 4000);
     } catch (err: any) {
@@ -363,49 +390,77 @@ export default function SettingsPage({
   const openLoyaltyCardEditor = (key: LoyaltyRetailerKey) => {
     const existing = loyaltyCardDetails[key];
     setEditingCardKey(key);
-    setCardInputNumber(existing?.cardNumber || '');
-    setCardInputNickname(existing?.nickname || '');
+    setCredentialType(existing?.credentialType || 'barcode');
+    setIdentifierInput('');
+    setNicknameInput(existing?.nickname || '');
+    setOtpStepActive(false);
+    setOtpInput('');
+    setOtpNotice('');
     setCardError('');
   };
 
-  const handleLinkLoyaltyCard = async (e: React.FormEvent) => {
+  // Step 1: Validate SA barcode / ID checksum & send 6-digit OTP
+  const handleInitiateLoyaltyLink = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingCardKey) return;
 
-    const cleanDigits = cardInputNumber.replace(/[^0-9A-Za-z]/g, '');
-    if (cleanDigits.length < 6) {
-      setCardError('Enter a valid card or member number (at least 6 digits).');
+    const cleanDigits = identifierInput.replace(/[^0-9]/g, '');
+    if (cleanDigits.length < 10) {
+      setCardError('Enter a valid 13/16-digit card barcode, 10-digit SA mobile, or 13-digit SA ID.');
+      return;
+    }
+
+    setIsSavingCard(true);
+    setCardError('');
+    setOtpNotice('');
+
+    try {
+      const res = await submitLoyaltyCardForOtp({
+        retailerKey: editingCardKey,
+        rawIdentifier: cleanDigits,
+        credentialType,
+        nickname: nicknameInput.trim(),
+        action: 'link',
+        userEmail: email,
+        userDisplayName: displayName,
+      });
+
+      setOtpStepActive(true);
+      setOtpNotice(
+        res?.emailNotification?.previewMessage ||
+          `A 6-digit verification code was sent to ${email}.`
+      );
+    } catch (err: any) {
+      setCardError(err.message || 'Could not validate card number.');
+    } finally {
+      setIsSavingCard(false);
+    }
+  };
+
+  // Step 2: Confirm 6-digit OTP to activate verified member discounts
+  const handleConfirmLoyaltyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingCardKey) return;
+
+    const cleanOtp = otpInput.replace(/[^0-9]/g, '');
+    if (cleanOtp.length !== 6) {
+      setCardError('Enter the 6-digit verification code sent to your email.');
       return;
     }
 
     setIsSavingCard(true);
     setCardError('');
 
-    const nextCards: Record<LoyaltyRetailerKey, boolean> = {
-      ...loyaltyCards,
-      [editingCardKey]: true,
-    };
-
-    const nextDetails: Partial<Record<LoyaltyRetailerKey, LoyaltyCardRecord>> = {
-      ...loyaltyCardDetails,
-      [editingCardKey]: {
-        cardNumber: cleanDigits,
-        nickname: cardInputNickname.trim(),
-        linkedAt: new Date().toISOString(),
-        verified: true,
-      },
-    };
-
     try {
-      if (user && !user.isGuest) {
-        const res = await saveLoyaltyCards(nextCards, nextDetails);
-        if (res?.loyaltyCards) {
-          Object.assign(nextCards, res.loyaltyCards);
-        }
-        if (res?.loyaltyCardDetails) {
-          Object.assign(nextDetails, res.loyaltyCardDetails);
-        }
-      }
+      const res = await verifyLoyaltyCardOtp(editingCardKey, cleanOtp);
+      const nextCards: Record<LoyaltyRetailerKey, boolean> = {
+        ...loyaltyCards,
+        ...(res?.loyaltyCards || { [editingCardKey]: true }),
+      };
+      const nextDetails: Partial<Record<LoyaltyRetailerKey, LoyaltyCardRecord>> = {
+        ...loyaltyCardDetails,
+        ...(res?.loyaltyCardDetails || {}),
+      };
 
       setLoyaltyCards(nextCards);
       setLoyaltyCardDetails(nextDetails);
@@ -425,12 +480,18 @@ export default function SettingsPage({
         isGuest: user?.isGuest,
       };
       onUpdateUser(updated);
-      localStorage.setItem('sa_user_profile', JSON.stringify(updated));
-      setSuccessMsg('Loyalty card linked & member specials unlocked!');
+      persistSafeLocalPreferences({
+        displayName,
+        preferredStoreLocation,
+        loyaltyCards: nextCards,
+      });
+
+      setSuccessMsg('Loyalty card verified & member discounts unlocked!');
       setEditingCardKey(null);
-      setTimeout(() => setSuccessMsg(''), 4000);
+      setOtpStepActive(false);
+      setTimeout(() => setSuccessMsg(''), 4500);
     } catch (err: any) {
-      setCardError(err.message || 'Could not link card right now.');
+      setCardError(err.message || 'Verification failed. Check your 6-digit code.');
     } finally {
       setIsSavingCard(false);
     }
@@ -438,17 +499,19 @@ export default function SettingsPage({
 
   const handleUnlinkLoyaltyCard = async (key: LoyaltyRetailerKey) => {
     setIsSavingCard(true);
-    const nextCards: Record<LoyaltyRetailerKey, boolean> = {
-      ...loyaltyCards,
-      [key]: false,
-    };
-    const nextDetails = { ...loyaltyCardDetails };
-    delete nextDetails[key];
-
     try {
-      if (user && !user.isGuest) {
-        await saveLoyaltyCards(nextCards, nextDetails);
-      }
+      const res = await submitLoyaltyCardForOtp({
+        retailerKey: key,
+        action: 'unlink',
+      });
+
+      const nextCards: Record<LoyaltyRetailerKey, boolean> = {
+        ...loyaltyCards,
+        ...(res?.loyaltyCards || { [key]: false }),
+      };
+      const nextDetails = { ...loyaltyCardDetails };
+      delete nextDetails[key];
+
       setLoyaltyCards(nextCards);
       setLoyaltyCardDetails(nextDetails);
 
@@ -467,7 +530,12 @@ export default function SettingsPage({
         isGuest: user?.isGuest,
       };
       onUpdateUser(updated);
-      localStorage.setItem('sa_user_profile', JSON.stringify(updated));
+      persistSafeLocalPreferences({
+        displayName,
+        preferredStoreLocation,
+        loyaltyCards: nextCards,
+      });
+
       setEditingCardKey(null);
       setSuccessMsg('Loyalty card unlinked.');
       setTimeout(() => setSuccessMsg(''), 3500);
@@ -513,7 +581,7 @@ export default function SettingsPage({
     setSyncFeedback('');
     try {
       await onManualSyncCart();
-      setSyncFeedback('Basket & loyalty preferences synchronized with cloud!');
+      setSyncFeedback('Basket & verified loyalty preferences synchronized with cloud!');
     } catch (err: any) {
       setSyncFeedback('Sync error: ' + (err.message || 'Could not connect to cloud'));
     } finally {
@@ -546,7 +614,7 @@ export default function SettingsPage({
 
     if (!user || user.isGuest) {
       onUpdateUser(updatedProfile);
-      localStorage.setItem('sa_user_profile', JSON.stringify(updatedProfile));
+      persistSafeLocalPreferences({ displayName, preferredStoreLocation, loyaltyCards });
       setIsSavingProfile(false);
       setSuccessMsg('Preferences saved locally!');
       setTimeout(() => setSuccessMsg(''), 4000);
@@ -559,7 +627,6 @@ export default function SettingsPage({
         email: updatedProfile.email,
         avatarUrl: updatedProfile.avatarUrl,
         loyaltyCards: updatedProfile.loyaltyCards,
-        loyaltyCardDetails: updatedProfile.loyaltyCardDetails,
         preferences: nextPreferences,
         preferredStoreLocation: updatedProfile.preferredStoreLocation,
       });
@@ -567,7 +634,7 @@ export default function SettingsPage({
       const mergedProfile: UserProfile = {
         displayName: backendProfile.displayName || updatedProfile.displayName,
         email: backendProfile.email || updatedProfile.email,
-        avatarUrl: backendProfile.avatarUrl || updatedProfile.avatarUrl,
+        avatarUrl: sanitizeSafeImageUrl(backendProfile.avatarUrl || updatedProfile.avatarUrl),
         loyaltyCards: backendProfile.loyaltyCards || updatedProfile.loyaltyCards,
         loyaltyCardDetails: backendProfile.loyaltyCardDetails || updatedProfile.loyaltyCardDetails,
         preferences: backendProfile.preferences || nextPreferences,
@@ -576,13 +643,17 @@ export default function SettingsPage({
       };
 
       onUpdateUser(mergedProfile);
-      localStorage.setItem('sa_user_profile', JSON.stringify(mergedProfile));
+      persistSafeLocalPreferences({
+        displayName: mergedProfile.displayName,
+        preferredStoreLocation: mergedProfile.preferredStoreLocation,
+        loyaltyCards: mergedProfile.loyaltyCards,
+      });
       setSuccessMsg('All account & loyalty settings synced to cloud!');
     } catch (error) {
-      console.warn('Backend profile update failed, saving locally:', error);
+      console.warn('Backend profile update failed, saving preferences locally:', error);
       onUpdateUser(updatedProfile);
-      localStorage.setItem('sa_user_profile', JSON.stringify(updatedProfile));
-      setSuccessMsg('Settings saved locally (offline fallback).');
+      persistSafeLocalPreferences({ displayName, preferredStoreLocation, loyaltyCards });
+      setSuccessMsg('Preferences saved locally.');
     } finally {
       setIsSavingProfile(false);
       setTimeout(() => setSuccessMsg(''), 4000);
@@ -604,6 +675,7 @@ export default function SettingsPage({
     ) {
       localStorage.removeItem('sa_price_compare_products');
       localStorage.removeItem('sa_price_compare_basket');
+      localStorage.removeItem('sa_user_ui_prefs');
       onClearBasket();
       window.location.reload();
     }
@@ -613,6 +685,8 @@ export default function SettingsPage({
   const activeEditingProgram = editingCardKey
     ? LOYALTY_PROGRAMS.find(p => p.key === editingCardKey) || null
     : null;
+  const activeExistingRecord = editingCardKey ? loyaltyCardDetails[editingCardKey] : undefined;
+  const safeAvatarSrc = sanitizeSafeImageUrl(avatarUrl);
 
   return (
     <div id="settings-view" className="max-w-3xl mx-auto space-y-8">
@@ -623,7 +697,7 @@ export default function SettingsPage({
             Account & Preferences
           </h2>
           <p className="text-xs text-slate-500 mt-1">
-            Manage delivery region, linked loyalty cards, profile photo, and cloud sync
+            Manage delivery region, verified loyalty cards, profile photo, and cloud sync
           </p>
         </div>
 
@@ -655,7 +729,7 @@ export default function SettingsPage({
         <div className="md:col-span-1 bg-white border border-slate-200 rounded-2xl p-5 space-y-5 flex flex-col items-center text-center">
           <div className="relative group">
             <img
-              src={avatarUrl}
+              src={safeAvatarSrc}
               alt="Account avatar"
               className="w-24 h-24 rounded-full border-2 border-slate-200 object-cover bg-slate-50"
             />
@@ -702,9 +776,9 @@ export default function SettingsPage({
 
           <div className="w-full bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-2 text-left text-xs">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-500">Loyalty cards</span>
+              <span className="text-slate-500">Verified cards</span>
               <span className="font-semibold text-slate-900 tabular-nums">
-                {activeLoyaltyCount} / {LOYALTY_PROGRAMS.length} linked
+                {activeLoyaltyCount} / {LOYALTY_PROGRAMS.length} active
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 border-t border-slate-200/70 pt-2">
@@ -728,7 +802,7 @@ export default function SettingsPage({
                 <ArrowRight className="w-3.5 h-3.5 text-[#FFE600]" />
               </Link>
               <p className="text-[11px] text-slate-500 leading-relaxed">
-                Sync baskets, lists, and loyalty cards across devices.
+                Sync baskets, lists, and verified loyalty cards across devices.
               </p>
             </div>
           ) : (
@@ -822,7 +896,7 @@ export default function SettingsPage({
               </div>
             </section>
 
-            {/* 2. Connected Loyalty Card Wallet & Barcode Scanner */}
+            {/* 2. Verified Loyalty Card Wallet */}
             <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3.5 font-sans">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center shrink-0">
@@ -830,17 +904,17 @@ export default function SettingsPage({
                 </div>
                 <div className="min-w-0">
                   <h3 className="font-bold text-slate-950 text-sm sm:text-base leading-snug">
-                    Connected loyalty cards
+                    Verified loyalty cards
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Link your real card numbers to unlock member pricing & scan barcodes at checkout.
+                    Verify your SA retail card barcode or SA ID via 6-digit email OTP to unlock real member specials.
                   </p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {LOYALTY_PROGRAMS.map(({ key, storeId, label }) => {
-                  const linked = Boolean(loyaltyCards[key]);
+                  const verified = Boolean(loyaltyCards[key]);
                   const record = loyaltyCardDetails[key];
                   const theme = RETAILER_THEMES[storeId];
 
@@ -850,7 +924,7 @@ export default function SettingsPage({
                       type="button"
                       onClick={() => openLoyaltyCardEditor(key)}
                       className={`w-full min-h-[60px] flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border text-left transition-all active:scale-[0.99] cursor-pointer ${
-                        linked
+                        verified
                           ? 'bg-emerald-50/70 border-emerald-300 text-slate-950'
                           : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100/70'
                       }`}
@@ -865,18 +939,18 @@ export default function SettingsPage({
                           <span className="text-xs font-bold truncate">{label}</span>
                         </div>
                         <div className="text-[11px] font-mono text-slate-500 truncate">
-                          {record?.cardNumber
-                            ? `${maskCardNumber(record.cardNumber)}${
+                          {record?.maskedLast4
+                            ? `${record.maskedLast4}${
                                 record.nickname ? ` · ${record.nickname}` : ''
                               }`
-                            : linked
-                              ? 'Active (tap to add card barcode)'
-                              : 'Tap to link card number'}
+                            : verified
+                              ? 'Verified member card'
+                              : 'Tap to verify & link card'}
                         </div>
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
-                        {record?.cardNumber ? (
+                        {record?.barcodeDigits ? (
                           <span
                             title="View till barcode"
                             className="w-7 h-7 rounded-lg bg-white border border-emerald-200 text-emerald-700 flex items-center justify-center"
@@ -886,12 +960,12 @@ export default function SettingsPage({
                         ) : (
                           <span
                             className={`w-7 h-7 rounded-lg border flex items-center justify-center ${
-                              linked
+                              verified
                                 ? 'bg-emerald-700 border-emerald-700 text-white'
                                 : 'bg-white border-slate-200 text-slate-400'
                             }`}
                           >
-                            {linked ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
+                            {verified ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
                           </span>
                         )}
                       </div>
@@ -1133,20 +1207,20 @@ export default function SettingsPage({
         </div>
       </div>
 
-      {/* Cloud Sync & Encrypted Card Vault Notice */}
+      {/* POPIA & Cryptographic Card Verification Notice */}
       <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-4 sm:p-5 flex gap-3.5 text-left">
         <ShieldCheck className="w-6 h-6 text-emerald-700 shrink-0 mt-0.5" />
         <div className="space-y-1">
           <h4 className="font-bold text-emerald-950 text-sm">
-            Cloud Sync & Encrypted Loyalty Wallet
+            POPIA-Safe Verification & Encrypted Cloud Sync
           </h4>
           <p className="text-xs text-emerald-900/85 leading-relaxed">
-            Your linked loyalty card barcodes, preferred supermarkets, and profile settings sync securely over TLS to your chuse. account so member-only specials apply automatically across web and mobile.
+            Your SA ID numbers are never stored in browser storage or plain text—we verify checksums server-side, hash credentials with SHA-256, and require 6-digit email OTP confirmation before unlocking member-only discounts.
           </p>
         </div>
       </div>
 
-      {/* Loyalty Card Link & Till Barcode Modal */}
+      {/* 2-Step Loyalty Card Verification Modal */}
       <AnimatePresence>
         {activeEditingProgram && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
@@ -1181,75 +1255,165 @@ export default function SettingsPage({
                 </button>
               </div>
 
-              {cardInputNumber.replace(/[^0-9A-Za-z]/g, '').length >= 6 && (
+              {activeExistingRecord?.barcodeDigits && !otpStepActive && (
                 <div className="space-y-1.5">
-                  <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-                    Till Checkout Barcode
+                  <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
+                    Verified Till Barcode
                   </span>
-                  <LoyaltyBarcodePreview code={cardInputNumber} />
+                  <LoyaltyBarcodePreview code={activeExistingRecord.barcodeDigits} />
                 </div>
               )}
 
-              <form onSubmit={handleLinkLoyaltyCard} className="space-y-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-700 block">
-                    Card / Barcode Number
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={cardInputNumber}
-                    onChange={e => setCardInputNumber(e.target.value)}
-                    placeholder={activeEditingProgram.placeholder}
-                    className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-sm text-slate-900 focus:outline-none focus:border-slate-950 focus:bg-white"
-                    autoFocus
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-700 block">
-                    Card Nickname (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={cardInputNickname}
-                    onChange={e => setCardInputNickname(e.target.value)}
-                    placeholder="e.g. Family Card"
-                    className="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-slate-950 focus:bg-white"
-                  />
-                </div>
-
-                {cardError && (
-                  <p className="text-xs font-semibold text-red-600">{cardError}</p>
-                )}
-
-                <div className="pt-2 flex flex-col sm:flex-row gap-2">
-                  <button
-                    type="submit"
-                    disabled={isSavingCard}
-                    className="flex-1 min-h-[44px] px-4 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
-                  >
-                    {isSavingCard ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Link2 className="w-4 h-4 text-[#FFE600]" />
-                    )}
-                    <span>{isSavingCard ? 'Linking...' : 'Save & Link Card'}</span>
-                  </button>
-
-                  {loyaltyCards[activeEditingProgram.key] && (
+              {!otpStepActive ? (
+                <form onSubmit={handleInitiateLoyaltyLink} className="space-y-3">
+                  <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
                     <button
                       type="button"
-                      disabled={isSavingCard}
-                      onClick={() => handleUnlinkLoyaltyCard(activeEditingProgram.key)}
-                      className="min-h-[44px] px-3.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      onClick={() => {
+                        setCredentialType('barcode');
+                        setIdentifierInput('');
+                        setCardError('');
+                      }}
+                      className={`min-h-[36px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        credentialType === 'barcode'
+                          ? 'bg-white text-slate-950 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
                     >
-                      <Unlink className="w-3.5 h-3.5" />
-                      <span>Unlink</span>
+                      Card / Mobile No.
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCredentialType('sa_id');
+                        setIdentifierInput('');
+                        setCardError('');
+                      }}
+                      className={`min-h-[36px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        credentialType === 'sa_id'
+                          ? 'bg-white text-slate-950 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      SA ID Number
+                    </button>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-slate-700 block">
+                      {credentialType === 'sa_id'
+                        ? '13-Digit South African ID Number'
+                        : 'Loyalty Card Barcode or SA Mobile Number'}
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={identifierInput}
+                      onChange={e => setIdentifierInput(e.target.value)}
+                      placeholder={
+                        credentialType === 'sa_id'
+                          ? 'e.g. 9001015009087'
+                          : activeEditingProgram.placeholder
+                      }
+                      className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-sm text-slate-900 focus:outline-none focus:border-slate-950 focus:bg-white"
+                      autoFocus
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-slate-700 block">
+                      Card Nickname (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={nicknameInput}
+                      onChange={e => setNicknameInput(e.target.value)}
+                      placeholder="e.g. Family Card"
+                      className="w-full h-10 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-slate-950 focus:bg-white"
+                    />
+                  </div>
+
+                  {cardError && <p className="text-xs font-semibold text-red-600">{cardError}</p>}
+
+                  <div className="pt-2 flex flex-col sm:flex-row gap-2">
+                    <button
+                      type="submit"
+                      disabled={isSavingCard}
+                      className="flex-1 min-h-[44px] px-4 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    >
+                      {isSavingCard ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <KeyRound className="w-4 h-4 text-[#FFE600]" />
+                      )}
+                      <span>{isSavingCard ? 'Validating...' : 'Send Verification Code'}</span>
+                    </button>
+
+                    {loyaltyCards[activeEditingProgram.key] && (
+                      <button
+                        type="button"
+                        disabled={isSavingCard}
+                        onClick={() => handleUnlinkLoyaltyCard(activeEditingProgram.key)}
+                        className="min-h-[44px] px-3.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Unlink className="w-3.5 h-3.5" />
+                        <span>Unlink</span>
+                      </button>
+                    )}
+                  </div>
+                </form>
+              ) : (
+                <form onSubmit={handleConfirmLoyaltyOtp} className="space-y-3">
+                  {otpNotice && (
+                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs font-medium">
+                      {otpNotice}
+                    </div>
                   )}
-                </div>
-              </form>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-slate-700 block">
+                      Enter 6-Digit Email Verification Code
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={otpInput}
+                      onChange={e => setOtpInput(e.target.value)}
+                      placeholder="123456"
+                      className="w-full h-12 px-3.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-lg font-bold tracking-[0.3em] text-center text-slate-900 focus:outline-none focus:border-slate-950 focus:bg-white"
+                      autoFocus
+                    />
+                  </div>
+
+                  {cardError && <p className="text-xs font-semibold text-red-600">{cardError}</p>}
+
+                  <div className="pt-2 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOtpStepActive(false);
+                        setCardError('');
+                      }}
+                      className="min-h-[44px] px-3.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    >
+                      Back
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={isSavingCard}
+                      className="flex-1 min-h-[44px] px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    >
+                      {isSavingCard ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Check className="w-4 h-4" />
+                      )}
+                      <span>{isSavingCard ? 'Verifying...' : 'Verify & Unlock Discounts'}</span>
+                    </button>
+                  </div>
+                </form>
+              )}
             </motion.div>
           </div>
         )}

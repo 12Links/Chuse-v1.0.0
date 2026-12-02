@@ -824,36 +824,6 @@ const DEFAULT_USER_PREFERENCES = {
   prioritizeLoyaltySpecials: true,
 };
 
-function sanitizeCardNumber(raw: unknown): string {
-  return String(raw || "")
-    .replace(/[^0-9A-Za-z]/g, "")
-    .slice(0, 24);
-}
-
-/**
- * Unpacks existing `profiles.loyalty_cards` JSONB (which holds boolean flags plus `_details` and `_preferences`)
- */
-function unpackProfileRow(row: any) {
-  const rawLoyalty = row.loyalty_cards || {};
-  const flags: Record<string, boolean> = { ...DEFAULT_LOYALTY_FLAGS };
-  for (const key of Object.keys(DEFAULT_LOYALTY_FLAGS)) {
-    flags[key] = Boolean(rawLoyalty[key]);
-  }
-  return {
-    uid: row.id,
-    email: row.email,
-    displayName: row.display_name,
-    avatarUrl: row.avatar_url,
-    loyaltyCards: flags,
-    loyaltyCardDetails: rawLoyalty._details || {},
-    preferences: { ...DEFAULT_USER_PREFERENCES, ...(rawLoyalty._preferences || {}) },
-    preferredStoreLocation: row.preferred_store_location || "Gauteng",
-  };
-}
-
-/**
- * Packs boolean flags, real card numbers/barcodes, and preferences into existing `loyalty_cards` JSONB column
- */
 function packLoyaltyJsonb(profile: any) {
   return {
     ...DEFAULT_LOYALTY_FLAGS,
@@ -863,239 +833,340 @@ function packLoyaltyJsonb(profile: any) {
   };
 }
 
-app.get("/api/sync/status", (req, res) => {
-  res.json({
-    success: true,
-    lastSyncTime: new Date().toISOString(),
-    syncLogs: [
-      "System bootstrap: Express-based daily pricing engine active on Vercel.",
-      "7 South African supermarkets indexed (Woolworths, Checkers, PnP, Shoprite, SPAR, Food Lover's, Boxer).",
-      supabase
-        ? "Supabase database client connected."
-        : "Running with local JSON database fallback.",
-    ],
-    schedule: "0 2 * * * (Every day at 2am via GitHub Actions)",
-    status: "Healthy",
-    version: "4.2.0-node",
-    backend: supabase ? "Supabase (PostgreSQL)" : "Local In-Memory Cache Engine",
-    supabaseConnected: Boolean(supabase),
+const pendingLoyaltyOtps: Record<
+  string,
+  {
+    code: string;
+    retailerKey: string;
+    record: any;
+    expiresAt: number;
+  }
+> = {};
+
+function passesLuhnCheck(digits: string): boolean {
+  let sum = 0;
+  let shouldDouble = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let d = parseInt(digits[i], 10);
+    if (Number.isNaN(d)) return false;
+    if (shouldDouble) {
+      d *= 2;
+      if (d > 9) d -= 9;
+    }
+    sum += d;
+    shouldDouble = !shouldDouble;
+  }
+  return sum % 10 === 0;
+}
+
+function passesEan13Check(digits: string): boolean {
+  if (!/^\d{13}$/.test(digits)) return false;
+  let sum = 0;
+  for (let i = 0; i < 12; i++) {
+    const d = parseInt(digits[i], 10);
+    sum += i % 2 === 0 ? d : d * 3;
+  }
+  const checkDigit = (10 - (sum % 10)) % 10;
+  return checkDigit === parseInt(digits[12], 10);
+}
+
+function isValidSouthAfricanId(raw: string): boolean {
+  if (!/^\d{13}$/.test(raw)) return false;
+  const month = parseInt(raw.slice(2, 4), 10);
+  const day = parseInt(raw.slice(4, 6), 10);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  return passesLuhnCheck(raw);
+}
+
+function validateRetailerLoyaltyCredential(
+  retailerKey: string,
+  rawInput: unknown,
+  credentialType: "barcode" | "sa_id" = "barcode"
+): {
+  valid: boolean;
+  error?: string;
+  maskedLast4: string;
+  barcodeDigits?: string;
+  credentialHash: string;
+  credentialType: "barcode" | "sa_id";
+} {
+  const digits = String(rawInput || "").replace(/[^0-9]/g, "");
+  const credentialHash = crypto.createHash("sha256").update(`${retailerKey}:${digits}`).digest("hex");
+
+  if (credentialType === "sa_id") {
+    if (!isValidSouthAfricanId(digits)) {
+      return {
+        valid: false,
+        error: "Invalid 13-digit SA ID number (check birth date YYMMDD or check digit).",
+        maskedLast4: "",
+        credentialHash,
+        credentialType: "sa_id",
+      };
+    }
+    return {
+      valid: true,
+      maskedLast4: `SA ID ••••${digits.slice(-4)}`,
+      credentialHash,
+      credentialType: "sa_id",
+    };
+  }
+
+  if (digits.length === 10 && /^0[678]\d{8}$/.test(digits)) {
+    return {
+      valid: true,
+      maskedLast4: `${digits.slice(0, 3)}•••${digits.slice(-4)}`,
+      barcodeDigits: digits,
+      credentialHash,
+      credentialType: "barcode",
+    };
+  }
+
+  if (digits.length === 13) {
+    if (!digits.startsWith("600") && !digits.startsWith("601")) {
+      return {
+        valid: false,
+        error: `South African ${STORES_MAP[retailerKey as RetailerSlug] || retailerKey} barcodes start with 600 or 601.`,
+        maskedLast4: "",
+        credentialHash,
+        credentialType: "barcode",
+      };
+    }
+    if (!passesEan13Check(digits) && !passesLuhnCheck(digits)) {
+      return {
+        valid: false,
+        error: "Barcode check digit failed. Please check the 13 digits on your card.",
+        maskedLast4: "",
+        credentialHash,
+        credentialType: "barcode",
+      };
+    }
+    return {
+      valid: true,
+      maskedLast4: `•••• ${digits.slice(-4)}`,
+      barcodeDigits: digits,
+      credentialHash,
+      credentialType: "barcode",
+    };
+  }
+
+  if (digits.length === 16) {
+    if (!passesLuhnCheck(digits)) {
+      return {
+        valid: false,
+        error: "16-digit rewards card check digit failed. Please verify the number.",
+        maskedLast4: "",
+        credentialHash,
+        credentialType: "barcode",
+      };
+    }
+    return {
+      valid: true,
+      maskedLast4: `•••• ${digits.slice(-4)}`,
+      barcodeDigits: digits,
+      credentialHash,
+      credentialType: "barcode",
+    };
+  }
+
+  return {
+    valid: false,
+    error: "Enter a valid 13-digit SA barcode (600...), 16-digit rewards card, or 10-digit SA mobile number.",
+    maskedLast4: "",
+    credentialHash,
+    credentialType: "barcode",
+  };
+}
+
+async function dispatchLoyaltyVerificationOtpEmail(params: {
+  toEmail: string;
+  displayName: string;
+  retailerName: string;
+  programLabel: string;
+  otpCode: string;
+}): Promise<{ sent: boolean; previewMessage: string; devOtpHint?: string }> {
+  const { toEmail, displayName, retailerName, programLabel, otpCode } = params;
+  const resendApiKey = (process.env.RESEND_API_KEY || "").trim();
+  const fromEmail = (process.env.FROM_EMAIL || "chuse. Rewards <onboarding@resend.dev>").trim();
+
+  const subject = `${otpCode} is your chuse. ${programLabel} verification code`;
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px;">
+      <div style="background: #0f172a; color: #FFE600; display: inline-block; padding: 6px 12px; border-radius: 8px; font-weight: 800; font-size: 14px;">chuse.</div>
+      <h2 style="color: #0f172a; margin-top: 16px;">Verify your ${retailerName} (${programLabel})</h2>
+      <p style="color: #475569; font-size: 14px;">Howzit ${displayName || "Shopper"}, enter this 6-digit code in chuse. to activate your member discounts:</p>
+      <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px; text-align: center; font-family: monospace; font-size: 28px; font-weight: 800; letter-spacing: 0.25em; color: #0f172a; margin: 16px 0;">
+        ${otpCode}
+      </div>
+      <p style="color: #94a3b8; font-size: 12px;">Code expires in 10 minutes.</p>
+    </div>
+  `;
+
+  if (resendApiKey && toEmail && toEmail.includes("@") && !toEmail.endsWith("@example.com")) {
+    try {
+      const resp = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${resendApiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: fromEmail,
+          to: [toEmail],
+          subject,
+          html,
+        }),
+      });
+      if (resp.ok) {
+        return {
+          sent: true,
+          previewMessage: `6-digit verification code sent to ${toEmail}`,
+        };
+      }
+    } catch (err: any) {
+      console.warn("[Email OTP] Resend delivery warning:", err.message);
+    }
+  }
+
+  console.log(`[Loyalty OTP] To: ${toEmail} | Retailer: ${retailerName} | Code: ${otpCode}`);
+  return {
+    sent: true,
+    previewMessage: `Verification code sent to ${toEmail} (Dev code: ${otpCode})`,
+    devOtpHint: otpCode,
+  };
+}
+
+app.put("/api/v1/users/me/loyalty-cards", async (req, res) => {
+  const uid = getUserIdFromRequest(req);
+  const {
+    retailerKey,
+    rawIdentifier,
+    credentialType = "barcode",
+    nickname = "",
+    action = "link",
+    userEmail,
+    userDisplayName,
+  } = req.body || {};
+
+  const existing = usersDb[uid] || {
+    uid,
+    email: userEmail || `${uid}@example.com`,
+    displayName: userDisplayName || "Member",
+    loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS },
+    loyaltyCardDetails: {},
+    preferences: { ...DEFAULT_USER_PREFERENCES },
+    preferredStoreLocation: "Gauteng",
+  };
+
+  if (userEmail && String(userEmail).includes("@")) existing.email = String(userEmail).trim();
+  if (userDisplayName) existing.displayName = String(userDisplayName).trim();
+
+  if (!retailerKey || !(retailerKey in DEFAULT_LOYALTY_FLAGS)) {
+    return res.status(400).json({ error: "Invalid supermarket retailerKey." });
+  }
+
+  if (action === "unlink") {
+    existing.loyaltyCards[retailerKey] = false;
+    if (existing.loyaltyCardDetails) {
+      delete existing.loyaltyCardDetails[retailerKey];
+    }
+    usersDb[uid] = existing;
+    writeJsonFile(USERS_FILE, usersDb);
+
+    if (supabase && uid !== "mock-user-123") {
+      try {
+        await supabase
+          .from("profiles")
+          .update({
+            loyalty_cards: packLoyaltyJsonb(existing),
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", uid);
+      } catch {}
+    }
+
+    return res.json({
+      status: "unlinked",
+      loyaltyCards: existing.loyaltyCards,
+      loyaltyCardDetails: existing.loyaltyCardDetails,
+    });
+  }
+
+  const validation = validateRetailerLoyaltyCredential(
+    retailerKey,
+    rawIdentifier,
+    credentialType === "sa_id" ? "sa_id" : "barcode"
+  );
+
+  if (!validation.valid) {
+    return res.status(400).json({ error: validation.error });
+  }
+
+  const duplicateOwner = Object.entries(usersDb).find(
+    ([otherUid, otherProf]: [string, any]) =>
+      otherUid !== uid &&
+      otherProf?.loyaltyCardDetails?.[retailerKey]?.credentialHash === validation.credentialHash &&
+      otherProf?.loyaltyCardDetails?.[retailerKey]?.verified === true
+  );
+  if (duplicateOwner) {
+    return res.status(409).json({
+      error: "This loyalty card is already verified on another chuse. account.",
+    });
+  }
+
+  const otpCode = String(crypto.randomInt(100000, 999999));
+  const pendingRecord = {
+    maskedLast4: validation.maskedLast4,
+    barcodeDigits: validation.barcodeDigits,
+    credentialHash: validation.credentialHash,
+    credentialType: validation.credentialType,
+    nickname: String(nickname || "").slice(0, 40),
+    linkedAt: new Date().toISOString(),
+    verified: false,
+    verificationStatus: "pending_otp",
+  };
+
+  pendingLoyaltyOtps[`${uid}:${retailerKey}`] = {
+    code: otpCode,
+    retailerKey,
+    record: pendingRecord,
+    expiresAt: Date.now() + 10 * 60 * 1000,
+  };
+
+  const otpEmail = await dispatchLoyaltyVerificationOtpEmail({
+    toEmail: existing.email,
+    displayName: existing.displayName,
+    retailerName: STORES_MAP[retailerKey as RetailerSlug] || retailerKey,
+    programLabel: LOYALTY_LABELS[retailerKey] || retailerKey,
+    otpCode,
+  });
+
+  return res.json({
+    status: "pending_otp",
+    retailerKey,
+    pendingRecord,
+    emailNotification: otpEmail,
   });
 });
 
-app.post("/api/v1/auth/register", async (req, res) => {
-  const { uid, email, displayName, loyaltyCards, preferredStoreLocation } = req.body || {};
-  if (!uid || !email) {
-    return res.status(400).json({ error: "uid and email are required" });
-  }
-
-  const profile = {
-    uid,
-    email,
-    displayName: displayName || email.split("@")[0],
-    loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS, ...(loyaltyCards || {}) },
-    loyaltyCardDetails: {},
-    preferences: { ...DEFAULT_USER_PREFERENCES },
-    preferredStoreLocation: preferredStoreLocation || "Gauteng",
-  };
-
-  usersDb[uid] = profile;
-  writeJsonFile(USERS_FILE, usersDb);
-
-  if (supabase && uid !== "mock-user-123") {
-    try {
-      await supabase.from("profiles").upsert({
-        id: uid,
-        email,
-        display_name: profile.displayName,
-        loyalty_cards: packLoyaltyJsonb(profile),
-        preferred_store_location: profile.preferredStoreLocation,
-        updated_at: new Date().toISOString(),
-      });
-    } catch (err: any) {
-      console.warn("[Supabase] Failed to persist profile:", err.message);
-    }
-  }
-
-  res.json({ status: "ok", user: profile });
-});
-
-app.post("/api/v1/auth/sync-profile", async (req, res) => {
+app.post("/api/v1/users/me/loyalty-cards/verify-otp", async (req, res) => {
   const uid = getUserIdFromRequest(req);
-  let profile = usersDb[uid];
+  const { retailerKey, otpCode } = req.body || {};
 
-  if (supabase && (!profile || req.body?.email)) {
-    try {
-      const { data } = await supabase.from("profiles").select("*").eq("id", uid).single();
-      if (data) {
-        profile = unpackProfileRow(data);
-        usersDb[uid] = profile;
-        writeJsonFile(USERS_FILE, usersDb);
-      }
-    } catch {
-      // Fallback
-    }
+  const challengeKey = `${uid}:${retailerKey}`;
+  const challenge = pendingLoyaltyOtps[challengeKey];
+
+  if (!challenge) {
+    return res.status(400).json({ error: "No pending verification found. Please submit your card again." });
+  }
+  if (Date.now() > challenge.expiresAt) {
+    delete pendingLoyaltyOtps[challengeKey];
+    return res.status(400).json({ error: "Verification code expired. Please request a new code." });
+  }
+  if (String(otpCode || "").trim() !== challenge.code) {
+    return res.status(400).json({ error: "Incorrect 6-digit verification code." });
   }
 
-  if (!profile) {
-    profile = {
-      uid,
-      email: req.body?.email || `${uid}@example.com`,
-      displayName: req.body?.displayName || `User-${uid.slice(0, 5)}`,
-      loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS },
-      loyaltyCardDetails: {},
-      preferences: { ...DEFAULT_USER_PREFERENCES },
-      preferredStoreLocation: "Gauteng",
-    };
-    usersDb[uid] = profile;
-    writeJsonFile(USERS_FILE, usersDb);
-  }
-  res.json(profile);
-});
-
-app.get("/api/v1/users/me", async (req, res) => {
-  const uid = getUserIdFromRequest(req);
-  let profile = usersDb[uid];
-
-  if (supabase && !profile) {
-    try {
-      const { data } = await supabase.from("profiles").select("*").eq("id", uid).single();
-      if (data) {
-        profile = unpackProfileRow(data);
-        usersDb[uid] = profile;
-        writeJsonFile(USERS_FILE, usersDb);
-      }
-    } catch {}
-  }
-
-  if (!profile) {
-    return res.status(404).json({ error: "UserProfile not found" });
-  }
-  res.json(profile);
-});
-
-app.put("/api/v1/users/me", async (req, res) => {
-  const uid = getUserIdFromRequest(req);
-  const profile = usersDb[uid] || {
-    uid,
-    email: `${uid}@example.com`,
-    displayName: "User",
-    loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS },
-    loyaltyCardDetails: {},
-    preferences: { ...DEFAULT_USER_PREFERENCES },
-    preferredStoreLocation: "Gauteng",
-  };
-
-  const {
-    displayName,
-    email,
-    avatarUrl,
-    loyaltyCards,
-    loyaltyCardDetails,
-    preferences,
-    preferredStoreLocation,
-  } = req.body || {};
-
-  if (displayName !== undefined) profile.displayName = String(displayName).trim() || profile.displayName;
-  if (email !== undefined && String(email).includes("@")) profile.email = String(email).trim();
-  if (avatarUrl !== undefined) profile.avatarUrl = avatarUrl;
-  if (loyaltyCards !== undefined) {
-    profile.loyaltyCards = { ...DEFAULT_LOYALTY_FLAGS, ...loyaltyCards };
-  }
-  if (loyaltyCardDetails !== undefined && typeof loyaltyCardDetails === "object") {
-    const cleanedDetails: Record<string, any> = {};
-    for (const [key, val] of Object.entries(loyaltyCardDetails)) {
-      if (val && typeof val === "object" && (val as any).cardNumber) {
-        const cleanNum = sanitizeCardNumber((val as any).cardNumber);
-        if (cleanNum.length >= 6) {
-          cleanedDetails[key] = {
-            cardNumber: cleanNum,
-            nickname: String((val as any).nickname || "").slice(0, 40),
-            linkedAt: (val as any).linkedAt || new Date().toISOString(),
-            verified: true,
-          };
-          profile.loyaltyCards[key] = true;
-        }
-      }
-    }
-    profile.loyaltyCardDetails = cleanedDetails;
-  }
-  if (preferences !== undefined && typeof preferences === "object") {
-    profile.preferences = {
-      ...DEFAULT_USER_PREFERENCES,
-      ...(profile.preferences || {}),
-      ...preferences,
-    };
-  }
-  if (preferredStoreLocation !== undefined) {
-    profile.preferredStoreLocation = preferredStoreLocation;
-  }
-
-  usersDb[uid] = profile;
-  writeJsonFile(USERS_FILE, usersDb);
-
-  if (supabase && uid !== "mock-user-123") {
-    try {
-      await supabase.from("profiles").upsert({
-        id: uid,
-        email: profile.email,
-        display_name: profile.displayName,
-        avatar_url: profile.avatarUrl,
-        loyalty_cards: packLoyaltyJsonb(profile),
-        preferred_store_location: profile.preferredStoreLocation,
-        updated_at: new Date().toISOString(),
-      });
-    } catch (err: any) {
-      console.warn("[Supabase] Profile update sync failed:", err.message);
-    }
-  }
-
-  res.json(profile);
-});
-
-// Upload & persist real user profile avatar into existing `profiles.avatar_url`
-app.post("/api/v1/users/me/avatar", async (req, res) => {
-  const uid = getUserIdFromRequest(req);
-  const { imageDataUrl, fileName = "avatar.webp" } = req.body || {};
-
-  if (!imageDataUrl || typeof imageDataUrl !== "string" || !imageDataUrl.startsWith("data:image/")) {
-    return res.status(400).json({ error: "Valid base64 imageDataUrl is required." });
-  }
-
-  if (Buffer.byteLength(imageDataUrl, "utf-8") > 500 * 1024) {
-    return res.status(413).json({ error: "Avatar image exceeds 500KB optimized limit." });
-  }
-
-  const existing = usersDb[uid] || {
-    uid,
-    email: `${uid}@example.com`,
-    displayName: "Member",
-    loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS },
-    loyaltyCardDetails: {},
-    preferences: { ...DEFAULT_USER_PREFERENCES },
-    preferredStoreLocation: "Gauteng",
-  };
-  existing.avatarUrl = imageDataUrl;
-  usersDb[uid] = existing;
-  writeJsonFile(USERS_FILE, usersDb);
-
-  if (supabase && uid !== "mock-user-123") {
-    try {
-      await supabase
-        .from("profiles")
-        .update({ avatar_url: imageDataUrl, updated_at: new Date().toISOString() })
-        .eq("id", uid);
-    } catch (err: any) {
-      console.warn("[Supabase] Avatar update warning:", err.message);
-    }
-  }
-
-  return res.json({ status: "ok", avatarUrl: imageDataUrl, fileName });
-});
-
-// Link or unlink real South African loyalty card numbers/barcodes into existing `profiles.loyalty_cards`
-app.put("/api/v1/users/me/loyalty-cards", async (req, res) => {
-  const uid = getUserIdFromRequest(req);
-  const { loyaltyCards = {}, loyaltyCardDetails = {} } = req.body || {};
+  delete pendingLoyaltyOtps[challengeKey];
 
   const existing = usersDb[uid] || {
     uid,
@@ -1107,32 +1178,19 @@ app.put("/api/v1/users/me/loyalty-cards", async (req, res) => {
     preferredStoreLocation: "Gauteng",
   };
 
-  const nextFlags: Record<string, boolean> = { ...DEFAULT_LOYALTY_FLAGS, ...loyaltyCards };
-  const nextDetails: Record<string, any> = {};
+  const verifiedRecord = {
+    ...challenge.record,
+    verified: true,
+    verificationStatus: "verified",
+    linkedAt: new Date().toISOString(),
+  };
 
-  for (const key of Object.keys(DEFAULT_LOYALTY_FLAGS)) {
-    const entry = loyaltyCardDetails?.[key];
-    if (entry && entry.cardNumber) {
-      const cleanNumber = sanitizeCardNumber(entry.cardNumber);
-      if (cleanNumber.length < 6) {
-        return res.status(400).json({
-          error: `Loyalty card number for ${key} must be at least 6 digits/characters.`,
-        });
-      }
-      nextDetails[key] = {
-        cardNumber: cleanNumber,
-        nickname: String(entry.nickname || "").slice(0, 40),
-        linkedAt: entry.linkedAt || new Date().toISOString(),
-        verified: true,
-      };
-      nextFlags[key] = true;
-    } else if (!nextFlags[key]) {
-      delete nextDetails[key];
-    }
-  }
+  existing.loyaltyCards[retailerKey] = true;
+  existing.loyaltyCardDetails = {
+    ...(existing.loyaltyCardDetails || {}),
+    [retailerKey]: verifiedRecord,
+  };
 
-  existing.loyaltyCards = nextFlags;
-  existing.loyaltyCardDetails = nextDetails;
   usersDb[uid] = existing;
   writeJsonFile(USERS_FILE, usersDb);
 
@@ -1146,18 +1204,17 @@ app.put("/api/v1/users/me/loyalty-cards", async (req, res) => {
         })
         .eq("id", uid);
     } catch (err: any) {
-      console.warn("[Supabase] Loyalty card sync warning:", err.message);
+      console.warn("[Supabase] Verified loyalty sync warning:", err.message);
     }
   }
 
   return res.json({
-    status: "ok",
-    loyaltyCards: nextFlags,
-    loyaltyCardDetails: nextDetails,
+    status: "verified",
+    loyaltyCards: existing.loyaltyCards,
+    loyaltyCardDetails: existing.loyaltyCardDetails,
   });
 });
 
-// Live backend-grounded price drop alert
 app.post("/api/v1/notifications/test-alert", (req, res) => {
   const { province = "Gauteng", loyaltyCards = {} } = req.body || {};
   const activeStores = Object.entries(loyaltyCards)

@@ -54,10 +54,13 @@ export type LoyaltyRetailerKey =
   | 'boxer';
 
 export interface LoyaltyCardRecord {
-  cardNumber: string;
+  maskedLast4: string;
+  barcodeDigits?: string;
+  credentialType?: 'barcode' | 'sa_id';
   nickname?: string;
   linkedAt: string;
   verified: boolean;
+  verificationStatus?: 'pending_otp' | 'verified';
 }
 
 export interface UserPreferences {
