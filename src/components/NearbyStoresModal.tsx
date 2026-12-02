@@ -24,7 +24,6 @@ import {
   AlertCircle, 
   Truck, 
   Store,
-  Sparkles,
   ChevronRight,
   Filter,
   Zap
@@ -34,7 +33,7 @@ import { motion, AnimatePresence } from 'motion/react';
 interface NearbyStoresModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSelectStoreBranch: (branch: SupermarketBranch) => void;
+  onSelectStoreBranch: (branch: BranchWithDistance) => void;
   currentSelectedBranchId?: string;
 }
 
@@ -48,7 +47,21 @@ export function NearbyStoresModal({
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [selectedChainFilter, setSelectedChainFilter] = useState<StoreId | 'all'>('all');
-  const [radiusKm, setRadiusKm] = useState<number>(25);
+  const [radiusKm, setRadiusKm] = useState<number>(35);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setUserCoords(getSavedOrFallbackCoordinates());
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   // Trigger GPS retrieval
   const handleDetectGPS = async () => {
@@ -64,12 +77,13 @@ export function NearbyStoresModal({
     }
   };
 
-  // Compute nearest branches
+  // Compute nearest branches (0 represents nationwide / any distance)
   const nearestBranches = React.useMemo(() => {
     return findNearestBranches(userCoords, {
       storeId: selectedChainFilter,
-      maxDistanceKm: radiusKm,
-      limit: 30
+      maxDistanceKm: radiusKm === 0 ? Infinity : radiusKm,
+      limit: 30,
+      fallbackToNearest: false
     });
   }, [userCoords, selectedChainFilter, radiusKm]);
 
@@ -92,20 +106,20 @@ export function NearbyStoresModal({
           initial={{ scale: 0.96, opacity: 0, y: 12 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
           exit={{ scale: 0.96, opacity: 0, y: 12 }}
-          className="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-hidden shadow-2xl relative z-10 border border-slate-200 flex flex-col font-sans"
+          className="bg-white rounded-2xl max-w-2xl w-full max-h-[90dvh] overflow-hidden shadow-xl relative z-10 border border-slate-200 flex flex-col font-sans"
         >
           {/* Header */}
           <div className="p-4 sm:p-5 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#FFE600] flex items-center justify-center text-slate-950 font-bold shadow-xs">
+              <div className="w-10 h-10 rounded-xl bg-[#FFE600] flex items-center justify-center text-slate-950 font-bold border border-amber-300/60">
                 <Navigation className="w-5 h-5 text-slate-950" />
               </div>
               <div>
-                <h3 className="text-base sm:text-lg font-black text-slate-950 font-display tracking-tight leading-snug">
-                  Supermarkets Close to You
+                <h3 className="text-base sm:text-lg font-bold text-slate-950 font-display tracking-tight leading-snug">
+                  Nearby Supermarkets
                 </h3>
                 <p className="text-xs text-slate-500 font-sans">
-                  Real-time GPS proximity, trading hours & online delivery fulfillment
+                  GPS distance, trading hours & delivery availability
                 </p>
               </div>
             </div>
@@ -113,7 +127,7 @@ export function NearbyStoresModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:border-slate-300 flex items-center justify-center text-slate-500 hover:text-black cursor-pointer transition-colors"
+              className="w-11 h-11 rounded-xl bg-white border border-slate-200 hover:border-slate-300 active:scale-95 flex items-center justify-center text-slate-500 hover:text-slate-950 cursor-pointer transition-all shrink-0"
               aria-label="Close"
             >
               <X className="w-4 h-4" />
@@ -132,7 +146,13 @@ export function NearbyStoresModal({
                 <strong className="text-slate-900 font-sans font-bold">
                   {userCoords.lat.toFixed(4)}° S, {userCoords.lng.toFixed(4)}° E
                 </strong>{' '}
-                {userCoords.source === 'gps' ? '(Live GPS)' : '(Default: Sandton)'}
+                {userCoords.source === 'gps'
+                  ? '(Live GPS)'
+                  : userCoords.source === 'saved'
+                    ? userCoords.suburbName
+                      ? `(${userCoords.suburbName})`
+                      : '(Saved location)'
+                    : '(Default: Sandton)'}
               </span>
             </div>
 
@@ -200,8 +220,10 @@ export function NearbyStoresModal({
                 className="bg-white border border-slate-200 text-xs rounded px-1.5 py-1 font-sans font-semibold text-slate-800 cursor-pointer focus:outline-none"
               >
                 <option value={10}>10 km</option>
-                <option value={25}>25 km</option>
-                <option value={50}>50 km</option>
+                <option value={35}>35 km</option>
+                <option value={100}>100 km</option>
+                <option value={250}>250 km</option>
+                <option value={0}>All SA</option>
               </select>
             </div>
           </div>
@@ -209,7 +231,10 @@ export function NearbyStoresModal({
           {/* Branches List */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3 font-sans">
             <div className="flex items-center justify-between text-xs text-slate-600 font-sans font-bold mb-1">
-              <span>{nearestBranches.length} Supermarkets Found within {radiusKm} km</span>
+              <span>
+                {nearestBranches.length} Supermarkets Found{' '}
+                {radiusKm === 0 ? 'across South Africa' : `within ${radiusKm} km`}
+              </span>
               <span>Sorted by Distance</span>
             </div>
 
@@ -282,7 +307,7 @@ export function NearbyStoresModal({
                           </span>
                         )}
                         {branch.hasLiquorShop && (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-sans font-bold bg-purple-50 text-purple-900">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-sans font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                             Liquor
                           </span>
                         )}
@@ -337,30 +362,45 @@ export function NearbyStoresModal({
             {nearestBranches.length === 0 && (
               <div className="p-10 text-center space-y-3 bg-slate-50 rounded-xl border border-slate-200">
                 <MapPin className="w-8 h-8 text-slate-400 mx-auto" />
-                <h4 className="font-bold text-slate-900 text-sm">No supermarkets found within {radiusKm} km</h4>
+                <h4 className="font-bold text-slate-900 text-sm">
+                  No supermarkets found {radiusKm === 0 ? 'for this retailer filter' : `within ${radiusKm} km`}
+                </h4>
                 <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                  Try expanding the search radius to 50 km or click "Use My Exact Location" to refresh GPS coordinates.
+                  Outside major metros, branches can be further apart. Show the closest regional supermarkets across South Africa or refresh your GPS coordinates.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setRadiusKm(50)}
-                  className="px-4 py-2 bg-slate-950 text-white rounded-lg text-xs font-bold font-sans cursor-pointer hover:bg-black transition-colors"
-                >
-                  Expand Radius to 50 km
-                </button>
+                <div className="flex items-center justify-center gap-2 flex-wrap">
+                  {radiusKm !== 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setRadiusKm(0)}
+                      className="px-4 py-2 bg-slate-950 text-white rounded-lg text-xs font-bold font-sans cursor-pointer hover:bg-black transition-colors"
+                    >
+                      Show Closest Across SA
+                    </button>
+                  )}
+                  {selectedChainFilter !== 'all' && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedChainFilter('all')}
+                      className="px-4 py-2 bg-white border border-slate-300 text-slate-900 rounded-lg text-xs font-bold font-sans cursor-pointer hover:bg-slate-100 transition-colors"
+                    >
+                      Show All Brands
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>
 
           {/* Footer */}
-          <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-xs text-slate-600 font-sans">
+          <div className="p-4 pb-safe border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2 text-xs text-slate-600 font-sans">
             <span>
-              Tip: Setting your store dynamically loads exact branch shelf pricing and delivery slots.
+              Setting your store loads branch pricing and delivery availability.
             </span>
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 font-bold text-slate-800 cursor-pointer"
+              className="min-h-[44px] px-4 rounded-xl bg-white border border-slate-200 hover:border-slate-300 active:scale-95 font-semibold text-slate-800 cursor-pointer shrink-0 transition-all"
             >
               Done
             </button>

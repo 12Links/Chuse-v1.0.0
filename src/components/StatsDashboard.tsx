@@ -1,443 +1,497 @@
-import React, { useState } from 'react';
-import { Product, Store, StoreId } from '../types';
+import React, { useState, useMemo } from 'react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  Cell
+} from 'recharts';
+import { Product, BasketItem, StoreId } from '../types';
 import { STORES } from '../data/catalog';
-import { BarChart2, TrendingUp, DollarSign, Award, Target, Tag, Info, ThumbsUp, Lightbulb, ShoppingBag, Package } from 'lucide-react';
-import { motion } from 'motion/react';
-
-const SHORT_STORE_NAMES: Record<string, string> = {
-  woolworths: 'Woolies',
-  checkers: 'Checkers',
-  pnp: 'PnP',
-  shoprite: 'Shoprite',
-  foodlovers: "Food Lover's",
-  boxer: 'Boxer',
-  spar: 'SPAR',
-};
-
-const getShortStoreName = (storeId: string, fallbackName: string): string => {
-  return SHORT_STORE_NAMES[storeId] || fallbackName;
-};
+import { RETAILER_THEMES } from '../lib/retailerTokens';
+import {
+  BarChart2,
+  TrendingUp,
+  Award,
+  Target,
+  Info,
+  ThumbsUp,
+  Lightbulb,
+  ShoppingBag,
+  Package,
+  ShoppingCart
+} from 'lucide-react';
+import { toast } from 'sonner';
 
 interface StatsDashboardProps {
   products: Product[];
+  basket?: BasketItem[];
+  onAddEssentialBasket?: (productIds: string[]) => void;
 }
 
-export default function StatsDashboard({ products }: StatsDashboardProps) {
-  const [hoveredBar, setHoveredBar] = useState<StoreId | null>(null);
-  const [activeTab, setActiveTab] = useState<'basket' | 'markup'>('basket');
+const STAPLE_RULES: Array<{ label: string; match: (p: Product) => boolean }> = [
+  {
+    label: 'Bread',
+    match: (p) => /bread|loaf/i.test(p.name)
+  },
+  {
+    label: 'Milk 2L',
+    match: (p) => /milk/i.test(p.name) && (/2\s*l/i.test(`${p.name} ${p.unit}`) || /full cream|fresh/i.test(p.name))
+  },
+  {
+    label: 'Sugar',
+    match: (p) => /sugar/i.test(p.name) && !/no sugar|sugar free|coke|cola/i.test(p.name)
+  },
+  {
+    label: 'Cooking Oil',
+    match: (p) => /sunflower|cooking oil|canola oil|sunfoil|d'lite/i.test(p.name)
+  },
+  {
+    label: 'Eggs',
+    match: (p) => /\beggs?\b/i.test(p.name)
+  }
+];
 
-  // Calculate standard essential basket totals per store in real-time
-  // Essential basket items: Sasko bread, Full cream milk, Huletts sugar, Sunfoil oil, Large eggs
-  const essentialIds = ['prod-bread', 'prod-milk', 'prod-sugar', 'prod-oil', 'prod-eggs'];
-  const essentialItems = products.filter(p => essentialIds.includes(p.id));
+const ChartTooltip = ({ active, payload, unit }: any) => {
+  if (!active || !payload || !payload.length) return null;
+  const item = payload[0].payload;
+  return (
+    <div className="bg-slate-950 text-white px-3.5 py-2.5 rounded-xl shadow-xl border border-slate-800 text-xs font-sans">
+      <div className="font-bold text-slate-300 mb-0.5">{item.fullName}</div>
+      <div className="text-base font-black text-[#FFE600] tabular-nums">
+        {unit === 'ZAR' ? `R ${Number(item.value).toFixed(2)}` : `+${Number(item.value)}%`}
+      </div>
+      {item.subtitle && <div className="text-[10.5px] text-slate-400 mt-0.5">{item.subtitle}</div>}
+    </div>
+  );
+};
 
-  const storeBasketData = STORES.map(store => {
-    let total = 0;
-    let counted = 0;
-    essentialItems.forEach(item => {
-      const priceInfo = item.prices?.find(pr => pr.storeId === store.id);
-      if (priceInfo && priceInfo.inStock && priceInfo.price > 0) {
-        total += priceInfo.price;
-        counted++;
+export default function StatsDashboard({
+  products,
+  basket = [],
+  onAddEssentialBasket
+}: StatsDashboardProps) {
+  const [activeTab, setActiveTab] = useState<'essentials' | 'myBasket' | 'markup'>('essentials');
+
+  // Dynamically resolve the 5 SA household staples from live catalog products
+  const essentialItems = useMemo(() => {
+    const picked: Product[] = [];
+    const usedIds = new Set<string>();
+
+    STAPLE_RULES.forEach(rule => {
+      const candidates = products
+        .filter(p => !usedIds.has(p.id) && rule.match(p))
+        .sort((a, b) => b.prices.filter(pr => pr.inStock && pr.price > 0).length - a.prices.filter(pr => pr.inStock && pr.price > 0).length);
+
+      if (candidates[0]) {
+        picked.push(candidates[0]);
+        usedIds.add(candidates[0].id);
       }
     });
 
-    return {
-      store,
-      total,
-      itemCount: counted,
-      isValid: counted === essentialItems.length
-    };
-  }).filter(data => data.total > 0);
+    // Fallback to top 5 most-covered products if catalog is custom/minimal
+    if (picked.length === 0) {
+      return products.slice(0, 5);
+    }
+    return picked;
+  }, [products]);
 
-  // Sort store price index dynamically to rank value in real-time
-  const sortedStoreBaskets = [...storeBasketData].sort((a, b) => a.total - b.total);
-  const cheapestValue = sortedStoreBaskets[0]?.total || 1;
-  const cheapestStoreName = sortedStoreBaskets[0]?.store.name || 'Shoprite';
+  // Compute essential basket totals across all 7 canonical supermarkets
+  const essentialStoreData = useMemo(() => {
+    return STORES.map(store => {
+      let total = 0;
+      let counted = 0;
+      essentialItems.forEach(item => {
+        const priceInfo = item.prices?.find(pr => pr.storeId === store.id && pr.inStock && pr.price > 0);
+        if (priceInfo) {
+          total += priceInfo.price;
+          counted++;
+        }
+      });
 
-  const premiumValue = sortedStoreBaskets[sortedStoreBaskets.length - 1]?.total || 1;
-  const premiumStoreName = sortedStoreBaskets[sortedStoreBaskets.length - 1]?.store.name || 'Woolworths';
+      const theme = RETAILER_THEMES[store.id];
+      return {
+        storeId: store.id,
+        shortName: theme.shortName,
+        fullName: theme.name,
+        color: theme.accentColor,
+        value: Number(total.toFixed(2)),
+        itemCount: counted,
+        subtitle: `${counted}/${essentialItems.length} staples stocked`
+      };
+    })
+      .filter(d => d.value > 0)
+      .sort((a, b) => a.value - b.value);
+  }, [essentialItems]);
 
-  const averageValue = storeBasketData.length > 0 
-    ? storeBasketData.reduce((sum, s) => sum + s.total, 0) / storeBasketData.length 
-    : 0;
+  // Compute current user basket totals across all 7 stores
+  const myBasketStoreData = useMemo(() => {
+    if (basket.length === 0) return [];
+    const hydrated = basket
+      .map(b => ({ qty: b.quantity, product: products.find(p => p.id === b.productId) }))
+      .filter((x): x is { qty: number; product: Product } => Boolean(x.product));
 
-  // Calculate dynamic store average markups based on the entire live product catalog
-  const storeMarkups = STORES.map(store => {
-    let totalMarkupPct = 0;
-    let countedProducts = 0;
+    return STORES.map(store => {
+      let total = 0;
+      let counted = 0;
+      hydrated.forEach(({ qty, product }) => {
+        const pr = product.prices.find(p => p.storeId === store.id && p.inStock && p.price > 0);
+        if (pr) {
+          total += pr.price * qty;
+          counted++;
+        }
+      });
 
-    products.forEach(product => {
-      const storePriceInfo = product.prices?.find(pr => pr.storeId === store.id && pr.inStock && pr.price > 0);
-      if (!storePriceInfo) return;
+      const theme = RETAILER_THEMES[store.id];
+      return {
+        storeId: store.id,
+        shortName: theme.shortName,
+        fullName: theme.name,
+        color: theme.accentColor,
+        value: Number(total.toFixed(2)),
+        itemCount: counted,
+        subtitle: `${counted}/${hydrated.length} basket items stocked`
+      };
+    })
+      .filter(d => d.value > 0)
+      .sort((a, b) => a.value - b.value);
+  }, [basket, products]);
 
-      const validPrices = product.prices
-        ?.filter(pr => pr.inStock && pr.price > 0)
-        .map(pr => pr.price) || [];
+  // Compute dynamic average markups across full live catalog
+  const storeMarkups = useMemo(() => {
+    return STORES.map(store => {
+      let totalMarkupPct = 0;
+      let countedProducts = 0;
 
-      if (validPrices.length === 0) return;
-      const minPrice = Math.min(...validPrices);
+      products.forEach(product => {
+        const storePriceInfo = product.prices?.find(
+          pr => pr.storeId === store.id && pr.inStock && pr.price > 0
+        );
+        if (!storePriceInfo) return;
 
-      if (minPrice > 0) {
-        const markup = ((storePriceInfo.price - minPrice) / minPrice) * 100;
-        totalMarkupPct += markup;
-        countedProducts++;
-      }
-    });
+        const validPrices =
+          product.prices?.filter(pr => pr.inStock && pr.price > 0).map(pr => pr.price) || [];
+        if (validPrices.length === 0) return;
 
-    return {
-      store,
-      pct: countedProducts > 0 ? Math.round(totalMarkupPct / countedProducts) : 0
-    };
-  }).sort((a, b) => a.pct - b.pct);
+        const minPrice = Math.min(...validPrices);
+        if (minPrice > 0) {
+          totalMarkupPct += ((storePriceInfo.price - minPrice) / minPrice) * 100;
+          countedProducts++;
+        }
+      });
 
-  // Custom SVG Heights for Bar Chart
-  const svgWidth = 600;
-  const svgHeight = 260;
-  const paddingLeft = 60;
-  const paddingRight = 20;
-  const paddingTop = 30;
-  const paddingBottom = 40;
+      const theme = RETAILER_THEMES[store.id];
+      const pct = countedProducts > 0 ? Math.round(totalMarkupPct / countedProducts) : 0;
+      return {
+        storeId: store.id,
+        shortName: theme.shortName,
+        fullName: theme.name,
+        color: theme.accentColor,
+        value: pct,
+        subtitle: `Avg markup vs lowest shelf across ${countedProducts} items`
+      };
+    }).sort((a, b) => a.value - b.value);
+  }, [products]);
 
-  const chartWidth = svgWidth - paddingLeft - paddingRight;
-  const chartHeight = svgHeight - paddingTop - paddingBottom;
+  const activeBasketDataset =
+    activeTab === 'myBasket' && myBasketStoreData.length > 0 ? myBasketStoreData : essentialStoreData;
 
-  // Find max value in data to scale heights dynamically
-  const maxVal = storeBasketData.length > 0 
-    ? Math.max(...storeBasketData.map(d => d.total)) * 1.15 
-    : 200;
+  const cheapestEntry = activeBasketDataset[0];
+  const premiumEntry = activeBasketDataset[activeBasketDataset.length - 1];
+  const averageValue =
+    activeBasketDataset.length > 0
+      ? activeBasketDataset.reduce((sum, s) => sum + s.value, 0) / activeBasketDataset.length
+      : 0;
+  const spreadSavingsPct =
+    cheapestEntry && premiumEntry && premiumEntry.value > 0
+      ? Math.round(((premiumEntry.value - cheapestEntry.value) / premiumEntry.value) * 100)
+      : 0;
 
-  const maxMarkupVal = storeMarkups.length > 0 
-    ? Math.max(...storeMarkups.map(d => d.pct), 15) * 1.15 
-    : 40;
+  const handleAddEssentials = () => {
+    if (essentialItems.length === 0) return;
+    const ids = essentialItems.map(p => p.id);
+    if (onAddEssentialBasket) {
+      onAddEssentialBasket(ids);
+      toast.success(`Added ${ids.length} essential staples to your basket!`);
+    }
+  };
 
   return (
-    <div id="stats-dashboard-view" className="space-y-8">
+    <div id="stats-dashboard-view" className="space-y-6 font-sans">
+      {/* Header + Quick CTA */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-950 font-display tracking-tight">
+            Grocery Price Index
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Basket benchmark across all 7 major South African supermarkets
+          </p>
+        </div>
+
+        {onAddEssentialBasket && essentialItems.length > 0 && (
+          <button
+            type="button"
+            onClick={handleAddEssentials}
+            className="min-h-[44px] px-4 rounded-xl bg-[#FFE600] hover:bg-[#F5DC00] text-slate-950 font-bold text-xs border border-amber-300/80 inline-flex items-center gap-2 cursor-pointer self-start sm:self-auto transition-all active:scale-[0.98]"
+          >
+            <ShoppingCart className="w-4 h-4" />
+            <span>Add Essential Basket ({essentialItems.length})</span>
+          </button>
+        )}
+      </div>
+
       {/* Intro Metrics Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div id="metric-cheapest-basket" className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-850 shadow-xs flex items-start gap-4 transition-colors duration-200">
-          <div className="bg-emerald-50 dark:bg-emerald-950/30 rounded-2xl p-3 text-emerald-600 dark:text-emerald-450">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+        <div
+          id="metric-cheapest-basket"
+          className="bg-white rounded-xl p-5 border border-slate-200 shadow-2xs flex items-start gap-4"
+        >
+          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-emerald-700 shrink-0">
             <Award className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block font-sans">Cheapest Store Basket</span>
-            <span className="text-lg font-black text-slate-800 dark:text-white font-sans block mt-1 tabular-nums">
-              {cheapestStoreName} (R {cheapestValue.toFixed(2)})
+            <span className="text-xs font-semibold text-slate-500 block">
+              Cheapest Store Basket
             </span>
-            <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold block mt-1 font-sans">
-              Save up to 34% on basic staples
+            <span className="text-lg font-black text-slate-950 block mt-1 tabular-nums">
+              {cheapestEntry ? `${cheapestEntry.fullName} (R${cheapestEntry.value.toFixed(2)})` : 'N/A'}
+            </span>
+            <span className="text-xs text-emerald-700 font-bold block mt-1 tabular-nums">
+              {spreadSavingsPct > 0
+                ? `Save up to ${spreadSavingsPct}% vs highest retailer`
+                : 'Lowest benchmark basket today'}
             </span>
           </div>
         </div>
 
-        <div id="metric-average-basket" className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-850 shadow-xs flex items-start gap-4 transition-colors duration-200">
-          <div className="bg-amber-50 dark:bg-amber-950/30 rounded-2xl p-3 text-amber-600 dark:text-amber-500">
+        <div
+          id="metric-average-basket"
+          className="bg-white rounded-xl p-5 border border-slate-200 shadow-2xs flex items-start gap-4"
+        >
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-700 shrink-0">
             <Target className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block font-sans">Average Essential Basket</span>
-            <span className="text-lg font-black text-slate-800 dark:text-white font-sans block mt-1 tabular-nums">
-              R {averageValue.toFixed(2)}
+            <span className="text-xs font-semibold text-slate-500 block">
+              {activeTab === 'myBasket' ? 'My Basket Average' : 'Average Essential Basket'}
             </span>
-            <span className="text-xs text-amber-600 dark:text-amber-400 font-bold block mt-1 font-sans">
-              Includes 5 key grocery staples
+            <span className="text-lg font-black text-slate-950 block mt-1 tabular-nums">
+              R{averageValue.toFixed(2)}
+            </span>
+            <span className="text-xs text-slate-600 font-semibold block mt-1">
+              {activeTab === 'myBasket'
+                ? `Across ${basket.length} items in your cart`
+                : `Tracked across ${essentialItems.length} core SA staples`}
             </span>
           </div>
         </div>
 
-        <div id="metric-premium-basket" className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-850 shadow-xs flex items-start gap-4 transition-colors duration-200">
-          <div className="bg-slate-900 dark:bg-slate-950 rounded-2xl p-3 text-white border border-slate-850">
-            <TrendingUp className="w-5 h-5 text-[#FFE600]" />
+        <div
+          id="metric-premium-basket"
+          className="bg-white rounded-xl p-5 border border-slate-200 shadow-2xs flex items-start gap-4"
+        >
+          <div className="bg-slate-950 rounded-xl p-3 text-[#FFE600] shrink-0">
+            <TrendingUp className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block font-sans">Premium Retailer Index</span>
-            <span className="text-lg font-black text-slate-800 dark:text-white font-sans block mt-1 tabular-nums">
-              {premiumStoreName} (R {premiumValue.toFixed(2)})
+            <span className="text-xs font-semibold text-slate-500 block">
+              Highest Retailer Index
             </span>
-            <span className="text-xs text-rose-500 dark:text-rose-400 font-bold block mt-1 font-sans">
-              + R {(premiumValue - cheapestValue).toFixed(2)} difference on staples
+            <span className="text-lg font-black text-slate-950 block mt-1 tabular-nums">
+              {premiumEntry ? `${premiumEntry.fullName} (R${premiumEntry.value.toFixed(2)})` : 'N/A'}
+            </span>
+            <span className="text-xs text-rose-600 font-bold block mt-1 tabular-nums">
+              {cheapestEntry && premiumEntry
+                ? `+R${(premiumEntry.value - cheapestEntry.value).toFixed(2)} spread vs cheapest`
+                : 'No spread data'}
             </span>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Main interactive SVG Chart */}
-        <div id="chart-comparison-container" className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-850 shadow-xs space-y-6 transition-colors duration-200">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Main Chart + Insights */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div
+          id="chart-comparison-container"
+          className="lg:col-span-2 bg-white rounded-xl p-5 sm:p-6 border border-slate-200 shadow-2xs space-y-5"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="font-extrabold text-slate-800 dark:text-white text-lg flex items-center gap-2">
-                <BarChart2 className="w-5 h-5 text-amber-600 dark:text-amber-500" />
-                Essential SA Grocery Basket Total Cost
+              <h3 className="font-extrabold text-slate-950 text-base sm:text-lg flex items-center gap-2 font-display uppercase tracking-tight">
+                <BarChart2 className="w-5 h-5 text-emerald-700 shrink-0" />
+                {activeTab === 'essentials'
+                  ? 'Essential SA Grocery Basket Cost (ZAR)'
+                  : activeTab === 'myBasket'
+                  ? 'My Current Basket Across 7 Stores'
+                  : 'Catalog Average Markup vs Lowest Price (%)'}
               </h3>
-              <p className="text-xs text-slate-400 dark:text-slate-500 font-bold">
-                Bread + Milk + Sugar + Cooking Oil + 30 Eggs (Rands)
+              <p className="text-xs text-slate-500 font-medium mt-0.5">
+                {activeTab === 'essentials'
+                  ? essentialItems.map(i => i.name.split(' ').slice(0, 2).join(' ')).join(' · ')
+                  : activeTab === 'myBasket'
+                  ? 'Tap any bar to inspect store total and item coverage'
+                  : 'Lower % means consistently closer to the cheapest price across the catalog'}
               </p>
             </div>
 
-            <div className="flex bg-slate-50 dark:bg-slate-950 p-1 rounded-full text-xs font-bold gap-1 self-start border border-slate-200 dark:border-slate-850 transition-colors duration-200">
+            <div className="flex flex-wrap bg-slate-100 p-1 rounded-lg text-xs font-bold gap-1 self-start border border-slate-200">
               <button
                 type="button"
                 id="tab-stat-basket"
-                onClick={() => setActiveTab('basket')}
-                className={`px-4 py-2 rounded-full transition-all cursor-pointer ${
-                  activeTab === 'basket' 
-                    ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 shadow-xs' 
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                onClick={() => setActiveTab('essentials')}
+                className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${
+                  activeTab === 'essentials'
+                    ? 'bg-slate-950 text-[#FFE600] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-950'
                 }`}
               >
                 Staples Basket
               </button>
               <button
                 type="button"
-                id="tab-stat-markup"
-                onClick={() => setActiveTab('markup')}
-                className={`px-4 py-2 rounded-full transition-all cursor-pointer ${
-                  activeTab === 'markup' 
-                    ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 shadow-xs' 
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                onClick={() => setActiveTab('myBasket')}
+                className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${
+                  activeTab === 'myBasket'
+                    ? 'bg-slate-950 text-[#FFE600] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-950'
                 }`}
               >
-                Average Markups Index
+                My Basket ({basket.length})
+              </button>
+              <button
+                type="button"
+                id="tab-stat-markup"
+                onClick={() => setActiveTab('markup')}
+                className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${
+                  activeTab === 'markup'
+                    ? 'bg-slate-950 text-[#FFE600] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-950'
+                }`}
+              >
+                Avg Markups
               </button>
             </div>
           </div>
 
-          {activeTab === 'basket' ? (
-            <div className="w-full relative overflow-x-auto">
-              <div className="min-w-[500px]">
-                <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full h-auto">
-                  {/* Grid Lines */}
-                  {[0, 0.25, 0.5, 0.75, 1].map((ratio, idx) => {
-                    const priceLabel = Math.round(ratio * maxVal);
-                    const y = paddingTop + chartHeight * (1 - ratio);
-                    return (
-                      <g key={idx}>
-                        <line
-                          x1={paddingLeft}
-                          y1={y}
-                          x2={svgWidth - paddingRight}
-                          y2={y}
-                          className="stroke-slate-100 dark:stroke-slate-800"
-                          strokeWidth="1"
-                        />
-                        <text
-                          x={paddingLeft - 10}
-                          y={y + 4}
-                          className="text-[10px] font-sans font-bold fill-slate-400 dark:fill-slate-500 text-right"
-                          textAnchor="end"
-                        >
-                          R {priceLabel}
-                        </text>
-                      </g>
-                    );
-                  })}
-
-                  {/* Bars */}
-                  {storeBasketData.map((data, idx) => {
-                    const barWidth = chartWidth / storeBasketData.length - 16;
-                    const barHeight = (data.total / maxVal) * chartHeight;
-                    const x = paddingLeft + idx * (chartWidth / storeBasketData.length) + 8;
-                    const y = paddingTop + chartHeight - barHeight;
-
-                    // Color coordination based on store ID
-                    let barColor = 'fill-slate-800 hover:fill-slate-900 dark:fill-slate-300 dark:hover:fill-slate-200';
-                    if (data.store.id === 'checkers') barColor = 'fill-[#006A4E] hover:opacity-90';
-                    if (data.store.id === 'pnp') barColor = 'fill-[#E11B22] hover:opacity-90';
-                    if (data.store.id === 'shoprite') barColor = 'fill-[#D22630] hover:opacity-90';
-                    if (data.store.id === 'foodlovers') barColor = 'fill-lime-600 hover:fill-lime-700';
-                    if (data.store.id === 'boxer') barColor = 'fill-red-700 hover:fill-red-850';
-                    if (data.store.id === 'woolworths') barColor = 'fill-slate-900 dark:fill-slate-100 hover:opacity-90';
-                    if (data.store.id === 'spar') barColor = 'fill-emerald-600 hover:fill-emerald-700';
-
-                    const isHovered = hoveredBar === data.store.id;
-
-                    return (
-                      <g key={data.store.id}>
-                        <rect
-                          id={`stat-bar-${data.store.id}`}
-                          x={x}
-                          y={y}
-                          width={barWidth}
-                          height={barHeight}
-                          rx="6"
-                          className={`${barColor} transition-all duration-350 cursor-pointer ${isHovered ? 'opacity-80 scale-x-[1.02]' : ''}`}
-                          onMouseEnter={() => setHoveredBar(data.store.id)}
-                          onMouseLeave={() => setHoveredBar(null)}
-                        />
-                        
-                        {/* Interactive price floating top label */}
-                        <text
-                          x={x + barWidth / 2}
-                          y={y - 8}
-                          className="text-xs font-sans font-bold fill-slate-700 dark:fill-slate-300"
-                          textAnchor="middle"
-                        >
-                          R {data.total.toFixed(0)}
-                        </text>
-
-                        {/* Store bottom labels */}
-                        <text
-                          x={x + barWidth / 2}
-                          y={svgHeight - paddingBottom + 18}
-                          className={`text-[10px] font-sans font-bold ${isHovered ? 'fill-amber-600 dark:fill-amber-500 font-black' : 'fill-slate-500 dark:fill-slate-400'}`}
-                          textAnchor="middle"
-                        >
-                          {getShortStoreName(data.store.id, data.store.name)}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
-              </div>
-
-              {/* Tooltip Overlay */}
-              {hoveredBar && (
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-slate-950 text-white p-4 rounded-2xl shadow-xl max-w-xs border border-slate-800 z-20 pointer-events-none">
-                  {(() => {
-                    const hData = storeBasketData.find(d => d.store.id === hoveredBar)!;
-                    const diffPct = Math.round(((hData.total - cheapestValue) / cheapestValue) * 100);
-                    return (
-                      <div className="space-y-1 text-center font-sans">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{hData.store.name}</span>
-                        <div className="text-lg font-black font-sans">R {hData.total.toFixed(2)}</div>
-                        <p className="text-xs leading-snug text-slate-300 font-sans">
-                          {diffPct === 0 ? 'Baseline cheapest staples' : `+${diffPct}% premium markup compare to baseline`}
-                        </p>
-                      </div>
-                    );
-                  })()}
-                </div>
-              )}
+          {activeTab === 'myBasket' && myBasketStoreData.length === 0 ? (
+            <div className="h-[280px] flex flex-col items-center justify-center text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl p-6 space-y-2">
+              <ShoppingBag className="w-8 h-8 text-slate-300" />
+              <p className="text-sm font-bold text-slate-700">Your basket is currently empty</p>
+              <p className="text-xs text-slate-500 max-w-xs">
+                Add items from Groceries or tap "Add Essential Basket" above to compare your personal cart across all 7 retailers.
+              </p>
             </div>
           ) : (
-            <div className="w-full relative overflow-x-auto">
-              <div className="min-w-[500px]">
-                <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full h-auto">
-                  {/* Grid Lines */}
-                  {[0, 0.25, 0.5, 0.75, 1].map((ratio, idx) => {
-                    const priceLabel = Math.round(ratio * maxMarkupVal);
-                    const y = paddingTop + chartHeight * (1 - ratio);
-                    return (
-                      <g key={idx}>
-                        <line
-                          x1={paddingLeft}
-                          y1={y}
-                          x2={svgWidth - paddingRight}
-                          y2={y}
-                          className="stroke-slate-100 dark:stroke-slate-800"
-                          strokeWidth="1"
-                        />
-                        <text
-                          x={paddingLeft - 10}
-                          y={y + 4}
-                          className="text-[10px] font-sans font-bold fill-slate-400 dark:fill-slate-500 text-right"
-                          textAnchor="end"
-                        >
-                          {priceLabel}%
-                        </text>
-                      </g>
-                    );
-                  })}
+            <div className="h-[290px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={activeTab === 'markup' ? storeMarkups : activeBasketDataset}
+                  margin={{ top: 12, right: 12, left: 0, bottom: 8 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                  <XAxis
+                    dataKey="shortName"
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fontSize: 11, fill: '#475569', fontWeight: 700 }}
+                    dy={6}
+                  />
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fontSize: 11, fill: '#64748B', fontWeight: 600 }}
+                    tickFormatter={(val) =>
+                      activeTab === 'markup' ? `${val}%` : `R${Math.round(Number(val))}`
+                    }
+                    width={52}
+                  />
+                  <Tooltip
+                    cursor={{ fill: '#F1F5F9' }}
+                    content={<ChartTooltip unit={activeTab === 'markup' ? 'PCT' : 'ZAR'} />}
+                  />
+                  <Bar dataKey="value" radius={[8, 8, 0, 0]} maxBarSize={48}>
+                    {(activeTab === 'markup' ? storeMarkups : activeBasketDataset).map((entry) => (
+                      <Cell key={entry.storeId} fill={entry.color} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
 
-                  {/* Dynamic Markup percentages bars */}
-                  {storeMarkups.map((data, idx) => {
-                    const barWidth = chartWidth / storeMarkups.length - 16;
-                    const barHeight = (data.pct / maxMarkupVal) * chartHeight;
-                    const x = paddingLeft + idx * (chartWidth / storeMarkups.length) + 8;
-                    const y = paddingTop + chartHeight - Math.max(4, barHeight);
-
-                    // Color coordination based on store ID
-                    let barColor = 'fill-slate-800 hover:fill-slate-900 dark:fill-slate-300 dark:hover:fill-slate-200';
-                    if (data.store.id === 'checkers') barColor = 'fill-[#006A4E] hover:opacity-90';
-                    if (data.store.id === 'pnp') barColor = 'fill-[#E11B22] hover:opacity-90';
-                    if (data.store.id === 'shoprite') barColor = 'fill-[#D22630] hover:opacity-90';
-                    if (data.store.id === 'foodlovers') barColor = 'fill-lime-600 hover:fill-lime-700';
-                    if (data.store.id === 'boxer') barColor = 'fill-red-700 hover:fill-red-850';
-                    if (data.store.id === 'woolworths') barColor = 'fill-slate-900 dark:fill-slate-100 hover:opacity-90';
-                    if (data.store.id === 'spar') barColor = 'fill-emerald-600 hover:fill-emerald-700';
-
-                    return (
-                      <g key={data.store.id}>
-                        <rect
-                          x={x}
-                          y={y}
-                          width={barWidth}
-                          height={Math.max(4, barHeight)}
-                          rx="6"
-                          className={`${barColor} transition-all duration-300 cursor-pointer hover:opacity-80`}
-                        />
-                        <text
-                          x={x + barWidth / 2}
-                          y={y - 8}
-                          className="text-[11px] font-sans font-bold fill-slate-700 dark:fill-slate-300"
-                          textAnchor="middle"
-                        >
-                          +{data.pct}%
-                        </text>
-                        <text
-                          x={x + barWidth / 2}
-                          y={svgHeight - paddingBottom + 18}
-                          className="text-[10px] font-sans font-bold fill-slate-500 dark:fill-slate-400"
-                          textAnchor="middle"
-                        >
-                          {getShortStoreName(data.store.id, data.store.name)}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
-              </div>
+          {/* Included Essentials Pill Strip */}
+          {activeTab === 'essentials' && essentialItems.length > 0 && (
+            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
+              <span className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider mr-1">
+                Tracked Staples:
+              </span>
+              {essentialItems.map(item => (
+                <span
+                  key={item.id}
+                  className="text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-0.5 rounded-full"
+                >
+                  {item.name}
+                </span>
+              ))}
             </div>
           )}
         </div>
 
-        {/* Consumer Tips & Analytics sidebar */}
-        <div className="space-y-6">
-          <div className="bg-slate-900 text-white rounded-3xl p-6 shadow-sm space-y-4 border border-slate-800">
-            <h4 className="font-extrabold text-base flex items-center gap-1.5 text-[#FFE600]">
+        {/* Consumer Tips & Analytics Sidebar */}
+        <div className="space-y-5">
+          <div className="bg-slate-950 text-white rounded-xl p-5 shadow-xs space-y-4 border border-slate-800">
+            <h4 className="font-extrabold text-base flex items-center gap-1.5 text-[#FFE600] font-display uppercase tracking-tight">
               <Info className="w-5 h-5 shrink-0" />
               SA Budgeting Insights
             </h4>
-            
-            <div className="space-y-3.5 text-xs text-slate-300 leading-relaxed font-semibold font-sans">
-              <div className="bg-slate-850 p-4 rounded-2xl border border-slate-800">
-                <span className="text-white font-extrabold flex items-center gap-1.5 mb-1.5 font-sans">
+
+            <div className="space-y-3 text-xs text-slate-300 leading-relaxed font-medium">
+              <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800">
+                <span className="text-white font-extrabold flex items-center gap-1.5 mb-1">
                   <Lightbulb className="w-4 h-4 text-[#FFE600] shrink-0" />
                   <span>Smart Shopper & Xtra Savings</span>
                 </span>
-                Checkers Xtra Savings and Pick n Pay Smart Shopper cards receive instant markdown discounts up to 20% on shelf price. Always link your loyalty profile!
+                Checkers Xtra Savings and Pick n Pay Smart Shopper cards unlock instant shelf markdowns up to 20%. Link your cards in Settings!
               </div>
 
-              <div className="bg-slate-850 p-4 rounded-2xl border border-slate-800">
-                <span className="text-white font-extrabold flex items-center gap-1.5 mb-1.5 font-sans">
+              <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800">
+                <span className="text-white font-extrabold flex items-center gap-1.5 mb-1">
                   <ShoppingBag className="w-4 h-4 text-emerald-400 shrink-0" />
                   <span>Fresh Produce Rule</span>
                 </span>
-                Woolworths leads in produce quality and durability, while Food Lover's Market offers exceptional value and variety of hand-selected fresh fruits and veggies.
+                Woolworths leads on shelf life while Food Lover's Market regularly undercuts national chains on seasonal produce bundles.
               </div>
 
-              <div className="bg-slate-850 p-4 rounded-2xl border border-slate-800">
-                <span className="text-white font-extrabold flex items-center gap-1.5 mb-1.5 font-sans">
+              <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800">
+                <span className="text-white font-extrabold flex items-center gap-1.5 mb-1">
                   <Package className="w-4 h-4 text-amber-400 shrink-0" />
                   <span>Bulk Staples Deals</span>
                 </span>
-                Essential commodity items like maize meal, oil, flour, and sugar are significantly cheaper when bought in bulk from Boxer Superstores.
+                Maize meal, sunflower oil, flour, and sugar consistently track lowest in bulk packs at Boxer and Shoprite.
               </div>
             </div>
           </div>
 
-          <div id="bargain-meter-box" className="bg-amber-100/20 dark:bg-amber-950/10 border border-amber-200/30 dark:border-amber-900/20 rounded-3xl p-6 space-y-3 font-sans">
-            <h4 className="font-extrabold text-slate-800 dark:text-amber-200 text-sm flex items-center gap-1.5 font-sans">
-              <ThumbsUp className="w-4 h-4 text-amber-600 dark:text-amber-400 animate-pulse" />
+          <div
+            id="bargain-meter-box"
+            className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-5 space-y-3"
+          >
+            <h4 className="font-extrabold text-emerald-950 text-sm flex items-center gap-1.5">
+              <ThumbsUp className="w-4 h-4 text-emerald-700" />
               Inflation Bargain Meter
             </h4>
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold leading-relaxed font-sans">
-              We monitor average prices of essential products daily relative to high inflation margins. Currently, basic grocery products have experienced moderate relative volatility.
+            <p className="text-xs text-emerald-900/80 font-medium leading-relaxed">
+              Comparing across all 7 SA retailers unlocks meaningful weekly savings when promo flyers rotate every Thursday.
             </p>
-            <div className="bg-white dark:bg-slate-950 rounded-xl p-3.5 border border-amber-150 dark:border-amber-900/30 flex items-center justify-between text-xs transition-colors duration-200 font-sans">
-              <span className="font-bold text-slate-600 dark:text-slate-400 font-sans">Bargain Index:</span>
-              <span className="text-amber-600 dark:text-amber-400 font-black font-sans">7.8 / 10 Excellent Savings</span>
+            <div className="bg-white rounded-lg p-3 border border-emerald-200 flex items-center justify-between text-xs">
+              <span className="font-bold text-slate-600">Current Spread:</span>
+              <span className="text-emerald-700 font-black tabular-nums">
+                {spreadSavingsPct > 0 ? `Up to ${spreadSavingsPct}% Savings` : 'Live Index Active'}
+              </span>
             </div>
           </div>
         </div>

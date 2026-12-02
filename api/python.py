@@ -15,6 +15,11 @@ def py_root():
         "service": "Chuse South African Retail Engine (FastAPI Serverless)",
         "status": "online",
         "version": "2.0.0",
+        "endpoints": [
+            "/api/py/health",
+            "/api/py/ai-wizard",
+            "/api/py/optimize",
+        ],
         "docs": "/api/py/docs",
         "health": router_health(),
     }

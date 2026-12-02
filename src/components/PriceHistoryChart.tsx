@@ -8,7 +8,7 @@ import {
   Tooltip,
   CartesianGrid
 } from 'recharts';
-import { TrendingUp, Sparkles, Tag } from 'lucide-react';
+import { TrendingUp, Tag } from 'lucide-react';
 import { Product, StoreId } from '../types';
 
 // Canonical 7 SA supermarkets mapped with distinct brand colors
@@ -248,38 +248,37 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ product })
       <button
         type="button"
         onClick={() => setShowChart(!showChart)}
-        className="w-full flex items-center justify-between py-2 px-3 text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100/80 rounded-xl transition-all cursor-pointer border border-slate-200/50 select-none active:scale-[0.99]"
+        className="w-full min-h-[44px] flex items-center justify-between py-2 px-3 text-xs font-semibold text-slate-700 hover:text-slate-950 bg-slate-50 hover:bg-slate-100 rounded-xl transition-all cursor-pointer border border-slate-200 select-none active:scale-[0.99]"
       >
-        <span className="flex items-center gap-1.5 font-black uppercase tracking-wider text-[10px]">
-          <TrendingUp className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-          Price History (30 Days)
+        <span className="flex items-center gap-1.5 font-semibold text-xs">
+          <TrendingUp className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+          30-day price history
         </span>
         <span className="flex items-center gap-2">
           <span
-            className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded ${
-              isUp ? 'text-rose-600 bg-rose-50' : 'text-emerald-600 bg-emerald-50'
+            className={`text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums ${
+              isUp ? 'text-red-700 bg-red-50' : 'text-emerald-700 bg-emerald-50'
             }`}
           >
             {percentageChange > 0
               ? `+${percentageChange.toFixed(1)}%`
               : `${percentageChange.toFixed(1)}%`}
           </span>
-          <span className="text-[10px] font-black text-slate-400">
-            {showChart ? 'Hide' : 'Analyze'}
+          <span className="text-[11px] font-semibold text-slate-500">
+            {showChart ? 'Hide' : 'View'}
           </span>
         </span>
       </button>
 
       {showChart && (
-        <div className="mt-3 p-3 bg-slate-50 border border-slate-200/60 rounded-2xl space-y-3 relative overflow-hidden">
+        <div className="mt-3 p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3 relative overflow-hidden">
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-wider text-slate-500">
-              <Tag className="w-3 h-3 text-emerald-600" />
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 tabular-nums">
+              <Tag className="w-3.5 h-3.5 text-emerald-600" />
               {is30DayLow
-                ? `30-Day Best at ${STORES_MAP[primaryStoreId]?.name || primaryStoreId}`
-                : `Lowest Today: ${STORES_MAP[primaryStoreId]?.name || primaryStoreId} (R ${cheapestToday.price.toFixed(2)})`}
+                ? `Lowest in 30 days at ${STORES_MAP[primaryStoreId]?.name || primaryStoreId}`
+                : `Lowest today: ${STORES_MAP[primaryStoreId]?.name || primaryStoreId} (R${cheapestToday.price.toFixed(2)})`}
             </span>
-            <Sparkles className="w-3 h-3 text-amber-400" />
           </div>
 
           <div className="h-32 w-full">

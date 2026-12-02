@@ -15,6 +15,9 @@ import uvicorn
 load_dotenv()
 
 # Environment & External Client Setup (Non-blocking for Vercel Serverless)
+from app.database import engine, Base  # noqa: F401
+import app.models  # noqa: F401  # Register SQLAlchemy models
+from app.routers.intelligence import router as intelligence_router
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 SYNCED_PRODUCTS_PATH = ROOT_DIR / "synced_products.json"
@@ -215,7 +218,6 @@ class CartItemInput(BaseModel):
 
 class OptimizeRequest(BaseModel):
     items: List[CartItemInput] = Field(default_factory=list)
-    # Also support legacy `basket` alias from older frontend callers
     basket: Optional[List[CartItemInput]] = None
     activeLoyaltyCards: Dict[str, bool] = Field(default_factory=dict)
     loyaltyCards: Optional[Dict[str, bool]] = None
@@ -298,7 +300,6 @@ def effective_unit_price(
     store_id = price_entry.get("storeId", "")
     on_special = bool(price_entry.get("onSpecial", False))
 
-    # Apply loyalty discount when user holds that store's loyalty card and item isn't already deep-discounted
     if loyalty_cards.get(store_id, False) and not on_special:
         discount = LOYALTY_MEMBER_DISCOUNT.get(store_id, 0.05)
         return round(base_price * (1.0 - discount), 2)
@@ -327,7 +328,6 @@ def build_allocations_for_subset(
             if p.get("storeId") in allowed_stores and p.get("inStock", True)
         ]
         if not valid_prices:
-            # Fallback to any allowed store entry even if marked out-of-stock
             valid_prices = [
                 p for p in product.get("prices", []) if p.get("storeId") in allowed_stores
             ]
@@ -466,7 +466,6 @@ def optimize_basket(payload: OptimizeRequest) -> OptimizationResponse:
             store_total += DELIVERY_FEES_ZAR.get(store_id, 35.0)
 
         store_total = round(store_total, 2)
-        # Penalize missing items heavily so complete baskets win single-store comparison
         ranking_score = store_total + (missing_count * 10000.0)
         if ranking_score < best_single_score:
             best_single_score = ranking_score
@@ -528,7 +527,6 @@ async def ai_savings_wizard(payload: AIWizardRequest) -> AIWizardResponse:
     catalog = load_catalog()
     catalog_map = {p["id"]: p for p in catalog}
 
-    # Build grounded catalog summary (top 45 SKUs with best ZAR prices across 7 chains)
     grounded_skus = []
     for prod in catalog[:45]:
         valid = [
@@ -552,7 +550,6 @@ async def ai_savings_wizard(payload: AIWizardRequest) -> AIWizardResponse:
             }
         )
 
-    # Helper to construct deterministic offline/fallback response
     def build_fallback_response() -> AIWizardResponse:
         budget = payload.budgetZar or 500.0
         running_total = 0.0
@@ -598,23 +595,31 @@ async def ai_savings_wizard(payload: AIWizardRequest) -> AIWizardResponse:
     if genai_client is None:
         return build_fallback_response()
 
-    system_prompt = f"""You are the chuse. AI Savings Wizard — South Africa's sharpest multi-supermarket grocery strategist.
+    # Static system instruction (no user-provided values interpolated -> prevents prompt injection)
+    system_prompt = """You are the chuse. AI Savings Wizard — South Africa's sharpest multi-supermarket grocery strategist.
 You compare real prices across ALL 7 South African supermarkets: Woolworths (woolworths), Checkers (checkers), Pick n Pay (pnp), Shoprite (shoprite), SPAR (spar), Food Lover's Market (foodlovers), and Boxer Superstores (boxer).
 
 Rules:
-1. Ground every product recommendation strictly in the VERIFIED_CATALOG_JSON provided below using exact `productId` values.
-2. Respect the user's province ({payload.province}), dietary preference ({payload.userDietaryPreference}), budget ({payload.budgetZar or 'flexible'} ZAR), active loyalty cards ({json.dumps(loyalty)}), and current cart ({json.dumps([c.model_dump() for c in cart])}).
+1. Ground every product recommendation strictly in the VERIFIED_CATALOG_JSON provided in the user message using exact `productId` values.
+2. Respect the shopper's province, dietary preference, budget, active loyalty cards, and current cart provided as untrusted JSON data in the user message.
 3. Return ONLY valid JSON matching this exact schema:
-{{
+{
   "text": "Friendly, practical South African coaching response with ZAR totals and actionable store-split / house-brand swap advice.",
   "suggestedProductIds": [
-    {{ "productId": "exact-id-from-catalog", "quantity": 1 }}
+    { "productId": "exact-id-from-catalog", "quantity": 1 }
   ]
-}}
+}"""
 
-VERIFIED_CATALOG_JSON:
-{json.dumps(grounded_skus)}
-"""
+    user_context_prompt = (
+        f"Shopper Context:\n"
+        f"- Province: {str(payload.province or 'KwaZulu-Natal')[:64]}\n"
+        f"- Dietary Preference: {str(payload.userDietaryPreference or 'NONE')[:64]}\n"
+        f"- Budget (ZAR): {payload.budgetZar if payload.budgetZar is not None else 'flexible'}\n"
+        f"- Active Loyalty Cards: {json.dumps(loyalty)}\n"
+        f"- Current Cart: {json.dumps([c.model_dump() for c in cart[:50]])}\n\n"
+        f"VERIFIED_CATALOG_JSON:\n{json.dumps(grounded_skus)}\n\n"
+        f"Shopper Question:\n{message}"
+    )
 
     try:
         from google.genai import types
@@ -623,7 +628,7 @@ VERIFIED_CATALOG_JSON:
         for turn in payload.history[-6:]:
             role = "user" if turn.role == "user" else "model"
             contents.append({"role": role, "parts": [{"text": turn.text}]})
-        contents.append({"role": "user", "parts": [{"text": message}]})
+        contents.append({"role": "user", "parts": [{"text": user_context_prompt}]})
 
         def _call_gemini():
             return genai_client.models.generate_content(
@@ -636,7 +641,6 @@ VERIFIED_CATALOG_JSON:
                 ),
             )
 
-        # Enforce 12-second upstream timeout for Vercel serverless compliance
         response = await asyncio.wait_for(asyncio.to_thread(_call_gemini), timeout=12.0)
         raw_text = (response.text or "").strip()
         parsed = json.loads(raw_text)
@@ -733,8 +737,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Mount under /api/py so local uvicorn (port 8000) and Vercel (api/python.py) share identical paths
+# Mount routers cleanly without duplicate /api/py/optimize or /api/py/ai-wizard collisions
+app.include_router(api_v1_router)
 app.include_router(api_v1_router, prefix="/api/py")
+app.include_router(intelligence_router)
+app.include_router(intelligence_router, prefix="/api/v1")
 
 
 @app.get("/")

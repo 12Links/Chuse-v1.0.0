@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import { 
   Scan, 
   Camera, 
-  Sparkles, 
   AlertCircle, 
   Plus, 
   ShoppingBag, 
@@ -429,25 +428,25 @@ export default function BarcodeScanner({
         initial={{ opacity: 0, scale: 0.96, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 15 }}
-        className="bg-white rounded-2xl sm:rounded-3xl max-w-xl w-full overflow-hidden shadow-2xl border border-slate-200 relative my-auto flex flex-col font-sans max-h-[92vh]"
+        className="bg-white rounded-2xl max-w-xl w-full overflow-hidden shadow-xl border border-slate-200 relative my-auto flex flex-col font-sans max-h-[90dvh] pb-safe"
       >
         {/* Top Header */}
         <div className="p-3.5 sm:p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-[#FFE600] flex items-center justify-center text-slate-950 font-black shadow-xs shrink-0">
-              <Scan className="w-4 h-4 stroke-[2.5]" />
+            <div className="w-9 h-9 rounded-xl bg-[#FFE600] flex items-center justify-center text-slate-950 font-bold shrink-0 border border-amber-300/60">
+              <Scan className="w-4 h-4 stroke-[2.2]" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h3 className="text-sm sm:text-base font-black text-slate-950 font-sans tracking-tight truncate">
-                  Barcode Price Matcher
+                <h3 className="text-sm sm:text-base font-bold text-slate-950 font-display tracking-tight truncate">
+                  Barcode Price Lookup
                 </h3>
-                <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded text-[10px] font-sans font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
                   GS1 EAN-13
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 font-sans truncate">
-                Scan any South African grocery packaging for instant multi-store prices
+                Scan any South African grocery barcode to compare prices
               </p>
             </div>
           </div>
@@ -456,7 +455,7 @@ export default function BarcodeScanner({
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-xl bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-100 flex items-center justify-center text-slate-600 hover:text-black cursor-pointer transition-colors shrink-0 ml-2"
+              className="w-11 h-11 rounded-xl bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-100 active:scale-95 flex items-center justify-center text-slate-600 hover:text-slate-950 cursor-pointer transition-all shrink-0 ml-2"
               aria-label="Close Scanner"
             >
               <X className="w-4 h-4" />
