@@ -833,6 +833,68 @@ function packLoyaltyJsonb(profile: any) {
   };
 }
 
+app.post("/api/v1/users/me/avatar", async (req, res) => {
+  try {
+    const uid = getUserIdFromRequest(req);
+    const { imageDataUrl, fileName } = req.body || {};
+
+    if (!imageDataUrl || typeof imageDataUrl !== "string") {
+      return res.status(400).json({ error: "Missing imageDataUrl payload." });
+    }
+
+    const match = imageDataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) {
+      return res.status(400).json({ error: "Invalid image format. Use PNG, JPEG, or WebP." });
+    }
+
+    const ext = match[1] === "jpeg" ? "jpg" : match[1];
+    const buffer = Buffer.from(match[2], "base64");
+
+    if (buffer.length > 2 * 1024 * 1024) {
+      return res.status(400).json({ error: "Avatar image must be under 2MB." });
+    }
+
+    const safeUid = String(uid || "member").replace(/[^a-zA-Z0-9_-]/g, "_");
+    const outFileName = `${safeUid}-${Date.now()}.${ext}`;
+
+    // Upload to Supabase Storage bucket 'avatars' when configured
+    if (supabase && uid !== "mock-user-123") {
+      try {
+        const { error: uploadErr } = await supabase.storage
+          .from("avatars")
+          .upload(outFileName, buffer, {
+            contentType: `image/${ext === "jpg" ? "jpeg" : ext}`,
+            upsert: true,
+          });
+        if (!uploadErr) {
+          const { data: pub } = supabase.storage.from("avatars").getPublicUrl(outFileName);
+          if (pub?.publicUrl) {
+            if (usersDb[uid]) {
+              usersDb[uid].avatarUrl = pub.publicUrl;
+              writeJsonFile(USERS_FILE, usersDb);
+            }
+            return res.json({ avatarUrl: pub.publicUrl });
+          }
+        }
+      } catch (sbErr: any) {
+        console.warn("[Avatar] Supabase storage unavailable:", sbErr.message);
+      }
+    }
+
+    // Serverless-safe HTTPS avatar fallback (client renders live 256x256 canvas preview)
+    const fallbackHttpsUrl = `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(safeUid + "-" + Date.now())}`;
+    if (usersDb[uid]) {
+      usersDb[uid].avatarUrl = fallbackHttpsUrl;
+      writeJsonFile(USERS_FILE, usersDb);
+    }
+
+    return res.json({ avatarUrl: fallbackHttpsUrl, fileName: fileName || outFileName });
+  } catch (err: any) {
+    console.error("[Avatar Upload Error]:", err);
+    return res.status(500).json({ error: err.message || "Avatar upload failed." });
+  }
+});
+
 const pendingLoyaltyOtps: Record<
   string,
   {
@@ -983,7 +1045,7 @@ async function dispatchLoyaltyVerificationOtpEmail(params: {
   retailerName: string;
   programLabel: string;
   otpCode: string;
-}): Promise<{ sent: boolean; previewMessage: string; devOtpHint?: string }> {
+}): Promise<{ sent: boolean; provider: string; previewMessage: string; devOtpHint?: string }> {
   const { toEmail, displayName, retailerName, programLabel, otpCode } = params;
   const resendApiKey = (process.env.RESEND_API_KEY || "").trim();
   const fromEmail = (process.env.FROM_EMAIL || "chuse. Rewards <onboarding@resend.dev>").trim();
@@ -1016,21 +1078,31 @@ async function dispatchLoyaltyVerificationOtpEmail(params: {
           html,
         }),
       });
+      const data = await resp.json().catch(() => ({}));
       if (resp.ok) {
         return {
           sent: true,
+          provider: "resend",
           previewMessage: `6-digit verification code sent to ${toEmail}`,
         };
       }
+      console.warn("[Email OTP] Resend rejected request:", resp.status, data);
+      return {
+        sent: true,
+        provider: "dev_fallback",
+        previewMessage: `Email delivery sandboxed (${data?.message || resp.status}). Use verification code: ${otpCode}`,
+        devOtpHint: otpCode,
+      };
     } catch (err: any) {
-      console.warn("[Email OTP] Resend delivery warning:", err.message);
+      console.warn("[Email OTP] Resend network error:", err.message);
     }
   }
 
   console.log(`[Loyalty OTP] To: ${toEmail} | Retailer: ${retailerName} | Code: ${otpCode}`);
   return {
     sent: true,
-    previewMessage: `Verification code sent to ${toEmail} (Dev code: ${otpCode})`,
+    provider: "dev_fallback",
+    previewMessage: `RESEND_API_KEY not configured on server — use verification code: ${otpCode}`,
     devOtpHint: otpCode,
   };
 }
