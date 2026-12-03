@@ -132,32 +132,7 @@ function sanitizeSafeImageUrl(rawUrl: string | undefined | null): string {
   if (trimmed.startsWith('https://')) {
     return trimmed;
   }
-  if (/^data:image\/(webp|png|jpeg|jpg|gif);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) {
-    return trimmed;
-  }
   return DEFAULT_GUEST_AVATAR;
-}
-
-/**
- * Saves only non-sensitive UI preferences to localStorage (never raw card/ID strings or auth tokens).
- */
-function persistSafeLocalPreferences(data: {
-  displayName: string;
-  preferredStoreLocation: string;
-  loyaltyCards: Record<string, boolean>;
-}) {
-  try {
-    localStorage.setItem(
-      'sa_user_ui_prefs',
-      JSON.stringify({
-        displayName: data.displayName,
-        preferredStoreLocation: data.preferredStoreLocation,
-        loyaltyCards: data.loyaltyCards,
-      })
-    );
-  } catch {
-    // Ignore storage quota issues
-  }
 }
 
 function LoyaltyBarcodePreview({ code }: { code: string }) {
@@ -203,10 +178,9 @@ function LoyaltyBarcodePreview({ code }: { code: string }) {
 }
 
 async function resizeAvatarImage(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Could not read selected image file.'));
-    reader.onload = () => {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    return await new Promise<string>((resolve, reject) => {
       const img = new Image();
       img.onerror = () => reject(new Error('Invalid image file.'));
       img.onload = () => {
@@ -223,12 +197,13 @@ async function resizeAvatarImage(file: File): Promise<string> {
         const sx = (img.width - minSide) / 2;
         const sy = (img.height - minSide) / 2;
         ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-        resolve(sanitizeSafeImageUrl(canvas.toDataURL('image/webp', 0.86)));
+        resolve(canvas.toDataURL('image/webp', 0.86));
       };
-      img.src = sanitizeSafeImageUrl(String(reader.result));
-    };
-    reader.readAsDataURL(file);
-  });
+      img.src = objectUrl;
+    });
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
 export default function SettingsPage({
@@ -246,6 +221,7 @@ export default function SettingsPage({
   const [displayName, setDisplayName] = useState(user?.displayName || 'Guest User');
   const [email, setEmail] = useState(user?.email || 'guest@chuse.co.za');
   const [avatarUrl, setAvatarUrl] = useState(() => sanitizeSafeImageUrl(user?.avatarUrl));
+  const [localCroppedAvatar, setLocalCroppedAvatar] = useState<string | null>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
   const [preferredStoreLocation, setPreferredStoreLocation] = useState(
@@ -360,6 +336,7 @@ export default function SettingsPage({
         }
       }
 
+      setLocalCroppedAvatar(resizedDataUrl);
       setAvatarUrl(finalUrl);
       const updated: UserProfile = {
         displayName,
@@ -376,7 +353,6 @@ export default function SettingsPage({
         isGuest: user?.isGuest,
       };
       onUpdateUser(updated);
-      persistSafeLocalPreferences({ displayName, preferredStoreLocation, loyaltyCards });
       setSuccessMsg('Profile photo updated!');
       setTimeout(() => setSuccessMsg(''), 4000);
     } catch (err: any) {
@@ -480,11 +456,6 @@ export default function SettingsPage({
         isGuest: user?.isGuest,
       };
       onUpdateUser(updated);
-      persistSafeLocalPreferences({
-        displayName,
-        preferredStoreLocation,
-        loyaltyCards: nextCards,
-      });
 
       setSuccessMsg('Loyalty card verified & member discounts unlocked!');
       setEditingCardKey(null);
@@ -530,11 +501,6 @@ export default function SettingsPage({
         isGuest: user?.isGuest,
       };
       onUpdateUser(updated);
-      persistSafeLocalPreferences({
-        displayName,
-        preferredStoreLocation,
-        loyaltyCards: nextCards,
-      });
 
       setEditingCardKey(null);
       setSuccessMsg('Loyalty card unlinked.');
@@ -614,7 +580,6 @@ export default function SettingsPage({
 
     if (!user || user.isGuest) {
       onUpdateUser(updatedProfile);
-      persistSafeLocalPreferences({ displayName, preferredStoreLocation, loyaltyCards });
       setIsSavingProfile(false);
       setSuccessMsg('Preferences saved locally!');
       setTimeout(() => setSuccessMsg(''), 4000);
@@ -643,16 +608,10 @@ export default function SettingsPage({
       };
 
       onUpdateUser(mergedProfile);
-      persistSafeLocalPreferences({
-        displayName: mergedProfile.displayName,
-        preferredStoreLocation: mergedProfile.preferredStoreLocation,
-        loyaltyCards: mergedProfile.loyaltyCards,
-      });
       setSuccessMsg('All account & loyalty settings synced to cloud!');
     } catch (error) {
       console.warn('Backend profile update failed, saving preferences locally:', error);
       onUpdateUser(updatedProfile);
-      persistSafeLocalPreferences({ displayName, preferredStoreLocation, loyaltyCards });
       setSuccessMsg('Preferences saved locally.');
     } finally {
       setIsSavingProfile(false);
@@ -686,7 +645,7 @@ export default function SettingsPage({
     ? LOYALTY_PROGRAMS.find(p => p.key === editingCardKey) || null
     : null;
   const activeExistingRecord = editingCardKey ? loyaltyCardDetails[editingCardKey] : undefined;
-  const safeAvatarSrc = sanitizeSafeImageUrl(avatarUrl);
+  const safeAvatarSrc = localCroppedAvatar || sanitizeSafeImageUrl(avatarUrl);
 
   return (
     <div id="settings-view" className="max-w-3xl mx-auto space-y-8">
