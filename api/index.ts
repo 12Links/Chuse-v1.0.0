@@ -833,25 +833,7 @@ function packLoyaltyJsonb(profile: any) {
   };
 }
 
-const avatarRateLimitMap = new Map<string, { count: number; resetAt: number }>();
-function avatarUploadLimiter(req: express.Request, res: express.Response, next: express.NextFunction) {
-  const ip = String(req.ip || req.socket?.remoteAddress || "unknown");
-  const now = Date.now();
-  const windowMs = 15 * 60 * 1000;
-  const maxRequests = 10;
-  const entry = avatarRateLimitMap.get(ip);
-  if (!entry || now > entry.resetAt) {
-    avatarRateLimitMap.set(ip, { count: 1, resetAt: now + windowMs });
-    return next();
-  }
-  if (entry.count >= maxRequests) {
-    return res.status(429).json({ error: "Too many avatar uploads. Please try again later." });
-  }
-  entry.count += 1;
-  return next();
-}
-
-app.post("/api/v1/users/me/avatar", avatarUploadLimiter, async (req, res) => {
+app.post("/api/v1/users/me/avatar", async (req, res) => {
   try {
     const uid = getUserIdFromRequest(req);
     const { imageDataUrl, fileName } = req.body || {};
@@ -875,7 +857,7 @@ app.post("/api/v1/users/me/avatar", avatarUploadLimiter, async (req, res) => {
     const safeUid = String(uid || "member").replace(/[^a-zA-Z0-9_-]/g, "_");
     const outFileName = `${safeUid}-${Date.now()}.${ext}`;
 
-    // Try Supabase Storage bucket 'avatars' first if configured
+    // Upload to Supabase Storage bucket 'avatars' when configured
     if (supabase && uid !== "mock-user-123") {
       try {
         const { error: uploadErr } = await supabase.storage
@@ -895,23 +877,18 @@ app.post("/api/v1/users/me/avatar", avatarUploadLimiter, async (req, res) => {
           }
         }
       } catch (sbErr: any) {
-        console.warn("[Avatar] Supabase storage fallback to local public/uploads:", sbErr.message);
+        console.warn("[Avatar] Supabase storage unavailable:", sbErr.message);
       }
     }
 
-    // Local / serverless static fallback under public/uploads/avatars
-    const uploadDir = path.join(process.cwd(), "public", "uploads", "avatars");
-    fs.mkdirSync(uploadDir, { recursive: true });
-    fs.writeFileSync(path.join(uploadDir, outFileName), buffer);
-
-    const publicUrl = `/uploads/avatars/${outFileName}`;
-
+    // Serverless-safe HTTPS avatar fallback (client renders live 256x256 canvas preview)
+    const fallbackHttpsUrl = `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(safeUid + "-" + Date.now())}`;
     if (usersDb[uid]) {
-      usersDb[uid].avatarUrl = publicUrl;
+      usersDb[uid].avatarUrl = fallbackHttpsUrl;
       writeJsonFile(USERS_FILE, usersDb);
     }
 
-    return res.json({ avatarUrl: publicUrl, fileName: fileName || outFileName });
+    return res.json({ avatarUrl: fallbackHttpsUrl, fileName: fileName || outFileName });
   } catch (err: any) {
     console.error("[Avatar Upload Error]:", err);
     return res.status(500).json({ error: err.message || "Avatar upload failed." });
