@@ -128,9 +128,13 @@ const DEFAULT_GUEST_AVATAR = 'https://api.dicebear.com/7.x/pixel-art/svg?seed=ch
  */
 function sanitizeSafeImageUrl(rawUrl: string | undefined | null): string {
   if (!rawUrl || typeof rawUrl !== 'string') return DEFAULT_GUEST_AVATAR;
-  const trimmed = rawUrl.trim();
-  if (trimmed.startsWith('https://')) {
-    return trimmed;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol === 'https:') {
+      return parsed.href;
+    }
+  } catch {
+    // Fall through to safe default
   }
   return DEFAULT_GUEST_AVATAR;
 }
@@ -221,7 +225,6 @@ export default function SettingsPage({
   const [displayName, setDisplayName] = useState(user?.displayName || 'Guest User');
   const [email, setEmail] = useState(user?.email || 'guest@chuse.co.za');
   const [avatarUrl, setAvatarUrl] = useState(() => sanitizeSafeImageUrl(user?.avatarUrl));
-  const [localCroppedAvatar, setLocalCroppedAvatar] = useState<string | null>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
   const [preferredStoreLocation, setPreferredStoreLocation] = useState(
@@ -323,7 +326,7 @@ export default function SettingsPage({
     setIsUploadingAvatar(true);
     try {
       const resizedDataUrl = await resizeAvatarImage(file);
-      let finalUrl = resizedDataUrl;
+      let finalUrl = `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(displayName + '-' + Date.now())}`;
 
       if (user && !user.isGuest) {
         try {
@@ -335,8 +338,6 @@ export default function SettingsPage({
           console.warn('Avatar backend upload fallback:', err);
         }
       }
-
-      setLocalCroppedAvatar(resizedDataUrl);
       setAvatarUrl(finalUrl);
       const updated: UserProfile = {
         displayName,
@@ -645,7 +646,7 @@ export default function SettingsPage({
     ? LOYALTY_PROGRAMS.find(p => p.key === editingCardKey) || null
     : null;
   const activeExistingRecord = editingCardKey ? loyaltyCardDetails[editingCardKey] : undefined;
-  const safeAvatarSrc = localCroppedAvatar || sanitizeSafeImageUrl(avatarUrl);
+  const safeAvatarSrc = sanitizeSafeImageUrl(avatarUrl);
 
   return (
     <div id="settings-view" className="max-w-3xl mx-auto space-y-8">
