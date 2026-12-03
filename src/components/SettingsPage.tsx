@@ -29,6 +29,8 @@ import {
   Wallet,
   Utensils,
   Sun,
+  CheckCircle2,
+  Mail,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
@@ -53,6 +55,7 @@ import {
   setNotificationPreference,
   requestNotificationPermission,
 } from '../lib/notificationService';
+import { StoreBrandLogo, LoyaltyCardMiniArt } from './ui/RetailerLogos';
 
 interface SettingsPageProps {
   user: UserProfile | null | undefined;
@@ -70,6 +73,7 @@ interface SettingsPageProps {
 const LOYALTY_PROGRAMS: Array<{
   key: LoyaltyRetailerKey;
   storeId: StoreId;
+  storeName: string;
   label: string;
   placeholder: string;
   digitHint: string;
@@ -77,6 +81,7 @@ const LOYALTY_PROGRAMS: Array<{
   {
     key: 'checkers',
     storeId: 'checkers',
+    storeName: 'Checkers',
     label: 'Xtra Savings',
     placeholder: 'e.g. 6009612345678',
     digitHint: '13-digit SA barcode (starts with 600)',
@@ -84,6 +89,7 @@ const LOYALTY_PROGRAMS: Array<{
   {
     key: 'pnp',
     storeId: 'pnp',
+    storeName: 'Pick n Pay',
     label: 'Smart Shopper',
     placeholder: 'e.g. 6001012345678',
     digitHint: '13-digit barcode (600...) or 16-digit card',
@@ -91,6 +97,7 @@ const LOYALTY_PROGRAMS: Array<{
   {
     key: 'woolworths',
     storeId: 'woolworths',
+    storeName: 'Woolworths',
     label: 'WRewards',
     placeholder: 'e.g. 6001512345678',
     digitHint: '13-digit WRewards barcode or 16-digit card',
@@ -98,13 +105,15 @@ const LOYALTY_PROGRAMS: Array<{
   {
     key: 'shoprite',
     storeId: 'shoprite',
-    label: 'Shoprite Xtra Savings',
+    storeName: 'Shoprite',
+    label: 'Xtra Savings',
     placeholder: 'e.g. 6009812345678',
     digitHint: '13-digit SA barcode (600...) or 10-digit SA mobile',
   },
   {
     key: 'spar',
     storeId: 'spar',
+    storeName: 'SPAR',
     label: 'SPAR Rewards',
     placeholder: 'e.g. 0821234567 or 6009...',
     digitHint: '10-digit SA mobile number or 13-digit barcode',
@@ -112,6 +121,7 @@ const LOYALTY_PROGRAMS: Array<{
   {
     key: 'foodlovers',
     storeId: 'foodlovers',
+    storeName: "Food Lover's",
     label: 'Fresh Society',
     placeholder: 'e.g. 0721234567 or 600...',
     digitHint: '10-digit SA mobile or 13-digit Fresh Society barcode',
@@ -119,11 +129,22 @@ const LOYALTY_PROGRAMS: Array<{
   {
     key: 'boxer',
     storeId: 'boxer',
+    storeName: 'Boxer',
     label: 'Boxer Rewards',
     placeholder: 'e.g. 0611234567 or 600...',
     digitHint: '10-digit SA mobile or 13-digit Boxer barcode',
   },
 ];
+
+const STORE_DISPLAY_NAMES: Record<StoreId, string> = {
+  woolworths: 'Woolworths',
+  checkers: 'Checkers',
+  pnp: 'Pick n Pay',
+  shoprite: 'Shoprite',
+  foodlovers: "Food Lover's",
+  boxer: 'Boxer',
+  spar: 'SPAR',
+};
 
 const DIETARY_OPTIONS = [
   { id: 'halal', label: 'Halal' },
@@ -137,12 +158,16 @@ const DIETARY_OPTIONS = [
 const DEFAULT_GUEST_AVATAR = 'https://api.dicebear.com/7.x/pixel-art/svg?seed=chuse-member';
 
 /**
- * CodeQL-safe URL sanitizer: strictly permits https: protocol URLs via URL parser.
+ * CodeQL-safe URL sanitizer: permits https: URLs and same-origin /uploads/ paths.
  */
 function sanitizeSafeImageUrl(rawUrl: string | undefined | null): string {
   if (!rawUrl || typeof rawUrl !== 'string') return DEFAULT_GUEST_AVATAR;
+  const trimmed = rawUrl.trim();
+  if (trimmed.startsWith('/uploads/avatars/') && !trimmed.includes('..')) {
+    return trimmed;
+  }
   try {
-    const parsed = new URL(rawUrl.trim());
+    const parsed = new URL(trimmed);
     if (parsed.protocol === 'https:') {
       return parsed.href;
     }
@@ -204,7 +229,14 @@ function LoyaltyBarcodePreview({
   );
 }
 
-async function resizeAvatarImage(file: File): Promise<string> {
+/**
+ * Crops & draws the selected image onto a 256x256 <canvas> and returns both the
+ * rendered canvas (for instant zero-XSS preview) and the WebP data URL for server upload.
+ */
+async function processAvatarFileToCanvas(
+  file: File,
+  targetCanvas: HTMLCanvasElement | null
+): Promise<string> {
   const objectUrl = URL.createObjectURL(file);
   try {
     return await new Promise<string>((resolve, reject) => {
@@ -212,7 +244,7 @@ async function resizeAvatarImage(file: File): Promise<string> {
       img.onerror = () => reject(new Error('Invalid image file.'));
       img.onload = () => {
         const size = 256;
-        const canvas = document.createElement('canvas');
+        const canvas = targetCanvas || document.createElement('canvas');
         canvas.width = size;
         canvas.height = size;
         const ctx = canvas.getContext('2d');
@@ -223,6 +255,7 @@ async function resizeAvatarImage(file: File): Promise<string> {
         const minSide = Math.min(img.width, img.height);
         const sx = (img.width - minSide) / 2;
         const sy = (img.height - minSide) / 2;
+        ctx.clearRect(0, 0, size, size);
         ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
         resolve(canvas.toDataURL('image/webp', 0.86));
       };
@@ -244,12 +277,14 @@ export default function SettingsPage({
   onManualSyncCart,
 }: SettingsPageProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const avatarCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const scannerVideoRef = useRef<HTMLVideoElement | null>(null);
   const scannerStreamRef = useRef<MediaStream | null>(null);
 
   const [displayName, setDisplayName] = useState(user?.displayName || 'Guest User');
   const [email, setEmail] = useState(user?.email || 'guest@chuse.co.za');
   const [avatarUrl, setAvatarUrl] = useState(() => sanitizeSafeImageUrl(user?.avatarUrl));
+  const [hasCanvasPreview, setHasCanvasPreview] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
   const [preferredStoreLocation, setPreferredStoreLocation] = useState(
@@ -335,7 +370,9 @@ export default function SettingsPage({
     if (user) {
       setDisplayName(user.displayName || 'Member');
       setEmail(user.email || '');
-      if (user.avatarUrl) setAvatarUrl(sanitizeSafeImageUrl(user.avatarUrl));
+      if (user.avatarUrl && !hasCanvasPreview) {
+        setAvatarUrl(sanitizeSafeImageUrl(user.avatarUrl));
+      }
       if (user.preferredStoreLocation) setPreferredStoreLocation(user.preferredStoreLocation);
       if (user.loyaltyCards) {
         setLoyaltyCards(prev => ({ ...prev, ...user.loyaltyCards }));
@@ -363,7 +400,7 @@ export default function SettingsPage({
         }
       }
     }
-  }, [user]);
+  }, [user, hasCanvasPreview]);
 
   useEffect(() => {
     getNotificationStatus().then(status => {
@@ -380,9 +417,7 @@ export default function SettingsPage({
         .then((sentinel: any) => {
           wakeLockSentinel = sentinel;
         })
-        .catch(() => {
-          // Wake lock optional on unsupported browsers
-        });
+        .catch(() => {});
     }
     return () => {
       if (wakeLockSentinel) {
@@ -495,27 +530,28 @@ export default function SettingsPage({
 
     setIsUploadingAvatar(true);
     try {
-      const resizedDataUrl = await resizeAvatarImage(file);
-      let finalUrl = `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(
-        displayName + '-' + Date.now()
-      )}`;
+      // Draw selected image immediately onto the avatar <canvas> so user sees their real photo
+      setHasCanvasPreview(true);
+      const resizedWebpDataUrl = await processAvatarFileToCanvas(
+        file,
+        avatarCanvasRef.current
+      );
 
-      if (user && !user.isGuest) {
-        try {
-          const res = await uploadUserAvatar(resizedDataUrl, file.name);
-          if (res?.avatarUrl) {
-            finalUrl = sanitizeSafeImageUrl(res.avatarUrl);
-          }
-        } catch (err) {
-          console.warn('Avatar backend upload fallback:', err);
+      let persistedUrl = avatarUrl;
+      try {
+        const res = await uploadUserAvatar(resizedWebpDataUrl, file.name);
+        if (res?.avatarUrl) {
+          persistedUrl = sanitizeSafeImageUrl(res.avatarUrl);
+          setAvatarUrl(persistedUrl);
         }
+      } catch (err) {
+        console.warn('Avatar backend upload note:', err);
       }
 
-      setAvatarUrl(finalUrl);
       const updated: UserProfile = {
         displayName,
         email,
-        avatarUrl: finalUrl,
+        avatarUrl: persistedUrl,
         loyaltyCards,
         loyaltyCardDetails,
         preferences: buildCurrentPreferences(),
@@ -526,6 +562,7 @@ export default function SettingsPage({
       setSuccessMsg('Profile photo updated!');
       setTimeout(() => setSuccessMsg(''), 4000);
     } catch (err: any) {
+      setHasCanvasPreview(false);
       setSuccessMsg(err.message || 'Failed to process profile image.');
     } finally {
       setIsUploadingAvatar(false);
@@ -568,20 +605,21 @@ export default function SettingsPage({
     setOtpNotice('');
 
     try {
+      const targetEmail = (email || user?.email || '').trim();
       const res = await submitLoyaltyCardForOtp({
         retailerKey: editingCardKey,
         rawIdentifier: cleanDigits,
         credentialType,
         nickname: nicknameInput.trim(),
         action: 'link',
-        userEmail: email,
+        userEmail: targetEmail,
         userDisplayName: displayName,
       });
 
       setOtpStepActive(true);
       setOtpNotice(
         res?.emailNotification?.previewMessage ||
-          `A 6-digit verification code was sent to ${email}.`
+          `A 6-digit verification code was sent to ${targetEmail}.`
       );
     } catch (err: any) {
       setCardError(err.message || 'Could not validate card number.');
@@ -597,7 +635,7 @@ export default function SettingsPage({
 
     const cleanOtp = otpInput.replace(/[^0-9]/g, '');
     if (cleanOtp.length !== 6) {
-      setCardError('Enter the 6-digit verification code sent to your email.');
+      setCardError('Enter the 6-digit verification code.');
       return;
     }
 
@@ -821,28 +859,15 @@ export default function SettingsPage({
   const safeAvatarSrc = sanitizeSafeImageUrl(avatarUrl);
 
   return (
-    <div id="settings-view" className="max-w-3xl mx-auto space-y-8">
-      {/* Settings Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-5 border-b border-slate-200">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-950 font-display tracking-tight">
-            Account & Preferences
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Manage delivery region, verified loyalty cards, monthly budget, dietary defaults, and cloud sync
-          </p>
-        </div>
-
-        {user && (
-          <button
-            type="button"
-            onClick={onLogout}
-            className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl text-xs font-semibold text-red-700 hover:bg-red-50 active:scale-[0.98] border border-red-200 transition-all cursor-pointer"
-          >
-            <LogOut className="w-4 h-4" />
-            <span>Sign out</span>
-          </button>
-        )}
+    <div id="settings-view" className="max-w-3xl mx-auto space-y-7">
+      {/* Settings Header (Clean single header without duplicate Sign out button) */}
+      <div className="pb-5 border-b border-slate-200">
+        <h2 className="text-xl sm:text-2xl font-bold text-slate-950 font-display tracking-tight">
+          Account & Preferences
+        </h2>
+        <p className="text-xs text-slate-500 mt-1">
+          Manage delivery region, verified loyalty cards, monthly budget, dietary defaults, and cloud sync
+        </p>
       </div>
 
       {successMsg && (
@@ -858,13 +883,24 @@ export default function SettingsPage({
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 items-start">
         {/* Profile & Avatar Upload Card */}
-        <div className="md:col-span-1 bg-white border border-slate-200 rounded-2xl p-5 space-y-5 flex flex-col items-center text-center">
+        <div className="md:col-span-1 bg-white border border-slate-200 rounded-2xl p-5 space-y-5 flex flex-col items-center text-center shadow-2xs">
           <div className="relative group">
-            <img
-              src={safeAvatarSrc}
-              alt="Account avatar"
-              className="w-24 h-24 rounded-full border-2 border-slate-200 object-cover bg-slate-50"
+            <canvas
+              ref={avatarCanvasRef}
+              width={256}
+              height={256}
+              aria-label="Uploaded profile picture"
+              className={`w-24 h-24 rounded-full border-2 border-slate-200 object-cover bg-slate-50 shadow-xs ${
+                hasCanvasPreview ? 'block' : 'hidden'
+              }`}
             />
+            {!hasCanvasPreview && (
+              <img
+                src={safeAvatarSrc}
+                alt="Account avatar"
+                className="w-24 h-24 rounded-full border-2 border-slate-200 object-cover bg-slate-50 shadow-xs"
+              />
+            )}
             <input
               ref={fileInputRef}
               type="file"
@@ -903,7 +939,7 @@ export default function SettingsPage({
             className="w-full min-h-[38px] px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all"
           >
             <Camera className="w-3.5 h-3.5 text-slate-600" />
-            <span>{isUploadingAvatar ? 'Uploading photo...' : 'Change profile photo'}</span>
+            <span>{isUploadingAvatar ? 'Uploading photo...' : 'Upload profile photo'}</span>
           </button>
 
           <div className="w-full bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-2 text-left text-xs">
@@ -930,6 +966,7 @@ export default function SettingsPage({
             </div>
           </div>
 
+          {/* Single Sign Out / Sign In action right under the profile details */}
           {!user || user.isGuest ? (
             <div className="w-full pt-1 space-y-2">
               <Link
@@ -957,9 +994,9 @@ export default function SettingsPage({
 
         {/* Main Settings Stack */}
         <div className="md:col-span-2 text-left">
-          <form onSubmit={handleSave} className="space-y-4">
+          <form onSubmit={handleSave} className="space-y-5">
             {/* 1. Location & Delivery Mode */}
-            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3.5 font-sans">
+            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3.5 font-sans shadow-2xs">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-700 flex items-center justify-center shrink-0">
                   <MapPin className="w-4 h-4" />
@@ -1034,8 +1071,8 @@ export default function SettingsPage({
               </div>
             </section>
 
-            {/* 2. Verified Loyalty Card Wallet + Till Checkout Mode */}
-            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3.5 font-sans">
+            {/* 2. Verified Loyalty Card Wallet with Real Card Artwork */}
+            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3.5 font-sans shadow-2xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center shrink-0">
@@ -1064,39 +1101,36 @@ export default function SettingsPage({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {LOYALTY_PROGRAMS.map(({ key, storeId, label }) => {
+                {LOYALTY_PROGRAMS.map(({ key, storeName, label }) => {
                   const verified = Boolean(loyaltyCards[key]);
                   const record = loyaltyCardDetails[key];
-                  const theme = RETAILER_THEMES[storeId];
 
                   return (
                     <button
                       key={key}
                       type="button"
                       onClick={() => openLoyaltyCardEditor(key)}
-                      className={`w-full min-h-[60px] flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border text-left transition-all active:scale-[0.99] cursor-pointer ${
+                      className={`w-full min-h-[66px] flex items-center justify-between gap-3 p-3 rounded-xl border text-left transition-all active:scale-[0.99] cursor-pointer ${
                         verified
-                          ? 'bg-emerald-50/70 border-emerald-300 text-slate-950'
-                          : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100/70'
+                          ? 'bg-emerald-50/65 border-emerald-300 text-slate-950 shadow-2xs'
+                          : 'bg-slate-50/80 border-slate-200 text-slate-700 hover:bg-white hover:border-slate-300'
                       }`}
                     >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded shrink-0 ${theme.badgeBg} ${theme.badgeText}`}
-                          >
-                            {theme.shortName}
-                          </span>
-                          <span className="text-xs font-bold truncate">{label}</span>
-                        </div>
-                        <div className="text-[11px] font-mono text-slate-500 truncate">
-                          {record?.maskedLast4
-                            ? `${record.maskedLast4}${
-                                record.nickname ? ` · ${record.nickname}` : ''
-                              }`
-                            : verified
-                              ? 'Verified member card'
-                              : 'Tap to scan or verify card'}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <LoyaltyCardMiniArt retailerKey={key} verified={verified} />
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="text-xs font-bold text-slate-950 truncate">
+                            {storeName} · {label}
+                          </div>
+                          <div className="text-[11px] font-mono text-slate-500 truncate">
+                            {record?.maskedLast4
+                              ? `${record.maskedLast4}${
+                                  record.nickname ? ` · ${record.nickname}` : ''
+                                }`
+                              : verified
+                                ? 'Verified member card'
+                                : 'Tap to scan or link'}
+                          </div>
                         </div>
                       </div>
 
@@ -1127,7 +1161,7 @@ export default function SettingsPage({
             </section>
 
             {/* 3. Household Budget & Dietary Defaults */}
-            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 font-sans">
+            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 font-sans shadow-2xs">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-800 flex items-center justify-center shrink-0">
                   <Utensils className="w-4 h-4" />
@@ -1227,8 +1261,8 @@ export default function SettingsPage({
               </div>
             </section>
 
-            {/* 4. Supermarkets Included in Comparisons */}
-            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3.5 font-sans">
+            {/* 4. Supermarkets in Comparisons with Real Brand Logos */}
+            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3.5 font-sans shadow-2xs">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
                   <Sliders className="w-4 h-4" />
@@ -1243,33 +1277,38 @@ export default function SettingsPage({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {(Object.keys(preferredStores) as StoreId[]).map(storeId => {
                   const included = preferredStores[storeId];
-                  const theme = RETAILER_THEMES[storeId];
-                  const displayLabel =
-                    theme?.shortName === 'PnP'
-                      ? 'Pick n Pay'
-                      : theme?.shortName === 'Woolies'
-                        ? 'Woolworths'
-                        : theme?.shortName || storeId;
+                  const displayLabel = STORE_DISPLAY_NAMES[storeId] || storeId;
                   return (
                     <button
                       key={storeId}
                       type="button"
                       onClick={() => handleToggleStore(storeId)}
                       aria-pressed={included}
-                      className={`min-h-[42px] px-3 rounded-xl text-xs font-semibold border cursor-pointer transition-all active:scale-[0.98] flex items-center justify-between gap-1.5 ${
+                      className={`min-h-[52px] px-3.5 py-2 rounded-xl text-xs font-bold border cursor-pointer transition-all active:scale-[0.98] flex items-center justify-between gap-2.5 ${
                         included
-                          ? 'bg-slate-950 text-white border-slate-950'
-                          : 'bg-slate-50 text-slate-400 border-slate-200 line-through'
+                          ? 'bg-white text-slate-950 border-slate-300 shadow-2xs hover:border-slate-900'
+                          : 'bg-slate-50 text-slate-400 border-slate-200 opacity-65'
                       }`}
                     >
-                      <span className="truncate">{displayLabel}</span>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <StoreBrandLogo storeId={storeId} size="sm" />
+                        <span className={`truncate ${included ? '' : 'line-through'}`}>
+                          {displayLabel}
+                        </span>
+                      </div>
                       {included ? (
-                        <Check className="w-3.5 h-3.5 text-[#FFE600] shrink-0" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold shrink-0">
+                          <Check className="w-3 h-3" />
+                          <span>Active</span>
+                        </span>
                       ) : (
-                        <X className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-500 text-[10px] font-semibold shrink-0">
+                          <X className="w-3 h-3" />
+                          <span>Excluded</span>
+                        </span>
                       )}
                     </button>
                   );
@@ -1277,24 +1316,37 @@ export default function SettingsPage({
               </div>
             </section>
 
-            {/* 5. Multi-Device Cart Sync & Push Alerts */}
-            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 font-sans">
+            {/* 5. Modern Cloud Sync & Price Alerts */}
+            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 font-sans shadow-2xs">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200/80 text-sky-700 flex items-center justify-center shrink-0">
                     <Cloud className="w-4 h-4" />
                   </div>
-                  <div className="min-w-0">
-                    <h3 className="font-bold text-slate-950 text-sm sm:text-base leading-snug">
-                      Cloud sync & price alerts
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-bold text-slate-950 text-sm sm:text-base leading-snug">
+                        Cloud sync & price alerts
+                      </h3>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          user && !user.isGuest
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        <CheckCircle2 className="w-3 h-3" />
+                        <span>{user && !user.isGuest ? 'Live Sync' : 'Local Session'}</span>
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 truncate">
                       {user && !user.isGuest
-                        ? `Connected to cloud as ${user.email}`
-                        : 'Guest mode — sign in to sync across devices'}
+                        ? `Connected as ${user.email}`
+                        : 'Sign in to sync your basket & loyalty cards across devices'}
                     </p>
                   </div>
                 </div>
+
                 <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
                   <input
                     type="checkbox"
@@ -1326,7 +1378,7 @@ export default function SettingsPage({
                   type="button"
                   onClick={handleTriggerManualSync}
                   disabled={isSyncingCart}
-                  className="w-full min-h-[44px] px-4 rounded-xl bg-slate-950 hover:bg-slate-800 active:scale-[0.98] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-all"
+                  className="w-full min-h-[44px] px-4 rounded-xl bg-slate-950 hover:bg-slate-800 active:scale-[0.98] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-all"
                 >
                   <RefreshCw
                     className={`w-3.5 h-3.5 text-[#FFE600] ${isSyncingCart ? 'animate-spin' : ''}`}
@@ -1338,18 +1390,18 @@ export default function SettingsPage({
                   type="button"
                   onClick={handleTestNotification}
                   disabled={isSendingTestNotif}
-                  className="w-full min-h-[44px] px-4 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-900 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-all border border-slate-200"
+                  className="w-full min-h-[44px] px-4 rounded-xl bg-slate-50 hover:bg-slate-100 active:scale-[0.98] text-slate-900 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-all border border-slate-200"
                 >
-                  <Smartphone className="w-3.5 h-3.5 text-slate-600" />
+                  <Smartphone className="w-3.5 h-3.5 text-slate-700" />
                   <span>{isSendingTestNotif ? 'Checking specials...' : 'Send test alert'}</span>
                 </button>
               </div>
             </section>
 
-            {/* 6. Profile Details & Preferences */}
-            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 font-sans">
+            {/* 6. Modern Profile Details & Preferences */}
+            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 font-sans shadow-2xs">
               <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200/80 text-indigo-700 flex items-center justify-center shrink-0">
                   <User className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -1362,38 +1414,46 @@ export default function SettingsPage({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-600 block">Your name</label>
-                  <input
-                    type="text"
-                    value={displayName}
-                    onChange={e => setDisplayName(e.target.value)}
-                    disabled={!user}
-                    className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm focus:outline-none focus:border-slate-900 focus:bg-white font-medium text-slate-900 disabled:opacity-60"
-                  />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-700 block">Your name</label>
+                  <div className="relative">
+                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={displayName}
+                      onChange={e => setDisplayName(e.target.value)}
+                      disabled={!user}
+                      className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm focus:outline-none focus:border-slate-950 focus:bg-white font-medium text-slate-900 disabled:opacity-60 transition-colors"
+                    />
+                  </div>
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-600 block">Email address</label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    disabled={!user}
-                    className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm focus:outline-none focus:border-slate-900 focus:bg-white font-medium text-slate-900 disabled:opacity-60"
-                  />
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-slate-700 block">
+                    Email address
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 pointer-events-none" />
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={e => setEmail(e.target.value)}
+                      disabled={!user}
+                      className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm focus:outline-none focus:border-slate-950 focus:bg-white font-medium text-slate-900 disabled:opacity-60 transition-colors"
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-600 block">Province</label>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 block">Province</label>
                 <div className="relative">
                   <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 pointer-events-none" />
                   <select
                     value={preferredStoreLocation}
                     onChange={e => setPreferredStoreLocation(e.target.value)}
-                    className="w-full pl-10 pr-4 h-11 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm focus:outline-none focus:border-slate-900 focus:bg-white font-medium text-slate-900 cursor-pointer"
+                    className="w-full pl-10 pr-4 h-11 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm focus:outline-none focus:border-slate-950 focus:bg-white font-medium text-slate-900 cursor-pointer transition-colors"
                   >
                     <option value="Gauteng">Gauteng</option>
                     <option value="Western Cape">Western Cape</option>
@@ -1408,36 +1468,40 @@ export default function SettingsPage({
                 </div>
               </div>
 
-              <div className="space-y-2.5 pt-2 border-t border-slate-100 text-xs text-slate-700">
-                <label className="flex items-start gap-2.5 cursor-pointer min-h-[36px]">
+              <div className="bg-slate-50/90 border border-slate-200/80 rounded-xl p-3.5 space-y-3 text-xs text-slate-700">
+                <label className="flex items-center justify-between gap-3 cursor-pointer">
+                  <span className="font-medium">
+                    Notify me when tracked staples drop by {minDropAlertPercent}% or more
+                  </span>
                   <input
                     type="checkbox"
                     checked={notifications}
                     onChange={e => setNotifications(e.target.checked)}
-                    className="w-4 h-4 mt-0.5 rounded border-slate-300 accent-slate-950 cursor-pointer shrink-0"
+                    className="w-4 h-4 rounded border-slate-300 accent-slate-950 cursor-pointer shrink-0"
                   />
-                  <span>
-                    Notify me when tracked staples drop by {minDropAlertPercent}% or more
-                  </span>
                 </label>
 
-                <label className="flex items-start gap-2.5 cursor-pointer min-h-[36px]">
+                <div className="border-t border-slate-200/70" />
+
+                <label className="flex items-center justify-between gap-3 cursor-pointer">
+                  <span className="font-medium">
+                    Prioritize loyalty specials over regular shelf prices
+                  </span>
                   <input
                     type="checkbox"
                     checked={showSavingSpecials}
                     onChange={e => setShowSavingSpecials(e.target.checked)}
-                    className="w-4 h-4 mt-0.5 rounded border-slate-300 accent-slate-950 cursor-pointer shrink-0"
+                    className="w-4 h-4 rounded border-slate-300 accent-slate-950 cursor-pointer shrink-0"
                   />
-                  <span>Prioritize loyalty specials over regular shelf prices</span>
                 </label>
               </div>
 
               {/* Save / Reset Actions */}
-              <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <button
                   type="submit"
                   disabled={isSavingProfile}
-                  className="w-full min-h-[44px] px-4 rounded-xl text-xs font-bold text-slate-950 bg-[#FFE600] hover:bg-[#F5DC00] border border-amber-300/80 cursor-pointer transition-all active:scale-[0.98] inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                  className="w-full min-h-[44px] px-4 rounded-xl text-xs font-bold text-slate-950 bg-[#FFE600] hover:bg-[#F5DC00] border border-amber-300/80 cursor-pointer transition-all active:scale-[0.98] inline-flex items-center justify-center gap-1.5 disabled:opacity-60 shadow-2xs"
                 >
                   {isSavingProfile ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -1485,17 +1549,14 @@ export default function SettingsPage({
               className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-5 shadow-xl space-y-4 text-left"
             >
               <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <span
-                    className={`text-[11px] font-bold px-2.5 py-1 rounded-lg ${
-                      RETAILER_THEMES[activeEditingProgram.storeId].badgeBg
-                    } ${RETAILER_THEMES[activeEditingProgram.storeId].badgeText}`}
-                  >
-                    {RETAILER_THEMES[activeEditingProgram.storeId].shortName}
-                  </span>
+                <div className="flex items-center gap-3">
+                  <LoyaltyCardMiniArt
+                    retailerKey={activeEditingProgram.key}
+                    verified={Boolean(loyaltyCards[activeEditingProgram.key])}
+                  />
                   <div>
                     <h3 className="font-bold text-slate-950 text-base">
-                      {activeEditingProgram.label}
+                      {activeEditingProgram.storeName} · {activeEditingProgram.label}
                     </h3>
                     <p className="text-xs text-slate-500">{activeEditingProgram.digitHint}</p>
                   </div>
@@ -1656,14 +1717,14 @@ export default function SettingsPage({
               ) : (
                 <form onSubmit={handleConfirmLoyaltyOtp} className="space-y-3">
                   {otpNotice && (
-                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs font-medium">
+                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs font-medium leading-relaxed">
                       {otpNotice}
                     </div>
                   )}
 
                   <div className="space-y-1">
                     <label className="text-xs font-semibold text-slate-700 block">
-                      Enter 6-Digit Email Verification Code
+                      Enter 6-Digit Verification Code
                     </label>
                     <input
                       type="text"
@@ -1750,21 +1811,16 @@ export default function SettingsPage({
                 <div className="space-y-4 max-h-[65vh] overflow-y-auto pr-1">
                   {verifiedProgramsWithBarcodes.map(prog => {
                     const record = loyaltyCardDetails[prog.key]!;
-                    const theme = RETAILER_THEMES[prog.storeId];
                     return (
                       <div
                         key={prog.key}
                         className="border border-slate-200 rounded-2xl p-4 space-y-3 bg-slate-50/60"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`text-[11px] font-bold px-2.5 py-0.5 rounded-lg ${theme.badgeBg} ${theme.badgeText}`}
-                            >
-                              {theme.shortName}
-                            </span>
+                          <div className="flex items-center gap-2.5">
+                            <LoyaltyCardMiniArt retailerKey={prog.key} verified />
                             <span className="text-sm font-bold text-slate-950">
-                              {prog.label}
+                              {prog.storeName} · {prog.label}
                             </span>
                           </div>
                           <span className="text-[11px] font-mono text-slate-500">
