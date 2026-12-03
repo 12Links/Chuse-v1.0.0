@@ -833,7 +833,25 @@ function packLoyaltyJsonb(profile: any) {
   };
 }
 
-app.post("/api/v1/users/me/avatar", async (req, res) => {
+const avatarRateLimitMap = new Map<string, { count: number; resetAt: number }>();
+function avatarUploadLimiter(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const ip = String(req.ip || req.socket?.remoteAddress || "unknown");
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const maxRequests = 10;
+  const entry = avatarRateLimitMap.get(ip);
+  if (!entry || now > entry.resetAt) {
+    avatarRateLimitMap.set(ip, { count: 1, resetAt: now + windowMs });
+    return next();
+  }
+  if (entry.count >= maxRequests) {
+    return res.status(429).json({ error: "Too many avatar uploads. Please try again later." });
+  }
+  entry.count += 1;
+  return next();
+}
+
+app.post("/api/v1/users/me/avatar", avatarUploadLimiter, async (req, res) => {
   try {
     const uid = getUserIdFromRequest(req);
     const { imageDataUrl, fileName } = req.body || {};
@@ -886,11 +904,7 @@ app.post("/api/v1/users/me/avatar", async (req, res) => {
     fs.mkdirSync(uploadDir, { recursive: true });
     fs.writeFileSync(path.join(uploadDir, outFileName), buffer);
 
-    const protocol = req.headers["x-forwarded-proto"] || req.protocol || "https";
-    const host = req.headers["x-forwarded-host"] || req.get("host");
-    const publicUrl = host
-      ? `${protocol}://${host}/uploads/avatars/${outFileName}`
-      : `/uploads/avatars/${outFileName}`;
+    const publicUrl = `/uploads/avatars/${outFileName}`;
 
     if (usersDb[uid]) {
       usersDb[uid].avatarUrl = publicUrl;

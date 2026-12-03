@@ -162,12 +162,8 @@ const DEFAULT_GUEST_AVATAR = 'https://api.dicebear.com/7.x/pixel-art/svg?seed=ch
  */
 function sanitizeSafeImageUrl(rawUrl: string | undefined | null): string {
   if (!rawUrl || typeof rawUrl !== 'string') return DEFAULT_GUEST_AVATAR;
-  const trimmed = rawUrl.trim();
-  if (trimmed.startsWith('/uploads/avatars/') && !trimmed.includes('..')) {
-    return trimmed;
-  }
   try {
-    const parsed = new URL(trimmed);
+    const parsed = new URL(rawUrl.trim());
     if (parsed.protocol === 'https:') {
       return parsed.href;
     }
