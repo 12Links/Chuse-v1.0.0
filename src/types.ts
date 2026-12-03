@@ -67,6 +67,10 @@ export interface UserPreferences {
   preferredStores: Record<StoreId, boolean>;
   notifyPriceDrops: boolean;
   prioritizeLoyaltySpecials: boolean;
+    monthlyBudgetZar?: number;
+    minDropAlertPercent?: number;
+    householdSize?: number;
+    dietaryTags?: string[];
 }
 
 export interface UserProfile {

@@ -25,6 +25,10 @@ import {
   Unlink,
   Loader2,
   KeyRound,
+  ScanBarcode,
+  Wallet,
+  Utensils,
+  Sun,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
@@ -121,10 +125,19 @@ const LOYALTY_PROGRAMS: Array<{
   },
 ];
 
+const DIETARY_OPTIONS = [
+  { id: 'halal', label: 'Halal' },
+  { id: 'vegetarian', label: 'Vegetarian' },
+  { id: 'vegan', label: 'Vegan' },
+  { id: 'gluten-free', label: 'Gluten-Free' },
+  { id: 'diabetic-friendly', label: 'Diabetic-Friendly' },
+  { id: 'dairy-free', label: 'Dairy-Free' },
+];
+
 const DEFAULT_GUEST_AVATAR = 'https://api.dicebear.com/7.x/pixel-art/svg?seed=chuse-member';
 
 /**
- * CodeQL-safe URL sanitizer: strictly permits https:// URLs or validated base64 image data URIs.
+ * CodeQL-safe URL sanitizer: strictly permits https: protocol URLs via URL parser.
  */
 function sanitizeSafeImageUrl(rawUrl: string | undefined | null): string {
   if (!rawUrl || typeof rawUrl !== 'string') return DEFAULT_GUEST_AVATAR;
@@ -139,7 +152,13 @@ function sanitizeSafeImageUrl(rawUrl: string | undefined | null): string {
   return DEFAULT_GUEST_AVATAR;
 }
 
-function LoyaltyBarcodePreview({ code }: { code: string }) {
+function LoyaltyBarcodePreview({
+  code,
+  large = false,
+}: {
+  code: string;
+  large?: boolean;
+}) {
   const digits = code.replace(/[^0-9]/g, '') || '6001234567890';
   const bars: Array<{ x: number; w: number }> = [];
   let cursor = 8;
@@ -165,7 +184,7 @@ function LoyaltyBarcodePreview({ code }: { code: string }) {
     <div className="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col items-center space-y-2 shadow-xs">
       <svg
         viewBox={`0 0 ${totalWidth} 56`}
-        className="w-full max-w-[260px] h-14"
+        className={large ? 'w-full max-w-[320px] h-20' : 'w-full max-w-[260px] h-14'}
         role="img"
         aria-label="Verified loyalty till barcode"
       >
@@ -174,7 +193,11 @@ function LoyaltyBarcodePreview({ code }: { code: string }) {
           <rect key={idx} x={b.x} y="4" width={b.w} height="48" fill="#0f172a" />
         ))}
       </svg>
-      <span className="font-mono text-xs font-bold tracking-[0.2em] text-slate-900">
+      <span
+        className={`font-mono font-bold tracking-[0.2em] text-slate-900 ${
+          large ? 'text-sm' : 'text-xs'
+        }`}
+      >
         {digits.replace(/(.{4})/g, '$1 ').trim()}
       </span>
     </div>
@@ -221,6 +244,8 @@ export default function SettingsPage({
   onManualSyncCart,
 }: SettingsPageProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const scannerVideoRef = useRef<HTMLVideoElement | null>(null);
+  const scannerStreamRef = useRef<MediaStream | null>(null);
 
   const [displayName, setDisplayName] = useState(user?.displayName || 'Guest User');
   const [email, setEmail] = useState(user?.email || 'guest@chuse.co.za');
@@ -245,7 +270,7 @@ export default function SettingsPage({
     Partial<Record<LoyaltyRetailerKey, LoyaltyCardRecord>>
   >(user?.loyaltyCardDetails || {});
 
-  // 2-Step Verification Modal State
+  // 2-Step Verification & Camera Scanner Modal State
   const [editingCardKey, setEditingCardKey] = useState<LoyaltyRetailerKey | null>(null);
   const [credentialType, setCredentialType] = useState<'barcode' | 'sa_id'>('barcode');
   const [identifierInput, setIdentifierInput] = useState('');
@@ -255,6 +280,11 @@ export default function SettingsPage({
   const [otpNotice, setOtpNotice] = useState('');
   const [cardError, setCardError] = useState('');
   const [isSavingCard, setIsSavingCard] = useState(false);
+  const [isScanningBarcode, setIsScanningBarcode] = useState(false);
+  const [scannerStatus, setScannerStatus] = useState('');
+
+  // Full-Screen Till Wallet Modal State
+  const [isTillWalletOpen, setIsTillWalletOpen] = useState(false);
 
   const [preferredStores, setPreferredStores] = useState<Record<StoreId, boolean>>(
     user?.preferences?.preferredStores || {
@@ -274,6 +304,21 @@ export default function SettingsPage({
   const [showSavingSpecials, setShowSavingSpecials] = useState(
     user?.preferences?.prioritizeLoyaltySpecials ?? true
   );
+
+  // Budget, Alert Threshold, Household & Dietary Defaults
+  const [monthlyBudgetZar, setMonthlyBudgetZar] = useState<number>(
+    user?.preferences?.monthlyBudgetZar ?? 4500
+  );
+  const [minDropAlertPercent, setMinDropAlertPercent] = useState<number>(
+    user?.preferences?.minDropAlertPercent ?? 10
+  );
+  const [householdSize, setHouseholdSize] = useState<number>(
+    user?.preferences?.householdSize ?? 2
+  );
+  const [dietaryTags, setDietaryTags] = useState<string[]>(
+    user?.preferences?.dietaryTags || []
+  );
+
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -304,6 +349,18 @@ export default function SettingsPage({
         }
         setNotifications(user.preferences.notifyPriceDrops);
         setShowSavingSpecials(user.preferences.prioritizeLoyaltySpecials);
+        if (typeof user.preferences.monthlyBudgetZar === 'number') {
+          setMonthlyBudgetZar(user.preferences.monthlyBudgetZar);
+        }
+        if (typeof user.preferences.minDropAlertPercent === 'number') {
+          setMinDropAlertPercent(user.preferences.minDropAlertPercent);
+        }
+        if (typeof user.preferences.householdSize === 'number') {
+          setHouseholdSize(user.preferences.householdSize);
+        }
+        if (Array.isArray(user.preferences.dietaryTags)) {
+          setDietaryTags(user.preferences.dietaryTags);
+        }
       }
     }
   }, [user]);
@@ -313,6 +370,119 @@ export default function SettingsPage({
       setPushAlertsEnabled(status.enabledByUser);
     });
   }, []);
+
+  // Keep screen awake when Till Barcode Wallet is open at checkout
+  useEffect(() => {
+    let wakeLockSentinel: any = null;
+    if (isTillWalletOpen && 'wakeLock' in navigator) {
+      (navigator as any).wakeLock
+        .request('screen')
+        .then((sentinel: any) => {
+          wakeLockSentinel = sentinel;
+        })
+        .catch(() => {
+          // Wake lock optional on unsupported browsers
+        });
+    }
+    return () => {
+      if (wakeLockSentinel) {
+        wakeLockSentinel.release().catch(() => {});
+      }
+    };
+  }, [isTillWalletOpen]);
+
+  const stopCameraScanner = () => {
+    if (scannerStreamRef.current) {
+      scannerStreamRef.current.getTracks().forEach(track => track.stop());
+      scannerStreamRef.current = null;
+    }
+    setIsScanningBarcode(false);
+    setScannerStatus('');
+  };
+
+  useEffect(() => {
+    return () => {
+      stopCameraScanner();
+    };
+  }, []);
+
+  const startCameraBarcodeScanner = async () => {
+    setCardError('');
+    setScannerStatus('Starting camera...');
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setCardError('Camera access is not supported in this browser. Type the digits below.');
+      setScannerStatus('');
+      return;
+    }
+
+    const BarcodeDetectorCtor = (window as any).BarcodeDetector;
+    if (!BarcodeDetectorCtor) {
+      setCardError(
+        'Live barcode auto-scan is not supported on this browser—enter your card digits below.'
+      );
+      setScannerStatus('');
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+        audio: false,
+      });
+      scannerStreamRef.current = stream;
+      setIsScanningBarcode(true);
+      setScannerStatus('Point camera at your loyalty card barcode...');
+
+      requestAnimationFrame(() => {
+        if (scannerVideoRef.current) {
+          scannerVideoRef.current.srcObject = stream;
+          scannerVideoRef.current.play().catch(() => {});
+        }
+      });
+
+      const detector = new BarcodeDetectorCtor({
+        formats: ['ean_13', 'code_128', 'ean_8', 'upc_a', 'itf'],
+      });
+
+      const scanLoop = async () => {
+        if (!scannerStreamRef.current || !scannerVideoRef.current) return;
+        try {
+          if (scannerVideoRef.current.readyState >= 2) {
+            const barcodes = await detector.detect(scannerVideoRef.current);
+            if (barcodes && barcodes.length > 0) {
+              const rawDigits = String(barcodes[0].rawValue || '').replace(/[^0-9]/g, '');
+              if (rawDigits.length >= 10) {
+                setIdentifierInput(rawDigits);
+                stopCameraScanner();
+                return;
+              }
+            }
+          }
+        } catch {
+          // Ignore single frame decode error
+        }
+        if (scannerStreamRef.current) {
+          setTimeout(scanLoop, 350);
+        }
+      };
+
+      setTimeout(scanLoop, 400);
+    } catch {
+      stopCameraScanner();
+      setCardError('Camera permission denied or unavailable. Enter your card digits manually.');
+    }
+  };
+
+  const buildCurrentPreferences = () => ({
+    preferredStores,
+    notifyPriceDrops: notifications,
+    prioritizeLoyaltySpecials: showSavingSpecials,
+    monthlyBudgetZar,
+    minDropAlertPercent,
+    householdSize,
+    dietaryTags,
+  });
 
   const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -326,7 +496,9 @@ export default function SettingsPage({
     setIsUploadingAvatar(true);
     try {
       const resizedDataUrl = await resizeAvatarImage(file);
-      let finalUrl = `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(displayName + '-' + Date.now())}`;
+      let finalUrl = `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(
+        displayName + '-' + Date.now()
+      )}`;
 
       if (user && !user.isGuest) {
         try {
@@ -338,6 +510,7 @@ export default function SettingsPage({
           console.warn('Avatar backend upload fallback:', err);
         }
       }
+
       setAvatarUrl(finalUrl);
       const updated: UserProfile = {
         displayName,
@@ -345,11 +518,7 @@ export default function SettingsPage({
         avatarUrl: finalUrl,
         loyaltyCards,
         loyaltyCardDetails,
-        preferences: {
-          preferredStores,
-          notifyPriceDrops: notifications,
-          prioritizeLoyaltySpecials: showSavingSpecials,
-        },
+        preferences: buildCurrentPreferences(),
         preferredStoreLocation,
         isGuest: user?.isGuest,
       };
@@ -365,6 +534,7 @@ export default function SettingsPage({
   };
 
   const openLoyaltyCardEditor = (key: LoyaltyRetailerKey) => {
+    stopCameraScanner();
     const existing = loyaltyCardDetails[key];
     setEditingCardKey(key);
     setCredentialType(existing?.credentialType || 'barcode');
@@ -374,6 +544,11 @@ export default function SettingsPage({
     setOtpInput('');
     setOtpNotice('');
     setCardError('');
+  };
+
+  const closeLoyaltyCardEditor = () => {
+    stopCameraScanner();
+    setEditingCardKey(null);
   };
 
   // Step 1: Validate SA barcode / ID checksum & send 6-digit OTP
@@ -387,6 +562,7 @@ export default function SettingsPage({
       return;
     }
 
+    stopCameraScanner();
     setIsSavingCard(true);
     setCardError('');
     setOtpNotice('');
@@ -448,18 +624,14 @@ export default function SettingsPage({
         avatarUrl,
         loyaltyCards: nextCards,
         loyaltyCardDetails: nextDetails,
-        preferences: {
-          preferredStores,
-          notifyPriceDrops: notifications,
-          prioritizeLoyaltySpecials: showSavingSpecials,
-        },
+        preferences: buildCurrentPreferences(),
         preferredStoreLocation,
         isGuest: user?.isGuest,
       };
       onUpdateUser(updated);
 
       setSuccessMsg('Loyalty card verified & member discounts unlocked!');
-      setEditingCardKey(null);
+      closeLoyaltyCardEditor();
       setOtpStepActive(false);
       setTimeout(() => setSuccessMsg(''), 4500);
     } catch (err: any) {
@@ -493,22 +665,24 @@ export default function SettingsPage({
         avatarUrl,
         loyaltyCards: nextCards,
         loyaltyCardDetails: nextDetails,
-        preferences: {
-          preferredStores,
-          notifyPriceDrops: notifications,
-          prioritizeLoyaltySpecials: showSavingSpecials,
-        },
+        preferences: buildCurrentPreferences(),
         preferredStoreLocation,
         isGuest: user?.isGuest,
       };
       onUpdateUser(updated);
 
-      setEditingCardKey(null);
+      closeLoyaltyCardEditor();
       setSuccessMsg('Loyalty card unlinked.');
       setTimeout(() => setSuccessMsg(''), 3500);
     } finally {
       setIsSavingCard(false);
     }
+  };
+
+  const handleToggleDietaryTag = (tagId: string) => {
+    setDietaryTags(prev =>
+      prev.includes(tagId) ? prev.filter(t => t !== tagId) : [...prev, tagId]
+    );
   };
 
   const handleTogglePushAlerts = async (enabled: boolean) => {
@@ -534,7 +708,7 @@ export default function SettingsPage({
       setNotifFeedback(
         sent
           ? 'Test alert dispatched! Check your notification bar.'
-          : 'Alert preview: Clover Full Cream Milk 2L dropped to R33.99 at Shoprite!'
+          : `Alert preview (≥${minDropAlertPercent}% drop): Clover Full Cream Milk 2L dropped to R33.99 at Shoprite!`
       );
     } finally {
       setIsSendingTestNotif(false);
@@ -562,11 +736,7 @@ export default function SettingsPage({
     setSuccessMsg('');
     setIsSavingProfile(true);
 
-    const nextPreferences = {
-      preferredStores,
-      notifyPriceDrops: notifications,
-      prioritizeLoyaltySpecials: showSavingSpecials,
-    };
+    const nextPreferences = buildCurrentPreferences();
 
     const updatedProfile: UserProfile = {
       displayName,
@@ -582,7 +752,7 @@ export default function SettingsPage({
     if (!user || user.isGuest) {
       onUpdateUser(updatedProfile);
       setIsSavingProfile(false);
-      setSuccessMsg('Preferences saved locally!');
+      setSuccessMsg('Preferences saved for this session!');
       setTimeout(() => setSuccessMsg(''), 4000);
       return;
     }
@@ -609,11 +779,11 @@ export default function SettingsPage({
       };
 
       onUpdateUser(mergedProfile);
-      setSuccessMsg('All account & loyalty settings synced to cloud!');
+      setSuccessMsg('All account, budget & loyalty settings synced to cloud!');
     } catch (error) {
-      console.warn('Backend profile update failed, saving preferences locally:', error);
+      console.warn('Backend profile update failed, saving preferences in session:', error);
       onUpdateUser(updatedProfile);
-      setSuccessMsg('Preferences saved locally.');
+      setSuccessMsg('Preferences saved for this session.');
     } finally {
       setIsSavingProfile(false);
       setTimeout(() => setSuccessMsg(''), 4000);
@@ -635,13 +805,15 @@ export default function SettingsPage({
     ) {
       localStorage.removeItem('sa_price_compare_products');
       localStorage.removeItem('sa_price_compare_basket');
-      localStorage.removeItem('sa_user_ui_prefs');
       onClearBasket();
       window.location.reload();
     }
   };
 
   const activeLoyaltyCount = Object.values(loyaltyCards).filter(Boolean).length;
+  const verifiedProgramsWithBarcodes = LOYALTY_PROGRAMS.filter(
+    p => loyaltyCards[p.key] && loyaltyCardDetails[p.key]
+  );
   const activeEditingProgram = editingCardKey
     ? LOYALTY_PROGRAMS.find(p => p.key === editingCardKey) || null
     : null;
@@ -657,7 +829,7 @@ export default function SettingsPage({
             Account & Preferences
           </h2>
           <p className="text-xs text-slate-500 mt-1">
-            Manage delivery region, verified loyalty cards, profile photo, and cloud sync
+            Manage delivery region, verified loyalty cards, monthly budget, dietary defaults, and cloud sync
           </p>
         </div>
 
@@ -739,6 +911,12 @@ export default function SettingsPage({
               <span className="text-slate-500">Verified cards</span>
               <span className="font-semibold text-slate-900 tabular-nums">
                 {activeLoyaltyCount} / {LOYALTY_PROGRAMS.length} active
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2 border-t border-slate-200/70 pt-2">
+              <span className="text-slate-500">Monthly budget</span>
+              <span className="font-semibold text-slate-900 tabular-nums">
+                R{monthlyBudgetZar.toLocaleString('en-ZA')}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 border-t border-slate-200/70 pt-2">
@@ -856,20 +1034,33 @@ export default function SettingsPage({
               </div>
             </section>
 
-            {/* 2. Verified Loyalty Card Wallet */}
+            {/* 2. Verified Loyalty Card Wallet + Till Checkout Mode */}
             <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3.5 font-sans">
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center shrink-0">
-                  <CreditCard className="w-4 h-4" />
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-700 flex items-center justify-center shrink-0">
+                    <CreditCard className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-slate-950 text-sm sm:text-base leading-snug">
+                      Verified loyalty cards
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Scan or enter your SA retail card barcode or SA ID and verify via 6-digit email OTP.
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <h3 className="font-bold text-slate-950 text-sm sm:text-base leading-snug">
-                    Verified loyalty cards
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Verify your SA retail card barcode or SA ID via 6-digit email OTP to unlock real member specials.
-                  </p>
-                </div>
+
+                {activeLoyaltyCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setIsTillWalletOpen(true)}
+                    className="min-h-[38px] px-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-[#FFE600] text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-all active:scale-[0.98]"
+                  >
+                    <Wallet className="w-3.5 h-3.5" />
+                    <span>Till Barcode Wallet ({activeLoyaltyCount})</span>
+                  </button>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -905,7 +1096,7 @@ export default function SettingsPage({
                               }`
                             : verified
                               ? 'Verified member card'
-                              : 'Tap to verify & link card'}
+                              : 'Tap to scan or verify card'}
                         </div>
                       </div>
 
@@ -935,7 +1126,108 @@ export default function SettingsPage({
               </div>
             </section>
 
-            {/* 3. Supermarkets Included in Comparisons */}
+            {/* 3. Household Budget & Dietary Defaults */}
+            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 font-sans">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-800 flex items-center justify-center shrink-0">
+                  <Utensils className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="font-bold text-slate-950 text-sm sm:text-base leading-snug">
+                    Household budget & dietary defaults
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Personalize AI Wizard meal plans, basket targets, and minimum price-drop alert thresholds.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-600 block">
+                    Monthly budget (ZAR)
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
+                      R
+                    </span>
+                    <input
+                      type="number"
+                      min={500}
+                      max={100000}
+                      step={100}
+                      value={monthlyBudgetZar}
+                      onChange={e =>
+                        setMonthlyBudgetZar(Math.max(0, Number(e.target.value) || 0))
+                      }
+                      className="w-full h-11 pl-8 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-slate-900 focus:bg-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-600 block">
+                    Alert threshold
+                  </label>
+                  <select
+                    value={minDropAlertPercent}
+                    onChange={e => setMinDropAlertPercent(Number(e.target.value))}
+                    className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:border-slate-900 focus:bg-white cursor-pointer"
+                  >
+                    <option value={5}>5%+ price drop</option>
+                    <option value={10}>10%+ price drop</option>
+                    <option value={15}>15%+ price drop</option>
+                    <option value={20}>20%+ price drop</option>
+                    <option value={25}>25%+ price drop</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-600 block">
+                    Household size
+                  </label>
+                  <select
+                    value={householdSize}
+                    onChange={e => setHouseholdSize(Number(e.target.value))}
+                    className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:border-slate-900 focus:bg-white cursor-pointer"
+                  >
+                    <option value={1}>1 person</option>
+                    <option value={2}>2 people</option>
+                    <option value={4}>3–4 people</option>
+                    <option value={6}>5+ people</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <span className="text-xs font-semibold text-slate-600 block">
+                  Dietary preferences (applied to AI Wizard & meal bundles)
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {DIETARY_OPTIONS.map(opt => {
+                    const active = dietaryTags.includes(opt.id);
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleToggleDietaryTag(opt.id)}
+                        aria-pressed={active}
+                        className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                          active
+                            ? 'bg-emerald-700 text-white border-emerald-700'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {active && <Check className="w-3.5 h-3.5" />}
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+
+            {/* 4. Supermarkets Included in Comparisons */}
             <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3.5 font-sans">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
@@ -985,7 +1277,7 @@ export default function SettingsPage({
               </div>
             </section>
 
-            {/* 4. Multi-Device Cart Sync & Push Alerts */}
+            {/* 5. Multi-Device Cart Sync & Push Alerts */}
             <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 font-sans">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0">
@@ -1054,7 +1346,7 @@ export default function SettingsPage({
               </div>
             </section>
 
-            {/* 5. Profile Details & Preferences */}
+            {/* 6. Profile Details & Preferences */}
             <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 font-sans">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
@@ -1124,7 +1416,9 @@ export default function SettingsPage({
                     onChange={e => setNotifications(e.target.checked)}
                     className="w-4 h-4 mt-0.5 rounded border-slate-300 accent-slate-950 cursor-pointer shrink-0"
                   />
-                  <span>Notify me when tracked staples drop in price</span>
+                  <span>
+                    Notify me when tracked staples drop by {minDropAlertPercent}% or more
+                  </span>
                 </label>
 
                 <label className="flex items-start gap-2.5 cursor-pointer min-h-[36px]">
@@ -1180,7 +1474,7 @@ export default function SettingsPage({
         </div>
       </div>
 
-      {/* 2-Step Loyalty Card Verification Modal */}
+      {/* 2-Step Loyalty Card Verification + Camera Barcode Scanner Modal */}
       <AnimatePresence>
         {activeEditingProgram && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
@@ -1208,7 +1502,7 @@ export default function SettingsPage({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setEditingCardKey(null)}
+                  onClick={closeLoyaltyCardEditor}
                   className="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
@@ -1230,6 +1524,7 @@ export default function SettingsPage({
                     <button
                       type="button"
                       onClick={() => {
+                        stopCameraScanner();
                         setCredentialType('barcode');
                         setIdentifierInput('');
                         setCardError('');
@@ -1245,6 +1540,7 @@ export default function SettingsPage({
                     <button
                       type="button"
                       onClick={() => {
+                        stopCameraScanner();
                         setCredentialType('sa_id');
                         setIdentifierInput('');
                         setCardError('');
@@ -1258,6 +1554,41 @@ export default function SettingsPage({
                       SA ID Number
                     </button>
                   </div>
+
+                  {/* Camera Barcode Scanner Trigger */}
+                  {credentialType === 'barcode' && (
+                    <div className="space-y-2">
+                      {!isScanningBarcode ? (
+                        <button
+                          type="button"
+                          onClick={startCameraBarcodeScanner}
+                          className="w-full min-h-[40px] px-3.5 rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-all"
+                        >
+                          <ScanBarcode className="w-4 h-4 text-emerald-700" />
+                          <span>Scan Physical Card or App Barcode</span>
+                        </button>
+                      ) : (
+                        <div className="relative rounded-xl overflow-hidden bg-slate-950 border border-slate-800">
+                          <video
+                            ref={scannerVideoRef}
+                            playsInline
+                            muted
+                            className="w-full h-40 object-cover"
+                          />
+                          <div className="p-2.5 bg-slate-950/90 text-white text-[11px] flex items-center justify-between gap-2">
+                            <span className="truncate">{scannerStatus}</span>
+                            <button
+                              type="button"
+                              onClick={stopCameraScanner}
+                              className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-semibold shrink-0 cursor-pointer"
+                            >
+                              Stop
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   <div className="space-y-1">
                     <label className="text-xs font-semibold text-slate-700 block">
@@ -1374,6 +1705,93 @@ export default function SettingsPage({
                   </div>
                 </form>
               )}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Full-Screen High-Contrast Till Barcode Wallet Modal */}
+      <AnimatePresence>
+        {isTillWalletOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-white/95 backdrop-blur-md overflow-y-auto">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 12 }}
+              className="w-full max-w-lg bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-5 text-left my-auto"
+            >
+              <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+                <div>
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
+                    <Sun className="w-3.5 h-3.5" />
+                    <span>High-Contrast Checkout Mode Active</span>
+                  </div>
+                  <h3 className="text-lg font-bold text-slate-950 mt-1.5">
+                    Till Barcode Wallet
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Hold your screen steady at the till scanner to claim loyalty discounts.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsTillWalletOpen(false)}
+                  className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {verifiedProgramsWithBarcodes.length === 0 ? (
+                <p className="text-xs text-slate-500 py-6 text-center">
+                  No verified cards with till barcodes yet. Link a card barcode above to display it here.
+                </p>
+              ) : (
+                <div className="space-y-4 max-h-[65vh] overflow-y-auto pr-1">
+                  {verifiedProgramsWithBarcodes.map(prog => {
+                    const record = loyaltyCardDetails[prog.key]!;
+                    const theme = RETAILER_THEMES[prog.storeId];
+                    return (
+                      <div
+                        key={prog.key}
+                        className="border border-slate-200 rounded-2xl p-4 space-y-3 bg-slate-50/60"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`text-[11px] font-bold px-2.5 py-0.5 rounded-lg ${theme.badgeBg} ${theme.badgeText}`}
+                            >
+                              {theme.shortName}
+                            </span>
+                            <span className="text-sm font-bold text-slate-950">
+                              {prog.label}
+                            </span>
+                          </div>
+                          <span className="text-[11px] font-mono text-slate-500">
+                            {record.maskedLast4}
+                          </span>
+                        </div>
+
+                        {record.barcodeDigits ? (
+                          <LoyaltyBarcodePreview code={record.barcodeDigits} large />
+                        ) : (
+                          <div className="bg-white border border-slate-200 rounded-xl p-3 text-center text-xs font-mono font-semibold text-slate-800">
+                            Linked via {record.maskedLast4} — provide ID/mobile at till
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setIsTillWalletOpen(false)}
+                className="w-full min-h-[44px] rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+              >
+                Done scanning
+              </button>
             </motion.div>
           </div>
         )}
