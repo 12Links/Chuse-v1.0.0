@@ -985,7 +985,7 @@ function MainPage({ user, setUser }: MainPageProps) {
             hub: branch.city,
             activeStoreBranchId: branch.id,
             activeStoreBranchName: branch.name,
-            distanceFormatted: branch.distanceFormatted
+            distanceFormatted: (branch as any).distanceFormatted
           };
           handleSaveFulfillment(updated);
         }}

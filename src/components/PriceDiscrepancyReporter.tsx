@@ -92,7 +92,7 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
     };
   }, []);
 
-  // Load cached reports and hydrate live rows from public.price_discrepancies
+  // Load cached reports and hydrate live rows from GET /api/discrepancies
   useEffect(() => {
     let isMounted = true;
     const saved = localStorage.getItem('sa_price_discrepancy_reports');
@@ -151,38 +151,46 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
       localStorage.setItem('sa_price_discrepancy_reports', JSON.stringify(initial));
     }
 
-    if (!isSupabaseConfigured) return;
-
     const loadRemoteReports = async () => {
       try {
-        const { data, error } = await supabase
-          .from('price_discrepancies')
-          .select('*')
-          .order('created_at', { ascending: false })
-          .limit(25);
+        const res = await fetch('/api/discrepancies');
+        if (!isMounted || !res.ok) return;
 
-        if (!isMounted || error || !data || data.length === 0) return;
+        const payload = await res.json();
+        const items = Array.isArray(payload?.items) ? payload.items : [];
+        if (items.length === 0) return;
 
-        const remoteReports: DiscrepancyReport[] = data.map((d: any) => {
-          const matchedProd = products.find(p => p.id === d.product_id);
+        const remoteReports: DiscrepancyReport[] = items.map((d: any) => {
+          const pid = d.product_id || d.productId || '';
+          const sid = d.store_id || d.storeId || 'checkers';
+          const matchedProd = products.find(p => p.id === pid);
           const liveCatalogPrice =
-            matchedProd?.prices.find(pr => pr.storeId === d.store_id)?.price ??
-            Number(d.expected_price ?? d.reported_price);
+            matchedProd?.prices.find(pr => pr.storeId === sid)?.price ??
+            Number(
+              d.expected_price ??
+                d.expectedPrice ??
+                d.reported_price ??
+                d.reportedPrice ??
+                0
+            );
 
           return {
-            id: d.id,
-            productId: d.product_id || '',
-            productName: d.product_name,
-            storeId: d.store_id,
-            storeName: STORES.find(s => s.id === d.store_id)?.name || d.store_id,
+            id: d.id || d.reportId || `rep-${Date.now()}`,
+            productId: pid,
+            productName: d.product_name || d.productName || matchedProd?.name || pid,
+            storeId: sid,
+            storeName: STORES.find(s => s.id === sid)?.name || sid,
             province: d.province || 'Gauteng',
             catalogPrice: Number(liveCatalogPrice),
-            shelfPrice: Number(d.reported_price),
-            reportedBy: d.reporter_handle || 'SA Shopper',
-            date: d.created_at,
-            status: (d.status as 'pending' | 'verified' | 'rejected') || 'pending',
+            shelfPrice: Number(d.reported_price ?? d.reportedPrice ?? 0),
+            reportedBy: d.reporter_handle || d.reportedBy || 'SA Shopper',
+            date: d.created_at || d.createdAt || new Date().toISOString(),
+            status:
+              String(d.status || 'pending').toLowerCase() === 'verified'
+                ? 'verified'
+                : 'pending',
             votes: Number(d.upvotes ?? 1),
-            shelfPhotoUrl: d.shelf_photo_url || null
+            shelfPhotoUrl: d.shelf_photo_url || d.shelfPhotoUrl || null
           };
         });
 
@@ -191,7 +199,7 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
           return [...remoteReports, ...prev.filter(p => !remoteIds.has(p.id))];
         });
       } catch {
-        // Keep local reports when Supabase is unreachable
+        // Keep local reports when backend is unreachable
       }
     };
 
@@ -272,61 +280,55 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
     let persistedId = `rep-${Date.now()}`;
 
     try {
-      if (isSupabaseConfigured) {
-        let userId: string | null = null;
+      // Optional proof upload to Supabase Storage when configured
+      if (isSupabaseConfigured && uploadedFile) {
         try {
-          const {
-            data: { session }
-          } = await supabase.auth.getSession();
-          userId = session?.user?.id || null;
-        } catch {
-          userId = null;
-        }
+          const ext = uploadedFile.name.split('.').pop() || 'jpg';
+          const filePath = `discrepancies/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+          const { error: uploadErr } = await supabase.storage
+            .from('shelf-proofs')
+            .upload(filePath, uploadedFile, { upsert: false });
 
-        // Attempt upload to Supabase Storage bucket if a file was attached
-        if (uploadedFile) {
-          try {
-            const ext = uploadedFile.name.split('.').pop() || 'jpg';
-            const filePath = `discrepancies/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-            const { error: uploadErr } = await supabase.storage
+          if (!uploadErr) {
+            const { data: pubData } = supabase.storage
               .from('shelf-proofs')
-              .upload(filePath, uploadedFile, { upsert: false });
+              .getPublicUrl(filePath);
+            photoUrl = pubData.publicUrl;
+          }
+        } catch (uploadException: any) {
+          console.warn('Could not upload shelf proof photo:', uploadException?.message);
+        }
+      }
 
-            if (!uploadErr) {
-              const { data: pubData } = supabase.storage
-                .from('shelf-proofs')
-                .getPublicUrl(filePath);
-              photoUrl = pubData.publicUrl;
-            }
-          } catch (uploadException: any) {
-            console.warn('Could not upload shelf proof photo:', uploadException?.message);
+      const discrepancyType =
+        currentCatalogPrice > 0 && numericShelf < currentCatalogPrice
+          ? 'IN_STORE_PROMO'
+          : 'PRICE_INCREASED';
+
+      // Submit to live Express REST endpoint POST /api/discrepancies
+      try {
+        const apiRes = await fetch('/api/discrepancies', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            productId: selectedProductId,
+            productName: selectedProduct?.name || 'Custom Product',
+            storeId: selectedStoreId,
+            expectedPrice: currentCatalogPrice || null,
+            reportedPrice: numericShelf,
+            discrepancyType,
+            shelfPhotoUrl: photoUrl
+          })
+        });
+
+        if (apiRes.ok) {
+          const created = await apiRes.json();
+          if (created?.reportId) {
+            persistedId = created.reportId;
           }
         }
-
-        // Persist directly to public.price_discrepancies and reuse DB UUID to prevent duplicates
-        try {
-          const { data: insertedRow, error: insertErr } = await supabase
-            .from('price_discrepancies')
-            .insert({
-              user_id: userId,
-              product_id: selectedProductId,
-              product_name: selectedProduct?.name || 'Custom Product',
-              store_id: selectedStoreId,
-              reported_price: numericShelf,
-              shelf_photo_url: photoUrl,
-              status: 'pending'
-            })
-            .select('id')
-            .maybeSingle();
-
-          if (insertErr) {
-            console.warn('Could not sync discrepancy report to Supabase:', insertErr.message);
-          } else if (insertedRow?.id) {
-            persistedId = insertedRow.id;
-          }
-        } catch (insertException: any) {
-          console.warn('Could not sync discrepancy report to Supabase:', insertException?.message);
-        }
+      } catch (apiErr: any) {
+        console.warn('Could not sync discrepancy report to /api/discrepancies:', apiErr?.message);
       }
 
       const newReport: DiscrepancyReport = {
@@ -794,38 +796,34 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
                               : isOver
                               ? `+${priceDiffPercent.toFixed(1)}% mismatch`
                               : hasCatalogRef
-                              ? '0.0% variance'
-                              : 'No catalog ref'}
+                              ? 'Exact match'
+                              : 'Community spot'}
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto border-t sm:border-t-0 border-slate-200/60 pt-3 sm:pt-0 gap-3">
+                    <div className="flex sm:flex-col items-center gap-2 self-end sm:self-center">
                       <button
                         type="button"
                         onClick={() => handleUpvote(rep.id)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-all text-[10px] font-black uppercase cursor-pointer ${
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer border ${
                           rep.userVoted
-                            ? 'bg-[#FFE600] border-black text-black'
-                            : 'bg-white border-slate-200 hover:border-slate-300 text-slate-500 hover:text-black'
+                            ? 'bg-[#FFE600] text-black border-[#FFE600]'
+                            : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
                         }`}
                       >
-                        <ThumbsUp className="w-3.5 h-3.5" />
-                        <span>Upvote ({rep.votes})</span>
+                        <ThumbsUp className="w-3 h-3" />
+                        <span>{rep.votes}</span>
                       </button>
 
-                      {rep.status === 'pending' && (
+                      {rep.status !== 'verified' && (
                         <button
                           type="button"
-                          onClick={() => {
-                            handleVerify(rep.id);
-                            setSuccessMsg('Report marked as verified by community check!');
-                            setTimeout(() => setSuccessMsg(''), 5000);
-                          }}
-                          className="px-2.5 py-1 text-[8px] font-black uppercase tracking-wider rounded border border-emerald-200 bg-emerald-50/60 text-emerald-700 hover:bg-emerald-600 hover:text-white hover:border-transparent transition-all cursor-pointer"
+                          onClick={() => handleVerify(rep.id)}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[9px] font-black uppercase tracking-wider cursor-pointer transition-colors"
                         >
-                          Verify Price Match
+                          Verify
                         </button>
                       )}
                     </div>
@@ -834,14 +832,8 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
               })}
 
               {filteredReports.length === 0 && (
-                <div className="text-center py-16 border-2 border-dashed border-slate-100 rounded-3xl space-y-2">
-                  <AlertTriangle className="w-8 h-8 text-slate-300 mx-auto" />
-                  <div className="text-xs text-slate-400 font-bold uppercase tracking-wider">
-                    No matching price reports found.
-                  </div>
-                  <p className="text-[10px] text-slate-400 max-w-xs mx-auto">
-                    Switch filters or submit a shelf price discrepancy on the left!
-                  </p>
+                <div className="p-8 text-center text-xs font-bold text-slate-400">
+                  No price discrepancy reports match this filter yet.
                 </div>
               )}
             </div>

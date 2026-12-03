@@ -10,7 +10,6 @@ import {
 } from 'recharts';
 import { TrendingUp, Tag } from 'lucide-react';
 import { Product, StoreId } from '../types';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 // Canonical 7 SA supermarkets mapped with distinct brand colors
 const STORES_MAP: Record<StoreId, { name: string; color: string }> = {
@@ -135,6 +134,10 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ product }) => {
   const [showChart, setShowChart] = useState(false);
   const [liveHistory, setLiveHistory] = useState<Record<string, any>[] | null>(null);
+  const [apiSummary, setApiSummary] = useState<{
+    isHistoricalLow?: boolean;
+    status?: 'buy' | 'fair' | 'wait';
+  } | null>(null);
 
   const activePriceStores = useMemo(
     () => product.prices.filter(pr => pr.inStock && pr.price > 0),
@@ -144,26 +147,33 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ product })
   // Reset live history whenever the inspected product changes
   useEffect(() => {
     setLiveHistory(null);
+    setApiSummary(null);
   }, [product.id]);
 
-  // Query live public.price_history from Supabase when chart is opened
+  // Query live GET /api/prices/history/:productId?days=30 when chart is opened
   useEffect(() => {
-    if (!showChart || activePriceStores.length === 0 || !isSupabaseConfigured) return;
+    if (!showChart || activePriceStores.length === 0) return;
 
     let isMounted = true;
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
     const fetchLiveHistory = async () => {
       try {
-        const { data, error } = await supabase
-          .from('price_history')
-          .select('store_id, price, recorded_at')
-          .eq('product_id', product.id)
-          .gte('recorded_at', thirtyDaysAgo.toISOString())
-          .order('recorded_at', { ascending: true });
+        const res = await fetch(
+          `/api/prices/history/${encodeURIComponent(product.id)}?days=30`
+        );
+        if (!isMounted || !res.ok) return;
 
-        if (!isMounted || error || !data || data.length < 3) return;
+        const payload = await res.json();
+        const snapshots = Array.isArray(payload?.snapshots) ? payload.snapshots : [];
+
+        if (isMounted) {
+          setApiSummary({
+            isHistoricalLow: Boolean(payload?.isHistoricalLow),
+            status: payload?.status
+          });
+        }
+
+        if (snapshots.length < 2) return;
 
         const months = [
           'Jan',
@@ -181,18 +191,18 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ product })
         ];
         const byDate = new Map<string, Record<string, any>>();
 
-        data.forEach((row: any) => {
+        snapshots.forEach((row: any) => {
           const parsedPrice = Number(row.price);
           if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) return;
-          const d = new Date(row.recorded_at);
+          const d = new Date(row.recordedAt || row.recorded_at);
           if (Number.isNaN(d.getTime())) return;
           const dateKey = `${d.getDate()} ${months[d.getMonth()]}`;
           const existing = byDate.get(dateKey) || { date: dateKey };
-          existing[row.store_id] = parsedPrice;
+          existing[row.storeId || row.store_id] = parsedPrice;
           byDate.set(dateKey, existing);
         });
 
-        if (byDate.size >= 2) {
+        if (isMounted && byDate.size >= 2) {
           setLiveHistory(Array.from(byDate.values()));
         }
       } catch {
@@ -227,9 +237,11 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ product })
   const percentageChange =
     startPrice > 0 ? ((endPrice - startPrice) / startPrice) * 100 : 0;
   const isUp = percentageChange > 0.2;
-  const is30DayLow = data.every(
-    pt => pt[primaryStoreId] === undefined || cheapestToday.price <= pt[primaryStoreId] + 0.05
-  );
+  const is30DayLow =
+    apiSummary?.isHistoricalLow ??
+    data.every(
+      pt => pt[primaryStoreId] === undefined || cheapestToday.price <= pt[primaryStoreId] + 0.05
+    );
 
   return (
     <div className="mt-3 border-t border-slate-100 pt-3">
