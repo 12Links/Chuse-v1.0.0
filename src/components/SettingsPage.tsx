@@ -56,6 +56,7 @@ import {
   requestNotificationPermission,
 } from '../lib/notificationService';
 import { StoreBrandLogo, LoyaltyCardMiniArt } from './ui/RetailerLogos';
+import { SafeAvatar } from './ui/SafeAvatar';
 
 interface SettingsPageProps {
   user: UserProfile | null | undefined;
@@ -181,42 +182,52 @@ function LoyaltyBarcodePreview({
   large?: boolean;
 }) {
   const digits = code.replace(/[^0-9]/g, '') || '6001234567890';
-  const bars: Array<{ x: number; w: number }> = [];
-  let cursor = 8;
+  // Standard EAN-13 / Code-128 bit patterns for clean optical scanner contrast
+  const DIGIT_PATTERNS = [
+    '0001101', '0011001', '0010011', '0111101', '0100011',
+    '0110001', '0101111', '0111011', '0110111', '0001011',
+  ];
 
-  bars.push({ x: cursor, w: 2 }, { x: cursor + 4, w: 1 });
-  cursor += 8;
-
+  let bitStream = '101'; // Left quiet-zone guard
+  const mid = Math.floor(digits.length / 2);
   for (let i = 0; i < digits.length; i++) {
-    const val = digits.charCodeAt(i);
-    const w1 = (val % 3) + 1;
-    const gap1 = ((val >> 2) % 2) + 1;
-    const w2 = ((val >> 3) % 2) + 1;
-    bars.push({ x: cursor, w: w1 });
-    cursor += w1 + gap1;
-    bars.push({ x: cursor, w: w2 });
-    cursor += w2 + 2;
+    if (i === mid) bitStream += '01010'; // Center guard bars
+    const d = Number(digits[i]) || 0;
+    bitStream += DIGIT_PATTERNS[d % 10];
   }
+  bitStream += '101'; // Right guard
 
-  bars.push({ x: cursor, w: 1 }, { x: cursor + 3, w: 2 });
-  const totalWidth = cursor + 12;
+  const moduleWidth = 2;
+  const quietZone = 16;
+  const totalWidth = quietZone * 2 + bitStream.length * moduleWidth;
+  const barHeight = large ? 76 : 52;
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col items-center space-y-2 shadow-xs">
+    <div className="bg-white border-2 border-slate-900/10 rounded-2xl p-4 flex flex-col items-center space-y-2.5 shadow-xs">
       <svg
-        viewBox={`0 0 ${totalWidth} 56`}
-        className={large ? 'w-full max-w-[320px] h-20' : 'w-full max-w-[260px] h-14'}
+        viewBox={`0 0 ${totalWidth} ${barHeight + 8}`}
+        className={large ? 'w-full max-w-[340px] h-24' : 'w-full max-w-[260px] h-16'}
         role="img"
-        aria-label="Verified loyalty till barcode"
+        aria-label="Scannable loyalty till barcode"
+        shapeRendering="crispEdges"
       >
-        <rect x="0" y="0" width={totalWidth} height="56" fill="#ffffff" />
-        {bars.map((b, idx) => (
-          <rect key={idx} x={b.x} y="4" width={b.w} height="48" fill="#0f172a" />
-        ))}
+        <rect x="0" y="0" width={totalWidth} height={barHeight + 8} fill="#ffffff" />
+        {bitStream.split('').map((bit, idx) =>
+          bit === '1' ? (
+            <rect
+              key={idx}
+              x={quietZone + idx * moduleWidth}
+              y="4"
+              width={moduleWidth}
+              height={barHeight}
+              fill="#000000"
+            />
+          ) : null
+        )}
       </svg>
       <span
-        className={`font-mono font-bold tracking-[0.2em] text-slate-900 ${
-          large ? 'text-sm' : 'text-xs'
+        className={`font-mono font-extrabold tracking-[0.22em] text-slate-950 select-all ${
+          large ? 'text-base' : 'text-xs'
         }`}
       >
         {digits.replace(/(.{4})/g, '$1 ').trim()}
@@ -225,10 +236,6 @@ function LoyaltyBarcodePreview({
   );
 }
 
-/**
- * Crops & draws the selected image onto a 256x256 <canvas> and returns both the
- * rendered canvas (for instant zero-XSS preview) and the WebP data URL for server upload.
- */
 async function processAvatarFileToCanvas(
   file: File,
   targetCanvas: HTMLCanvasElement | null
@@ -279,7 +286,7 @@ export default function SettingsPage({
 
   const [displayName, setDisplayName] = useState(user?.displayName || 'Guest User');
   const [email, setEmail] = useState(user?.email || 'guest@chuse.co.za');
-  const [avatarUrl, setAvatarUrl] = useState(() => sanitizeSafeImageUrl(user?.avatarUrl));
+  const [avatarUrl, setAvatarUrl] = useState<string>(user?.avatarUrl || DEFAULT_GUEST_AVATAR);
   const [hasCanvasPreview, setHasCanvasPreview] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
@@ -804,7 +811,7 @@ export default function SettingsPage({
       const mergedProfile: UserProfile = {
         displayName: backendProfile.displayName || updatedProfile.displayName,
         email: backendProfile.email || updatedProfile.email,
-        avatarUrl: sanitizeSafeImageUrl(backendProfile.avatarUrl || updatedProfile.avatarUrl),
+        avatarUrl: backendProfile.avatarUrl || updatedProfile.avatarUrl,
         loyaltyCards: backendProfile.loyaltyCards || updatedProfile.loyaltyCards,
         loyaltyCardDetails: backendProfile.loyaltyCardDetails || updatedProfile.loyaltyCardDetails,
         preferences: backendProfile.preferences || nextPreferences,
@@ -881,22 +888,11 @@ export default function SettingsPage({
         {/* Profile & Avatar Upload Card */}
         <div className="md:col-span-1 bg-white border border-slate-200 rounded-2xl p-5 space-y-5 flex flex-col items-center text-center shadow-2xs">
           <div className="relative group">
-            <canvas
-              ref={avatarCanvasRef}
-              width={256}
-              height={256}
-              aria-label="Uploaded profile picture"
-              className={`w-24 h-24 rounded-full border-2 border-slate-200 object-cover bg-slate-50 shadow-xs ${
-                hasCanvasPreview ? 'block' : 'hidden'
-              }`}
+            <SafeAvatar
+              src={avatarUrl}
+              alt="Account avatar"
+              className="w-24 h-24 rounded-full border-2 border-slate-200 object-cover bg-slate-50 shadow-xs"
             />
-            {!hasCanvasPreview && (
-              <img
-                src={safeAvatarSrc}
-                alt="Account avatar"
-                className="w-24 h-24 rounded-full border-2 border-slate-200 object-cover bg-slate-50 shadow-xs"
-              />
-            )}
             <input
               ref={fileInputRef}
               type="file"

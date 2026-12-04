@@ -850,14 +850,15 @@ app.post("/api/v1/users/me/avatar", async (req, res) => {
     const ext = match[1] === "jpeg" ? "jpg" : match[1];
     const buffer = Buffer.from(match[2], "base64");
 
-    if (buffer.length > 2 * 1024 * 1024) {
-      return res.status(400).json({ error: "Avatar image must be under 2MB." });
+    if (buffer.length > 512 * 1024) {
+      return res.status(400).json({ error: "Compressed avatar image must be under 512KB." });
     }
 
     const safeUid = String(uid || "member").replace(/[^a-zA-Z0-9_-]/g, "_");
     const outFileName = `${safeUid}-${Date.now()}.${ext}`;
+    let finalAvatarUrl = imageDataUrl;
 
-    // Upload to Supabase Storage bucket 'avatars' when configured
+    // 1. Try Supabase Storage bucket 'avatars' first if available
     if (supabase && uid !== "mock-user-123") {
       try {
         const { error: uploadErr } = await supabase.storage
@@ -869,26 +870,37 @@ app.post("/api/v1/users/me/avatar", async (req, res) => {
         if (!uploadErr) {
           const { data: pub } = supabase.storage.from("avatars").getPublicUrl(outFileName);
           if (pub?.publicUrl) {
-            if (usersDb[uid]) {
-              usersDb[uid].avatarUrl = pub.publicUrl;
-              writeJsonFile(USERS_FILE, usersDb);
-            }
-            return res.json({ avatarUrl: pub.publicUrl });
+            finalAvatarUrl = pub.publicUrl;
           }
         }
       } catch (sbErr: any) {
-        console.warn("[Avatar] Supabase storage unavailable:", sbErr.message);
+        console.warn("[Avatar] Supabase storage fallback to inline WebP:", sbErr.message);
+      }
+
+      // Also persist avatar_url onto Supabase profiles table so it survives reloads/devices
+      try {
+        await supabase
+          .from("profiles")
+          .update({ avatar_url: finalAvatarUrl, updated_at: new Date().toISOString() })
+          .eq("id", uid);
+      } catch {
+        // Ignore if profiles column differs
       }
     }
 
-    // Serverless-safe HTTPS avatar fallback (client renders live 256x256 canvas preview)
-    const fallbackHttpsUrl = `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(safeUid + "-" + Date.now())}`;
-    if (usersDb[uid]) {
-      usersDb[uid].avatarUrl = fallbackHttpsUrl;
-      writeJsonFile(USERS_FILE, usersDb);
+    if (!usersDb[uid]) {
+      usersDb[uid] = {
+        uid,
+        displayName: "chuse. Member",
+        email: "",
+        avatarUrl: finalAvatarUrl,
+      };
+    } else {
+      usersDb[uid].avatarUrl = finalAvatarUrl;
     }
+    writeJsonFile(USERS_FILE, usersDb);
 
-    return res.json({ avatarUrl: fallbackHttpsUrl, fileName: fileName || outFileName });
+    return res.json({ avatarUrl: finalAvatarUrl, fileName: fileName || outFileName });
   } catch (err: any) {
     console.error("[Avatar Upload Error]:", err);
     return res.status(500).json({ error: err.message || "Avatar upload failed." });

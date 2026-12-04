@@ -15,6 +15,7 @@ import StatsDashboard from './components/StatsDashboard';
 import BarcodeScanner from './components/BarcodeScanner';
 import { AuthenticationPage } from './components/AuthenticationPage';
 import SettingsPage from './components/SettingsPage';
+import { SafeAvatar } from './components/ui/SafeAvatar';
 import ShoppingListsManager from './components/ShoppingListsManager';
 import PriceDiscrepancyReporter from './components/PriceDiscrepancyReporter';
 import AISavingsWizard from './components/AISavingsWizard';
