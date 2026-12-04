@@ -5,11 +5,11 @@ in synced_products.json & src/data/initialProducts.json to clean studio packshot
 """
 import json
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 FILES = [ROOT / "synced_products.json", ROOT / "src" / "data" / "initialProducts.json"]
 
-# Clean, studio-lit high-resolution product imagery by keyword & canonical aisle
 KEYWORD_STUDIO_IMAGES = [
     (("milk", "amasi", "yoghurt", "cream"), "https://images.unsplash.com/photo-1563636619-e9143da7973b?w=500&auto=format&fit=crop&q=85"),
     (("egg",), "https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?w=500&auto=format&fit=crop&q=85"),
@@ -23,7 +23,7 @@ KEYWORD_STUDIO_IMAGES = [
     (("banana", "apple", "orange", "avocado", "potato", "tomato", "onion", "carrot", "butternut"), "https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=500&auto=format&fit=crop&q=85"),
     (("tea", "coffee", "rooibos"), "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?w=500&auto=format&fit=crop&q=85"),
     (("cola", "juice", "water", "oros", "drink"), "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=500&auto=format&fit=crop&q=85"),
-    (("chip", "simba", "chocolate", "biscuit", "rusk", "peanut", "biltong"), "https://images.unsplash.com/photo-1566478989037-eec170784d0b?w=500&auto=format&fit=crop&q=85"),
+    (("chip", "simba", "chocolate", "biscuit", "rusk", "biltong"), "https://images.unsplash.com/photo-1566478989037-eec170784d0b?w=500&auto=format&fit=crop&q=85"),
     (("washing", "dishwash", "bleach", "softener", "soap", "detergent"), "https://images.unsplash.com/photo-1585421514738-01798e348b17?w=500&auto=format&fit=crop&q=85"),
     (("toilet", "paper", "bag", "napp"), "https://images.unsplash.com/photo-1584556812952-905ffd0c611a?w=500&auto=format&fit=crop&q=85"),
     (("toothpaste", "lotion", "deodorant", "shampoo"), "https://images.unsplash.com/photo-1556228720-195a672e8a03?w=500&auto=format&fit=crop&q=85"),
@@ -49,13 +49,20 @@ def pick_clean_studio_image(name: str, category: str) -> str:
             return url
     return AISLE_FALLBACK_IMAGES.get(category, "https://images.unsplash.com/photo-1542838132-92c53300491e?w=500&auto=format&fit=crop&q=85")
 
+def is_crowdsourced_or_invalid(url: str) -> bool:
+    if not url:
+        return True
+    if "placeholder" in url.lower():
+        return True
+    host = (urlparse(url).hostname or "").lower()
+    return host == "openfoodfacts.org" or host.endswith(".openfoodfacts.org")
+
 def main():
     base_data = json.loads(FILES[0].read_text(encoding="utf-8"))
     cleaned_count = 0
     for item in base_data:
         img = (item.get("imageUrl") or "").strip()
-        # Reject crowdsourced OpenFoodFacts hand/shelf photos or blank URLs
-        if not img or "openfoodfacts.org" in img or "placeholder" in img.lower():
+        if is_crowdsourced_or_invalid(img):
             item["imageUrl"] = pick_clean_studio_image(item.get("name", ""), item.get("category", ""))
             cleaned_count += 1
 
