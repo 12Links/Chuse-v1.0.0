@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+﻿import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Product, StoreId, BasketItem } from '../types';
 import { STORES } from '../data/catalog';
 import { 
@@ -36,6 +36,7 @@ import {
 } from '../lib/priceTiming';
 import { StapleTimingSection } from './StapleTimingSection';
 import { RETAILER_THEMES, calculateNormalizedUnitPrice } from '../lib/retailerTokens';
+import { StoreBrandLogo } from './ui/StoreBrandLogo';
 import { 
   getNearestBranchForStore, 
   getSavedOrFallbackCoordinates 
@@ -878,7 +879,7 @@ export default function ProductCatalog({
                   />
                   <div>
                     <span className="text-xs font-semibold text-slate-500 block font-sans">
-                      {inspectProduct.category} • {inspectProduct.unit}
+                      {inspectProduct.category} â€¢ {inspectProduct.unit}
                     </span>
                     <h3 className="text-base font-bold text-slate-950 leading-tight font-sans">
                       {inspectProduct.name}
@@ -979,7 +980,7 @@ export default function ProductCatalog({
                                 <span className="text-[10px] text-slate-500 font-sans flex items-center gap-1 mt-0.5">
                                   <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
                                   <span>{nearestBranch.distanceFormatted}</span>
-                                  <span className="text-slate-400">• {nearestBranch.mallOrCenter}</span>
+                                  <span className="text-slate-400">â€¢ {nearestBranch.mallOrCenter}</span>
                                 </span>
                               )}
                             </div>
@@ -1062,3 +1063,4 @@ export default function ProductCatalog({
     </div>
   );
 }
+
