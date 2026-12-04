@@ -1,21 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Search, 
-  X, 
-  Scan, 
-  Mic, 
-  MicOff, 
-  TrendingUp, 
-  Clock, 
-  ArrowRight, 
-  Plus, 
-  Check, 
-  Sparkles,
+import {
+  Search,
+  X,
+  Scan,
+  Mic,
+  MicOff,
+  Clock,
+  Plus,
   Tag
 } from 'lucide-react';
 import { Product } from '../types';
 import { RETAILER_THEMES } from '../lib/retailerTokens';
 import { motion, AnimatePresence } from 'motion/react';
+import { toast } from 'sonner';
 
 interface SearchOmnibarProps {
   value: string;
@@ -36,7 +33,7 @@ const POPULAR_STAPLE_CHIPS = [
   { label: 'Large Eggs 18s', query: 'eggs 18' },
   { label: 'Spekko Rice 2kg', query: 'rice 2kg' },
   { label: 'White Sugar 2.5kg', query: 'sugar' },
-  { label: 'Instant Coffee', query: 'coffee' },
+  { label: 'Instant Coffee', query: 'coffee' }
 ];
 
 export function SearchOmnibar({
@@ -47,7 +44,7 @@ export function SearchOmnibar({
   onSelectProduct,
   onAddToBasket,
   onOpenBarcodeScanner,
-  placeholder = "Search groceries across Checkers, Pick n Pay, Woolies...",
+  placeholder = 'Search groceries...',
   isSearchingRealTime = false
 }: SearchOmnibarProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -109,13 +106,13 @@ export function SearchOmnibar({
   const handleVoiceSearch = () => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      alert("Voice search is not supported in this browser. Please type your search or use modern Chrome/Edge/Safari.");
+      toast.info('Voice search is not supported in this browser. Try Chrome, Edge, or Safari.');
       return;
     }
 
     try {
       const recognition = new SpeechRecognition();
-      recognition.lang = 'en-ZA'; // South African English
+      recognition.lang = 'en-ZA';
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
 
@@ -142,7 +139,7 @@ export function SearchOmnibar({
 
       recognition.start();
     } catch (e) {
-      console.warn("Speech recognition error:", e);
+      console.warn('Speech recognition error:', e);
       setIsListening(false);
     }
   };
@@ -163,13 +160,14 @@ export function SearchOmnibar({
 
   return (
     <div ref={containerRef} className="relative w-full max-w-full">
-      {/* Search Input Bar */}
+      {/* Search Input Bar (44px min height, 16px on mobile to prevent iOS Safari focus zoom) */}
       <div className="relative flex items-center">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-        
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+
         <input
           ref={inputRef}
-          type="text"
+          type="search"
+          enterKeyHint="search"
           value={value}
           onFocus={() => setIsOpen(true)}
           onChange={(e) => {
@@ -188,11 +186,12 @@ export function SearchOmnibar({
             }
           }}
           placeholder={placeholder}
-          className="w-full pl-9 pr-24 py-2 sm:py-2.5 rounded-lg bg-slate-100/90 border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-950 focus:bg-white focus:ring-2 focus:ring-slate-950/10 transition-all font-sans"
+          aria-label="Search groceries across supermarkets"
+          className="w-full min-h-[44px] pl-10 pr-28 py-2 rounded-xl bg-slate-100/90 border border-slate-200 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 focus:bg-white focus:ring-2 focus:ring-slate-900/10 transition-colors font-sans"
         />
 
-        {/* Action icons on right: Clear, Voice Mic, Barcode */}
-        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+        {/* Right Action Controls (minimum 40x40 touch ergonomics) */}
+        <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
           {value && (
             <button
               type="button"
@@ -200,34 +199,35 @@ export function SearchOmnibar({
                 onChange('');
                 inputRef.current?.focus();
               }}
-              className="p-1 text-slate-400 hover:text-slate-900 cursor-pointer transition-colors"
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-900 active:bg-slate-200/70 cursor-pointer transition-colors"
               title="Clear search"
+              aria-label="Clear search"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4" />
             </button>
           )}
 
-          {/* Voice Search Button */}
           <button
             type="button"
             onClick={handleVoiceSearch}
-            className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+            className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
               isListening
-                ? 'bg-rose-500 text-white animate-pulse'
-                : 'text-slate-400 hover:text-slate-800 hover:bg-slate-200/60'
+                ? 'bg-red-600 text-white animate-pulse'
+                : 'text-slate-500 hover:text-slate-900 hover:bg-slate-200/60 active:bg-slate-200'
             }`}
-            title={isListening ? "Listening..." : "Search with voice (English ZA)"}
+            title={isListening ? 'Listening...' : 'Voice search (English ZA)'}
+            aria-label={isListening ? 'Listening for voice search' : 'Search by voice'}
           >
-            {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+            {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
           </button>
 
-          {/* Barcode Scanner Button */}
           {onOpenBarcodeScanner && (
             <button
               type="button"
               onClick={onOpenBarcodeScanner}
-              className="p-1.5 rounded-md text-slate-500 hover:text-slate-950 hover:bg-slate-200/60 transition-colors cursor-pointer"
-              title="Scan barcode with camera"
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-950 hover:bg-slate-200/60 active:bg-slate-200 transition-colors cursor-pointer"
+              title="Scan barcode"
+              aria-label="Scan barcode with camera"
             >
               <Scan className="w-4 h-4" />
             </button>
@@ -235,25 +235,27 @@ export function SearchOmnibar({
         </div>
       </div>
 
-      {/* Predictive Typeahead Flyout Dropdown */}
+      {/* Typeahead Flyout Dropdown */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: 6 }}
+            initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 6 }}
-            transition={{ duration: 0.15 }}
-            className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-xl shadow-xl border border-slate-200 z-50 overflow-hidden font-sans"
+            exit={{ opacity: 0, y: 4 }}
+            transition={{ duration: 0.14 }}
+            className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-xl shadow-lg border border-slate-200 z-50 max-h-[65dvh] overflow-y-auto font-sans"
           >
-            {/* Live Product Previews matching the input */}
+            {/* Matching Products */}
             {value.trim() && matchedProducts.length > 0 && (
-              <div className="p-3 border-b border-slate-100 bg-slate-50/50">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2 font-sans">
-                  <span className="flex items-center gap-1 font-bold text-slate-700">
-                    <Sparkles className="w-3 h-3 text-[#FFD200]" />
-                    Instant Matches
+              <div className="p-3 border-b border-slate-100 bg-slate-50/60">
+                <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
+                  <span className="font-semibold text-slate-700 flex items-center gap-1.5">
+                    <Search className="w-3.5 h-3.5 text-slate-400" />
+                    Quick matches
                   </span>
-                  <span>{matchedProducts.length} items</span>
+                  <span className="tabular-nums">
+                    {isSearchingRealTime ? 'Searching live...' : `${matchedProducts.length} shown`}
+                  </span>
                 </div>
 
                 <div className="space-y-1.5">
@@ -270,30 +272,32 @@ export function SearchOmnibar({
                           onSelectProduct?.(p);
                           setIsOpen(false);
                         }}
-                        className="p-2 rounded-lg bg-white border border-slate-200/80 hover:border-slate-400 flex items-center justify-between gap-3 cursor-pointer transition-all group"
+                        className="p-2 rounded-lg bg-white border border-slate-200/80 hover:border-slate-300 active:bg-slate-50 flex items-center justify-between gap-2.5 cursor-pointer transition-colors"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <img
                             src={p.imageUrl || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=80'}
                             alt={p.name}
-                            className="w-9 h-9 object-contain bg-slate-50 rounded p-1 border border-slate-100 shrink-0"
+                            className="w-10 h-10 object-contain bg-slate-50 rounded-md p-1 border border-slate-100 shrink-0"
                           />
                           <div className="min-w-0">
-                            <h5 className="text-xs font-bold text-slate-900 truncate group-hover:text-black font-sans">
+                            <h5 className="text-xs font-semibold text-slate-900 truncate">
                               {p.name}
                             </h5>
-                            <div className="flex items-center gap-1.5 text-[11px] font-sans">
+                            <div className="flex items-center gap-1.5 text-xs mt-0.5">
                               <span className="font-bold text-slate-950 tabular-nums">
                                 R{minPrice.toFixed(2)}
                               </span>
                               {retailer && (
-                                <span className={`text-[9.5px] px-1.5 py-0.2 rounded font-sans font-bold ${retailer.badgeBg} ${retailer.badgeText}`}>
+                                <span
+                                  className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${retailer.badgeBg} ${retailer.badgeText}`}
+                                >
                                   {retailer.shortName}
                                 </span>
                               )}
-                              <span className="text-[10px] text-slate-400 font-sans">
-                                • {p.unit}
-                              </span>
+                              {p.unit && (
+                                <span className="text-[11px] text-slate-500">· {p.unit}</span>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -305,9 +309,9 @@ export function SearchOmnibar({
                               e.stopPropagation();
                               onAddToBasket(p.id);
                             }}
-                            className="px-2.5 py-1 rounded bg-[#FFE600] hover:bg-yellow-400 text-slate-950 font-bold text-[11px] font-sans flex items-center gap-1 shrink-0 cursor-pointer shadow-2xs"
+                            className="min-h-[36px] px-3 rounded-lg bg-[#FFE600] hover:bg-[#F5DC00] active:scale-95 text-slate-950 font-bold text-xs flex items-center gap-1 shrink-0 cursor-pointer border border-amber-300/60 transition-all"
                           >
-                            <Plus className="w-3 h-3 stroke-[2.5]" />
+                            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                             <span>Add</span>
                           </button>
                         )}
@@ -320,8 +324,8 @@ export function SearchOmnibar({
 
             {/* Popular Staple Quick Chips */}
             <div className="p-3 border-b border-slate-100">
-              <span className="text-xs font-semibold text-slate-500 block mb-2 font-sans">
-                Popular Mzansi Staples
+              <span className="text-xs font-semibold text-slate-500 block mb-2">
+                Popular staples
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {POPULAR_STAPLE_CHIPS.map((chip) => (
@@ -329,7 +333,7 @@ export function SearchOmnibar({
                     key={chip.label}
                     type="button"
                     onClick={() => handleSelectQuery(chip.query)}
-                    className="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer font-sans"
+                    className="min-h-[36px] px-3 py-1 rounded-full text-xs font-medium bg-slate-100 hover:bg-slate-200 active:bg-slate-200 text-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <Tag className="w-3 h-3 text-slate-500" />
                     <span>{chip.label}</span>
@@ -338,13 +342,13 @@ export function SearchOmnibar({
               </div>
             </div>
 
-            {/* Recent Searches List */}
+            {/* Recent Searches */}
             {recentSearches.length > 0 && (
               <div className="p-3">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2 font-sans">
-                  <span className="flex items-center gap-1 font-bold text-slate-700">
-                    <Clock className="w-3 h-3 text-slate-400" />
-                    Recent Searches
+                <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5">
+                  <span className="flex items-center gap-1.5 font-semibold text-slate-700">
+                    <Clock className="w-3.5 h-3.5 text-slate-400" />
+                    Recent searches
                   </span>
                   <button
                     type="button"
@@ -352,9 +356,9 @@ export function SearchOmnibar({
                       setRecentSearches([]);
                       localStorage.removeItem('chuse_recent_searches');
                     }}
-                    className="text-slate-400 hover:text-slate-800 font-sans text-xs cursor-pointer"
+                    className="text-slate-500 hover:text-slate-900 text-xs font-medium px-2 py-1 rounded cursor-pointer"
                   >
-                    Clear All
+                    Clear all
                   </button>
                 </div>
 
@@ -363,18 +367,19 @@ export function SearchOmnibar({
                     <div
                       key={term}
                       onClick={() => handleSelectQuery(term)}
-                      className="py-1.5 px-1 flex items-center justify-between hover:bg-slate-50 rounded cursor-pointer group"
+                      className="min-h-[40px] px-1.5 flex items-center justify-between hover:bg-slate-50 active:bg-slate-100 rounded-lg cursor-pointer transition-colors"
                     >
-                      <span className="text-xs font-medium text-slate-700 group-hover:text-black">
+                      <span className="text-xs font-medium text-slate-700 truncate pr-2">
                         {term}
                       </span>
                       <button
                         type="button"
                         onClick={(e) => removeRecentSearch(term, e)}
-                        className="text-slate-300 hover:text-slate-600 p-0.5 cursor-pointer"
-                        title="Remove"
+                        className="w-8 h-8 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer shrink-0"
+                        title="Remove recent search"
+                        aria-label={`Remove ${term} from recent searches`}
                       >
-                        <X className="w-3 h-3" />
+                        <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   ))}

@@ -14,9 +14,193 @@ export interface BranchWithDistance extends SupermarketBranch {
   distanceFormatted: string;
   isOpenNow: boolean;
   openStatusLabel: string;
+  /** True when no branch was within the requested maxDistanceKm and this came from the regional fallback */
+  isOutsideRadius?: boolean;
+}
+
+export interface SuburbEntry {
+  suburb: string;
+  postalCode: string;
+  province: string;
+  hub: string;
+  lat: number;
+  lng: number;
+  aliases?: string[];
+}
+
+export interface SuburbWithDistance extends SuburbEntry {
+  distanceKm: number;
+  distanceFormatted: string;
+}
+
+export interface ResolvedLocation {
+  suburb: string;
+  postalCode: string;
+  province: string;
+  hub: string;
+  branch: BranchWithDistance | null;
+  distanceFormatted?: string;
+  isRegionalFallback: boolean;
 }
 
 export type GeolocationStatus = 'idle' | 'requesting' | 'granted' | 'denied' | 'unavailable' | 'timeout';
+
+export const SA_PROVINCES = [
+  'Gauteng',
+  'KwaZulu-Natal',
+  'Western Cape',
+  'Eastern Cape',
+  'Free State',
+  'Limpopo',
+  'Mpumalanga',
+  'North West',
+  'Northern Cape'
+] as const;
+
+const PROVINCE_ALIASES: Record<string, string[]> = {
+  Gauteng: ['gp', 'jhb', 'joburg', 'pta'],
+  'KwaZulu-Natal': ['kzn', 'natal', 'dbn', 'pmb'],
+  'Western Cape': ['wc', 'cpt'],
+  'Eastern Cape': ['ec', 'pe', 'el'],
+  'Free State': ['fs', 'bfn', 'bloem'],
+  Limpopo: ['lp'],
+  Mpumalanga: ['mp'],
+  'North West': ['nw'],
+  'Northern Cape': ['nc']
+};
+
+/**
+ * Comprehensive South African suburbs, cities, and regional towns across all 9 provinces
+ */
+export const SA_SUBURBS: SuburbEntry[] = [
+  // Gauteng - Pretoria & Joburg
+  { suburb: 'Hatfield', postalCode: '0083', province: 'Gauteng', hub: 'Pretoria Central', lat: -25.7502, lng: 28.2384, aliases: ['pta', 'tshwane'] },
+  { suburb: 'Brooklyn', postalCode: '0181', province: 'Gauteng', hub: 'Pretoria East', lat: -25.7725, lng: 28.2355, aliases: ['pta'] },
+  { suburb: 'Menlyn Park', postalCode: '0081', province: 'Gauteng', hub: 'Pretoria East', lat: -25.7828, lng: 28.2755, aliases: ['menlyn', 'pta'] },
+  { suburb: 'Centurion Mall', postalCode: '0157', province: 'Gauteng', hub: 'Centurion', lat: -25.8596, lng: 28.1895, aliases: ['centurion'] },
+  { suburb: 'Sandton City', postalCode: '2196', province: 'Gauteng', hub: 'Johannesburg', lat: -26.1076, lng: 28.0526, aliases: ['sandton', 'jhb', 'joburg'] },
+  { suburb: 'Fourways Hyper', postalCode: '2055', province: 'Gauteng', hub: 'Johannesburg North', lat: -26.0177, lng: 28.0062, aliases: ['fourways', 'jhb'] },
+  { suburb: 'Rosebank Mall', postalCode: '2196', province: 'Gauteng', hub: 'Johannesburg', lat: -26.1462, lng: 28.0415, aliases: ['rosebank', 'jhb'] },
+  { suburb: 'Bryanston', postalCode: '2191', province: 'Gauteng', hub: 'Johannesburg North', lat: -26.0712, lng: 28.0289, aliases: ['jhb'] },
+  { suburb: 'Midrand', postalCode: '1685', province: 'Gauteng', hub: 'Johannesburg North', lat: -25.9992, lng: 28.1263, aliases: ['waterfall', 'mall of africa'] },
+  { suburb: 'Randburg', postalCode: '2194', province: 'Gauteng', hub: 'Johannesburg North', lat: -26.0936, lng: 28.0064 },
+  { suburb: 'Soweto', postalCode: '1804', province: 'Gauteng', hub: 'Johannesburg South', lat: -26.2678, lng: 27.8585, aliases: ['maponya', 'orlando', 'diepkloof'] },
+  { suburb: 'Boksburg', postalCode: '1459', province: 'Gauteng', hub: 'Ekurhuleni', lat: -26.2120, lng: 28.2596, aliases: ['east rand'] },
+  { suburb: 'Kempton Park', postalCode: '1619', province: 'Gauteng', hub: 'Ekurhuleni', lat: -26.1003, lng: 28.2305, aliases: ['east rand'] },
+  { suburb: 'Vereeniging', postalCode: '1939', province: 'Gauteng', hub: 'Vaal Triangle', lat: -26.6731, lng: 27.9262, aliases: ['vaal', 'vanderbijlpark'] },
+
+  // Western Cape
+  { suburb: 'V&A Waterfront', postalCode: '8001', province: 'Western Cape', hub: 'Cape Town Central', lat: -33.9036, lng: 18.4205, aliases: ['cpt', 'waterfront'] },
+  { suburb: 'Camps Bay', postalCode: '8005', province: 'Western Cape', hub: 'Atlantic Seaboard', lat: -33.9515, lng: 18.3776, aliases: ['cpt'] },
+  { suburb: 'Sea Point', postalCode: '8005', province: 'Western Cape', hub: 'Atlantic Seaboard', lat: -33.9189, lng: 18.3882, aliases: ['cpt'] },
+  { suburb: 'Century City', postalCode: '7441', province: 'Western Cape', hub: 'Cape Town Northern', lat: -33.8925, lng: 18.5126, aliases: ['canal walk', 'cpt'] },
+  { suburb: 'Stellenbosch Square', postalCode: '7600', province: 'Western Cape', hub: 'Winelands', lat: -33.9722, lng: 18.8473, aliases: ['stellenbosch', 'stellies'] },
+  { suburb: 'Claremont', postalCode: '7708', province: 'Western Cape', hub: 'Southern Suburbs', lat: -33.9806, lng: 18.4650, aliases: ['cavendish', 'cpt'] },
+  { suburb: 'Bellville', postalCode: '7530', province: 'Western Cape', hub: 'Cape Town Northern', lat: -33.9000, lng: 18.6294, aliases: ['tygervalley'] },
+  { suburb: 'Somerset West', postalCode: '7130', province: 'Western Cape', hub: 'Helderberg', lat: -34.0833, lng: 18.8500, aliases: ['strand'] },
+  { suburb: 'Paarl', postalCode: '7646', province: 'Western Cape', hub: 'Winelands', lat: -33.7342, lng: 18.9621 },
+  { suburb: 'George', postalCode: '6529', province: 'Western Cape', hub: 'Garden Route', lat: -33.9794, lng: 22.4926, aliases: ['knysna', 'mossel bay'] },
+  { suburb: 'Worcester', postalCode: '6850', province: 'Western Cape', hub: 'Breede Valley', lat: -33.6465, lng: 19.4485 },
+
+  // KwaZulu-Natal - Metro & Regional Towns
+  { suburb: 'Umhlanga Gateway', postalCode: '4319', province: 'KwaZulu-Natal', hub: 'Durban North', lat: -29.7255, lng: 31.0662, aliases: ['umhlanga', 'gateway', 'kzn', 'dbn'] },
+  { suburb: 'Durban North', postalCode: '4051', province: 'KwaZulu-Natal', hub: 'Durban', lat: -29.7845, lng: 31.0365, aliases: ['kzn', 'dbn'] },
+  { suburb: 'Durban Central', postalCode: '4001', province: 'KwaZulu-Natal', hub: 'Durban', lat: -29.8558, lng: 31.0282, aliases: ['durban cbd', 'kzn', 'dbn'] },
+  { suburb: 'Ballito Junction', postalCode: '4399', province: 'KwaZulu-Natal', hub: 'North Coast', lat: -29.5356, lng: 31.2112, aliases: ['ballito', 'kzn'] },
+  { suburb: 'Westville', postalCode: '3629', province: 'KwaZulu-Natal', hub: 'Durban West', lat: -29.8350, lng: 30.9278, aliases: ['pavilion', 'kzn'] },
+  { suburb: 'Pinetown', postalCode: '3610', province: 'KwaZulu-Natal', hub: 'Durban West', lat: -29.8165, lng: 30.8580, aliases: ['kzn', 'pine crest'] },
+  { suburb: 'Amanzimtoti', postalCode: '4126', province: 'KwaZulu-Natal', hub: 'Durban South', lat: -30.0258, lng: 30.8965, aliases: ['toti', 'galleria', 'kzn'] },
+  { suburb: 'Hillcrest', postalCode: '3610', province: 'KwaZulu-Natal', hub: 'Upper Highway', lat: -29.7833, lng: 30.7667, aliases: ['kloof', 'kzn'] },
+  { suburb: 'Pietermaritzburg', postalCode: '3201', province: 'KwaZulu-Natal', hub: 'uMgungundlovu', lat: -29.5912, lng: 30.3802, aliases: ['pmb', 'maritzburg', 'midlands mall', 'hayfields', 'kzn'] },
+  { suburb: 'Howick', postalCode: '3290', province: 'KwaZulu-Natal', hub: 'KZN Midlands', lat: -29.4779, lng: 30.2306, aliases: ['hilton', 'midlands', 'kzn'] },
+  { suburb: 'Ladysmith', postalCode: '3370', province: 'KwaZulu-Natal', hub: 'uThukela', lat: -28.5594, lng: 29.7820, aliases: ['umnambithi', 'the oval', 'san marco', 'kzn'] },
+  { suburb: 'Newcastle', postalCode: '2940', province: 'KwaZulu-Natal', hub: 'Amajuba', lat: -27.7685, lng: 29.9325, aliases: ['madadeni', 'osizweni', 'kzn'] },
+  { suburb: 'Estcourt', postalCode: '3310', province: 'KwaZulu-Natal', hub: 'uThukela', lat: -29.0056, lng: 29.8732, aliases: ['wembezi', 'kzn'] },
+  { suburb: 'Dundee', postalCode: '3000', province: 'KwaZulu-Natal', hub: 'uMzinyathi', lat: -28.1667, lng: 30.2333, aliases: ['glencoe', 'kzn'] },
+  { suburb: 'Vryheid', postalCode: '3100', province: 'KwaZulu-Natal', hub: 'Zululand', lat: -27.7695, lng: 30.7917, aliases: ['abaqulusi', 'kzn'] },
+  { suburb: 'Richards Bay', postalCode: '3900', province: 'KwaZulu-Natal', hub: 'King Cetshwayo', lat: -28.7538, lng: 32.0496, aliases: ['boardwalk inkwazi', 'zululand', 'kzn'] },
+  { suburb: 'Empangeni', postalCode: '3880', province: 'KwaZulu-Natal', hub: 'King Cetshwayo', lat: -28.7484, lng: 31.8946, aliases: ['esikhawini', 'zululand', 'kzn'] },
+  { suburb: 'Port Shepstone', postalCode: '4240', province: 'KwaZulu-Natal', hub: 'South Coast', lat: -30.7414, lng: 30.4550, aliases: ['shelly beach', 'margate', 'uvongo', 'kzn'] },
+  { suburb: 'Margate', postalCode: '4275', province: 'KwaZulu-Natal', hub: 'South Coast', lat: -30.8636, lng: 30.3705, aliases: ['hibiscus coast', 'kzn'] },
+  { suburb: 'KwaDukuza', postalCode: '4450', province: 'KwaZulu-Natal', hub: 'iLembe', lat: -29.3281, lng: 31.2895, aliases: ['stanger', 'kzn'] },
+  { suburb: 'Kokstad', postalCode: '4700', province: 'KwaZulu-Natal', hub: 'Harry Gwala', lat: -30.5472, lng: 29.4241, aliases: ['east griqualand', 'kzn'] },
+  { suburb: 'Bergville', postalCode: '3350', province: 'KwaZulu-Natal', hub: 'uThukela', lat: -28.7322, lng: 29.3545, aliases: ['drakensberg', 'winterton', 'kzn'] },
+  { suburb: 'Greytown', postalCode: '3250', province: 'KwaZulu-Natal', hub: 'uMzinyathi', lat: -29.0642, lng: 30.5928, aliases: ['kzn'] },
+  { suburb: 'Ulundi', postalCode: '3838', province: 'KwaZulu-Natal', hub: 'Zululand', lat: -28.3352, lng: 31.4162, aliases: ['kzn'] },
+  { suburb: 'Eshowe', postalCode: '3815', province: 'KwaZulu-Natal', hub: 'King Cetshwayo', lat: -28.8865, lng: 31.4699, aliases: ['kzn'] },
+  { suburb: 'Scottburgh', postalCode: '4180', province: 'KwaZulu-Natal', hub: 'South Coast', lat: -30.2867, lng: 30.7532, aliases: ['umkomaas', 'kzn'] },
+  { suburb: 'Mooi River', postalCode: '3300', province: 'KwaZulu-Natal', hub: 'KZN Midlands', lat: -29.2082, lng: 29.9946, aliases: ['kzn'] },
+
+  // Eastern Cape
+  { suburb: 'Summerstrand', postalCode: '6001', province: 'Eastern Cape', hub: 'Gqeberha', lat: -33.9845, lng: 25.6582, aliases: ['port elizabeth', 'pe', 'boardwalk'] },
+  { suburb: 'Walmer', postalCode: '6070', province: 'Eastern Cape', hub: 'Gqeberha', lat: -33.9782, lng: 25.5788, aliases: ['port elizabeth', 'pe'] },
+  { suburb: 'Beacon Bay', postalCode: '5241', province: 'Eastern Cape', hub: 'East London', lat: -32.9585, lng: 27.9438, aliases: ['east london', 'buffalo city', 'el'] },
+  { suburb: 'Mthatha', postalCode: '5099', province: 'Eastern Cape', hub: 'OR Tambo', lat: -31.5920, lng: 28.7985, aliases: ['umtata'] },
+  { suburb: 'Makhanda', postalCode: '6139', province: 'Eastern Cape', hub: 'Sarah Baartman', lat: -33.3042, lng: 26.5328, aliases: ['grahamstown'] },
+  { suburb: 'Komani', postalCode: '5320', province: 'Eastern Cape', hub: 'Chris Hani', lat: -31.8976, lng: 26.8753, aliases: ['queenstown'] },
+  { suburb: 'Jeffreys Bay', postalCode: '6330', province: 'Eastern Cape', hub: 'Kouga', lat: -34.0507, lng: 24.9102, aliases: ['jbay'] },
+
+  // Free State
+  { suburb: 'Westdene', postalCode: '9301', province: 'Free State', hub: 'Bloemfontein', lat: -29.1095, lng: 26.1965, aliases: ['bloem', 'bfn', 'mangaung', 'brandwag'] },
+  { suburb: 'Welkom', postalCode: '9459', province: 'Free State', hub: 'Lejweleputswa', lat: -27.9774, lng: 26.7310, aliases: ['goldfields'] },
+  { suburb: 'Bethlehem', postalCode: '9701', province: 'Free State', hub: 'Thabo Mofutsanyana', lat: -28.2308, lng: 28.3071 },
+  { suburb: 'Harrismith', postalCode: '9880', province: 'Free State', hub: 'Thabo Mofutsanyana', lat: -28.2728, lng: 29.1295 },
+  { suburb: 'Kroonstad', postalCode: '9500', province: 'Free State', hub: 'Fezile Dabi', lat: -27.6504, lng: 27.2349 },
+  { suburb: 'Sasolburg', postalCode: '1947', province: 'Free State', hub: 'Fezile Dabi', lat: -26.8136, lng: 27.8169 },
+
+  // Limpopo
+  { suburb: 'Polokwane', postalCode: '0699', province: 'Limpopo', hub: 'Capricorn', lat: -23.8768, lng: 29.5059, aliases: ['pietersburg', 'mall of the north', 'bendor'] },
+  { suburb: 'Tzaneen', postalCode: '0850', province: 'Limpopo', hub: 'Mopani', lat: -23.8332, lng: 30.1635 },
+  { suburb: 'Mokopane', postalCode: '0600', province: 'Limpopo', hub: 'Waterberg', lat: -24.1944, lng: 29.0097, aliases: ['potgietersrus'] },
+  { suburb: 'Thohoyandou', postalCode: '0950', province: 'Limpopo', hub: 'Vhembe', lat: -22.9456, lng: 30.4850 },
+  { suburb: 'Lephalale', postalCode: '0555', province: 'Limpopo', hub: 'Waterberg', lat: -23.6665, lng: 27.7448, aliases: ['ellisras'] },
+
+  // Mpumalanga
+  { suburb: 'Mbombela', postalCode: '1200', province: 'Mpumalanga', hub: 'Ehlanzeni', lat: -25.4754, lng: 30.9612, aliases: ['nelspruit', 'ilanga'] },
+  { suburb: 'eMalahleni', postalCode: '1035', province: 'Mpumalanga', hub: 'Nkangala', lat: -25.8842, lng: 29.2610, aliases: ['witbank', 'highveld mall'] },
+  { suburb: 'Middelburg', postalCode: '1050', province: 'Mpumalanga', hub: 'Nkangala', lat: -25.7751, lng: 29.4648 },
+  { suburb: 'Secunda', postalCode: '2302', province: 'Mpumalanga', hub: 'Gert Sibande', lat: -26.5158, lng: 29.1914 },
+  { suburb: 'Ermelo', postalCode: '2351', province: 'Mpumalanga', hub: 'Gert Sibande', lat: -26.5333, lng: 29.9833 },
+
+  // North West
+  { suburb: 'Rustenburg', postalCode: '0299', province: 'North West', hub: 'Bojanala', lat: -25.6894, lng: 27.2720, aliases: ['waterfall mall'] },
+  { suburb: 'Potchefstroom', postalCode: '2520', province: 'North West', hub: 'Dr Kenneth Kaunda', lat: -26.7165, lng: 27.0972, aliases: ['potch', 'mooirivier'] },
+  { suburb: 'Klerksdorp', postalCode: '2571', province: 'North West', hub: 'Dr Kenneth Kaunda', lat: -26.8521, lng: 26.6667 },
+  { suburb: 'Mahikeng', postalCode: '2745', province: 'North West', hub: 'Ngaka Modiri Molema', lat: -25.8652, lng: 25.6442, aliases: ['mafikeng', 'mmabatho'] },
+  { suburb: 'Brits', postalCode: '0250', province: 'North West', hub: 'Bojanala', lat: -25.6347, lng: 27.7802 },
+
+  // Northern Cape
+  { suburb: 'Kimberley', postalCode: '8301', province: 'Northern Cape', hub: 'Frances Baard', lat: -28.7495, lng: 24.7695, aliases: ['diamond pavilion'] },
+  { suburb: 'Upington', postalCode: '8801', province: 'Northern Cape', hub: 'ZF Mgcawu', lat: -28.4478, lng: 21.2561 },
+  { suburb: 'Kuruman', postalCode: '8460', province: 'Northern Cape', hub: 'John Taolo Gaetsewe', lat: -27.4524, lng: 23.4325 }
+];
+
+/**
+ * Searches South African suburbs & regional towns by name, postal code, hub, province, or common alias
+ */
+export function searchSuburbs(query: string): SuburbEntry[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return SA_SUBURBS;
+
+  return SA_SUBURBS.filter((item) => {
+    if (
+      item.suburb.toLowerCase().includes(q) ||
+      item.postalCode.includes(q) ||
+      item.province.toLowerCase().includes(q) ||
+      item.hub.toLowerCase().includes(q)
+    ) {
+      return true;
+    }
+    if (item.aliases?.some((alias) => alias.toLowerCase().includes(q))) {
+      return true;
+    }
+    const provAliases = PROVINCE_ALIASES[item.province];
+    if (provAliases?.some((alias) => alias === q || alias.startsWith(q))) {
+      return true;
+    }
+    return false;
+  });
+}
 
 /**
  * Calculates straight-line distance in kilometers using the Haversine formula
@@ -41,7 +225,7 @@ export function calculateDistanceKm(
 }
 
 /**
- * Formats distance for clean South African retail UI (e.g. "850 m away" or "1.2 km away")
+ * Formats distance for clean South African retail UI (e.g. "850 m" or "1.2 km")
  */
 export function formatDistance(distanceKm: number): string {
   if (distanceKm < 1.0) {
@@ -98,6 +282,17 @@ export function getBranchTradingStatus(hours: { open: string; close: string }): 
 }
 
 /**
+ * Persists user coordinates to localStorage so all modals & catalog views stay in sync
+ */
+export function saveUserCoordinates(coords: UserCoordinates): void {
+  try {
+    localStorage.setItem('chuse_user_coordinates', JSON.stringify(coords));
+  } catch (e) {
+    console.warn('Could not cache coordinates', e);
+  }
+}
+
+/**
  * Retrieves the user's current GPS location via HTML5 Geolocation API
  */
 export function requestUserLocation(): Promise<UserCoordinates> {
@@ -116,13 +311,7 @@ export function requestUserLocation(): Promise<UserCoordinates> {
           source: 'gps'
         };
 
-        // Cache last known coordinates
-        try {
-          localStorage.setItem('chuse_user_coordinates', JSON.stringify(coords));
-        } catch (e) {
-          console.warn('Could not cache coordinates', e);
-        }
-
+        saveUserCoordinates(coords);
         resolve(coords);
       },
       (error) => {
@@ -153,7 +342,9 @@ export function getSavedOrFallbackCoordinates(): UserCoordinates {
     const cached = localStorage.getItem('chuse_user_coordinates');
     if (cached) {
       const parsed = JSON.parse(cached);
-      return { ...parsed, source: 'saved' };
+      if (typeof parsed?.lat === 'number' && typeof parsed?.lng === 'number') {
+        return { ...parsed, source: parsed.source || 'saved' };
+      }
     }
   } catch {}
 
@@ -167,7 +358,9 @@ export function getSavedOrFallbackCoordinates(): UserCoordinates {
 }
 
 /**
- * Finds all supermarket branches sorted by distance to the user
+ * Finds supermarket branches sorted by distance to the user.
+ * When no branch falls within maxDistanceKm and fallbackToNearest is not false,
+ * gracefully returns the closest regional branches nationwide instead of an empty list.
  */
 export function findNearestBranches(
   coords: UserCoordinates,
@@ -175,13 +368,16 @@ export function findNearestBranches(
     storeId?: StoreId | 'all';
     maxDistanceKm?: number;
     limit?: number;
+    /** Defaults to true so regional/rural users outside big metros still receive nearest branches */
+    fallbackToNearest?: boolean;
   }
 ): BranchWithDistance[] {
   const storeFilter = options?.storeId || 'all';
-  const maxDistance = options?.maxDistanceKm || 50; // default 50km radius
+  const maxDistance = options?.maxDistanceKm ?? 50; // default 50km radius
   const limit = options?.limit || 20;
+  const fallbackToNearest = options?.fallbackToNearest ?? true;
 
-  const branchesWithDist: BranchWithDistance[] = SUPERMARKET_BRANCHES
+  const sortedBranches: BranchWithDistance[] = SUPERMARKET_BRANCHES
     .filter((b) => storeFilter === 'all' || b.storeId === storeFilter)
     .map((b) => {
       const dist = calculateDistanceKm(coords.lat, coords.lng, b.coordinates.lat, b.coordinates.lng);
@@ -192,13 +388,99 @@ export function findNearestBranches(
         distanceKm: dist,
         distanceFormatted: formatDistance(dist),
         isOpenNow: status.isOpen,
-        openStatusLabel: status.label
+        openStatusLabel: status.label,
+        isOutsideRadius: false
       };
     })
-    .filter((b) => b.distanceKm <= maxDistance)
     .sort((a, b) => a.distanceKm - b.distanceKm);
 
-  return branchesWithDist.slice(0, limit);
+  const withinRadius = sortedBranches.filter((b) => b.distanceKm <= maxDistance);
+  if (withinRadius.length > 0 || !fallbackToNearest) {
+    return withinRadius.slice(0, limit);
+  }
+
+  // Regional fallback: return closest branches nationwide flagged as outside metro radius
+  return sortedBranches.slice(0, limit).map((b) => ({
+    ...b,
+    isOutsideRadius: true
+  }));
+}
+
+/**
+ * Finds the closest South African town or suburb from SA_SUBURBS for any coordinates
+ */
+export function findNearestSuburb(coords: UserCoordinates): SuburbWithDistance | null {
+  if (SA_SUBURBS.length === 0) return null;
+
+  let closest: SuburbWithDistance | null = null;
+  for (const item of SA_SUBURBS) {
+    const dist = calculateDistanceKm(coords.lat, coords.lng, item.lat, item.lng);
+    if (!closest || dist < closest.distanceKm) {
+      closest = {
+        ...item,
+        distanceKm: dist,
+        distanceFormatted: formatDistance(dist)
+      };
+    }
+  }
+  return closest;
+}
+
+/**
+ * Resolves GPS coordinates into a suburb/town + nearest supermarket branch.
+ * Works reliably both inside major metros (within maxMetroRadiusKm) and in
+ * regional/rural South African towns outside the metro radius.
+ */
+export function resolveLocationFromCoordinates(
+  coords: UserCoordinates,
+  maxMetroRadiusKm = 35
+): ResolvedLocation | null {
+  const nearestBranches = findNearestBranches(coords, {
+    maxDistanceKm: maxMetroRadiusKm,
+    limit: 1,
+    fallbackToNearest: true
+  });
+  const closestBranch = nearestBranches[0] || null;
+  const closestSuburb = findNearestSuburb(coords);
+
+  if (closestBranch && !closestBranch.isOutsideRadius) {
+    return {
+      suburb: closestBranch.suburb,
+      postalCode: closestBranch.postalCode,
+      province: closestBranch.province,
+      hub: closestBranch.city,
+      branch: closestBranch,
+      distanceFormatted: closestBranch.distanceFormatted,
+      isRegionalFallback: false
+    };
+  }
+
+  // Outside metro radius: prefer the nearest SA regional town if it is closer than the nearest branch
+  if (closestSuburb && (!closestBranch || closestSuburb.distanceKm <= closestBranch.distanceKm)) {
+    return {
+      suburb: closestSuburb.suburb,
+      postalCode: closestSuburb.postalCode,
+      province: closestSuburb.province,
+      hub: closestSuburb.hub,
+      branch: closestBranch,
+      distanceFormatted: closestBranch?.distanceFormatted ?? closestSuburb.distanceFormatted,
+      isRegionalFallback: true
+    };
+  }
+
+  if (closestBranch) {
+    return {
+      suburb: closestBranch.suburb,
+      postalCode: closestBranch.postalCode,
+      province: closestBranch.province,
+      hub: closestBranch.city,
+      branch: closestBranch,
+      distanceFormatted: closestBranch.distanceFormatted,
+      isRegionalFallback: true
+    };
+  }
+
+  return null;
 }
 
 /**
@@ -208,7 +490,12 @@ export function getNearestBranchForStore(
   coords: UserCoordinates,
   storeId: StoreId
 ): BranchWithDistance | null {
-  const matches = findNearestBranches(coords, { storeId, maxDistanceKm: 100, limit: 1 });
+  const matches = findNearestBranches(coords, {
+    storeId,
+    maxDistanceKm: 100,
+    limit: 1,
+    fallbackToNearest: true
+  });
   return matches[0] || null;
 }
 

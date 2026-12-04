@@ -8,6 +8,7 @@ export interface RetailerTheme {
   badgeBg: string;
   badgeText: string;
   badgeBorder?: string;
+  borderAccent: string;
   accentColor: string;
   dotColor: string;
   tagColor: string;
@@ -23,6 +24,7 @@ export const RETAILER_THEMES: Record<StoreId, RetailerTheme> = {
     badgeBg: 'bg-[#004D40]',
     badgeText: 'text-[#FFE600]',
     badgeBorder: 'border-[#004D40]',
+    borderAccent: 'border-l-[#004D40]',
     accentColor: '#004D40',
     dotColor: 'bg-[#008374]',
     tagColor: 'bg-teal-50 text-teal-900 border-teal-200',
@@ -36,6 +38,7 @@ export const RETAILER_THEMES: Record<StoreId, RetailerTheme> = {
     badgeBg: 'bg-[#0B2B6B]',
     badgeText: 'text-white',
     badgeBorder: 'border-l-2 border-l-[#D3122A] border-[#0B2B6B]',
+    borderAccent: 'border-l-[#0B2B6B]',
     accentColor: '#0B2B6B',
     dotColor: 'bg-[#002B49]',
     tagColor: 'bg-blue-50 text-blue-900 border-blue-200',
@@ -49,6 +52,7 @@ export const RETAILER_THEMES: Record<StoreId, RetailerTheme> = {
     badgeBg: 'bg-[#18181B]',
     badgeText: 'text-white',
     badgeBorder: 'border-[#18181B]',
+    borderAccent: 'border-l-[#18181B]',
     accentColor: '#18181B',
     dotColor: 'bg-black',
     tagColor: 'bg-zinc-100 text-zinc-900 border-zinc-300',
@@ -62,6 +66,7 @@ export const RETAILER_THEMES: Record<StoreId, RetailerTheme> = {
     badgeBg: 'bg-[#DC2626]',
     badgeText: 'text-white',
     badgeBorder: 'border-[#DC2626]',
+    borderAccent: 'border-l-[#DC2626]',
     accentColor: '#DC2626',
     dotColor: 'bg-[#DC2626]',
     tagColor: 'bg-red-50 text-red-900 border-red-200',
@@ -75,6 +80,7 @@ export const RETAILER_THEMES: Record<StoreId, RetailerTheme> = {
     badgeBg: 'bg-[#15803D]',
     badgeText: 'text-white',
     badgeBorder: 'border-[#15803D]',
+    borderAccent: 'border-l-[#15803D]',
     accentColor: '#15803D',
     dotColor: 'bg-[#15803D]',
     tagColor: 'bg-green-50 text-green-900 border-green-200',
@@ -88,6 +94,7 @@ export const RETAILER_THEMES: Record<StoreId, RetailerTheme> = {
     badgeBg: 'bg-[#EA580C]',
     badgeText: 'text-white',
     badgeBorder: 'border-[#EA580C]',
+    borderAccent: 'border-l-[#EA580C]',
     accentColor: '#EA580C',
     dotColor: 'bg-[#EA580C]',
     tagColor: 'bg-orange-50 text-orange-900 border-orange-200',
@@ -101,6 +108,7 @@ export const RETAILER_THEMES: Record<StoreId, RetailerTheme> = {
     badgeBg: 'bg-[#365314]',
     badgeText: 'text-white',
     badgeBorder: 'border-[#365314]',
+    borderAccent: 'border-l-[#365314]',
     accentColor: '#365314',
     dotColor: 'bg-[#365314]',
     tagColor: 'bg-lime-50 text-lime-900 border-lime-200',

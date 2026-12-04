@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { 
   MapPin, 
   Navigation, 
-  ScanBarcode, 
-  Sparkles, 
-  ShoppingBag, 
+  ScanBarcode,
+  ShoppingBag,
   ArrowRight, 
   Check, 
   X,
@@ -13,7 +12,7 @@ import {
   Compass
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { requestUserLocation, findNearestBranches } from '../lib/locationService';
+import { requestUserLocation, resolveLocationFromCoordinates } from '../lib/locationService';
 import { FulfillmentSettings } from './FulfillmentModal';
 
 interface FirstTimeOnboardingModalProps {
@@ -42,25 +41,28 @@ export function FirstTimeOnboardingModal({
     setGpsError(null);
     try {
       const coords = await requestUserLocation();
-      const branches = findNearestBranches(coords, { maxDistanceKm: 35, limit: 1 });
+      const resolved = resolveLocationFromCoordinates(coords, 35);
       
-      if (branches.length > 0) {
-        const closest = branches[0];
+      if (resolved) {
         const newSettings: FulfillmentSettings = {
-          suburb: closest.suburb,
-          postalCode: closest.postalCode,
-          province: closest.province,
-          hub: closest.city,
+          suburb: resolved.suburb,
+          postalCode: resolved.postalCode,
+          province: resolved.province,
+          hub: resolved.hub,
           mode: currentSettings.mode || 'deliveryApp',
-          activeStoreBranchId: closest.id,
-          activeStoreBranchName: closest.name,
-          distanceFormatted: closest.distanceFormatted
+          activeStoreBranchId: resolved.branch?.id,
+          activeStoreBranchName: resolved.branch?.name,
+          distanceFormatted: resolved.distanceFormatted
         };
-        setDetectedLocationName(closest.suburb);
-        setDetectedBranchName(`${closest.name} (${closest.distanceFormatted} away)`);
+        setDetectedLocationName(`${resolved.suburb}, ${resolved.province}`);
+        setDetectedBranchName(
+          resolved.branch
+            ? `${resolved.branch.name} (${resolved.branch.distanceFormatted} away)`
+            : null
+        );
         onLocationDetected(newSettings);
       } else {
-        setDetectedLocationName('Gauteng');
+        setDetectedLocationName(currentSettings.province || 'South Africa');
       }
     } catch (err: any) {
       console.warn('Onboarding GPS failed:', err);

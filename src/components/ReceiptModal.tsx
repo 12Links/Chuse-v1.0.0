@@ -53,20 +53,22 @@ export function ReceiptModal({ receipt, isOpen, onClose }: ReceiptModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white rounded-xl max-w-md w-full shadow-2xl border border-slate-200 relative my-6 overflow-hidden flex flex-col max-h-[92vh]">
+    <div className="fixed inset-0 z-60 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/50 backdrop-blur-xs overflow-y-auto">
+      <div className="bg-white rounded-t-2xl sm:rounded-2xl max-w-md w-full shadow-xl border border-slate-200 relative sm:my-6 overflow-hidden flex flex-col max-h-[90dvh]">
         
         {/* Modal Top Action Bar */}
         <div className="p-3.5 px-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
             <FileText className="w-4 h-4 text-slate-800" />
-            <h3 className="font-bold text-xs text-slate-900 font-sans">
+            <h3 className="font-bold text-sm text-slate-900 font-sans">
               Estimated Till Slip & Share
             </h3>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg bg-white border border-slate-200 hover:border-slate-300 flex items-center justify-center text-slate-500 hover:text-black cursor-pointer transition-colors"
+            className="w-11 h-11 rounded-xl bg-white border border-slate-200 hover:border-slate-300 active:scale-95 flex items-center justify-center text-slate-500 hover:text-slate-950 cursor-pointer transition-all"
+            aria-label="Close till slip"
           >
             <X className="w-4 h-4" />
           </button>
@@ -195,12 +197,13 @@ export function ReceiptModal({ receipt, isOpen, onClose }: ReceiptModalProps) {
         </div>
 
         {/* Modal Action Buttons Footer */}
-        <div className="p-3.5 sm:p-4 border-t border-slate-200 bg-white space-y-2 shrink-0 font-sans">
+        <div className="p-3.5 sm:p-4 pb-safe border-t border-slate-200 bg-white space-y-2 shrink-0 font-sans">
           <div className="grid grid-cols-2 gap-2">
             {/* WhatsApp Share Button */}
             <button
+              type="button"
               onClick={handleWhatsApp}
-              className="py-2.5 px-3 rounded-lg bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition-colors"
+              className="min-h-[44px] px-3 rounded-xl bg-[#25D366] hover:bg-[#20ba59] active:scale-[0.98] text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all"
             >
               <Share2 className="w-4 h-4" />
               <span>Share WhatsApp</span>
@@ -208,9 +211,10 @@ export function ReceiptModal({ receipt, isOpen, onClose }: ReceiptModalProps) {
 
             {/* PDF Download Button */}
             <button
+              type="button"
               onClick={handleDownloadPdf}
               disabled={isDownloadingPdf}
-              className="py-2.5 px-3 rounded-lg bg-slate-900 hover:bg-black text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition-colors"
+              className="min-h-[44px] px-3 rounded-xl bg-slate-950 hover:bg-slate-800 active:scale-[0.98] text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all"
             >
               <Download className="w-4 h-4" />
               <span>{isDownloadingPdf ? 'Generating...' : 'Download PDF'}</span>
@@ -218,8 +222,9 @@ export function ReceiptModal({ receipt, isOpen, onClose }: ReceiptModalProps) {
           </div>
 
           <button
+            type="button"
             onClick={handleCopyText}
-            className="w-full py-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+            className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 active:scale-[0.99] text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all"
           >
             {copied ? (
               <>

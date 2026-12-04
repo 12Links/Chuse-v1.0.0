@@ -10,12 +10,17 @@ export async function apiRequest(
   options: RequestInit = {}
 ): Promise<any> {
   try {
-    const { data: { session } } = await supabase.auth.getSession();
-    const token = session?.access_token || localStorage.getItem('supabase_token') || localStorage.getItem('sa_access_token');
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    const token =
+      session?.access_token ||
+      localStorage.getItem('supabase_token') ||
+      localStorage.getItem('sa_access_token');
 
     const headers: HeadersInit = {
       'Content-Type': 'application/json',
-      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     };
 
@@ -64,7 +69,15 @@ export async function registerUser(
       uid,
       email,
       displayName,
-      loyaltyCards: { checkers: false, pnp: false, woolworths: false, shoprite: false, spar: false },
+      loyaltyCards: {
+        checkers: false,
+        pnp: false,
+        woolworths: false,
+        shoprite: false,
+        spar: false,
+        foodlovers: false,
+        boxer: false,
+      },
       preferredStoreLocation: province,
     }),
   }).then(res => {
@@ -90,12 +103,15 @@ export async function getCurrentUserProfile(): Promise<any | null> {
 }
 
 /**
- * Update user profile on backend
+ * Update user profile, loyalty cards, and preferences on backend
  */
 export async function updateUserProfile(updates: {
   displayName?: string;
+  email?: string;
   avatarUrl?: string;
   loyaltyCards?: Record<string, boolean>;
+  loyaltyCardDetails?: Record<string, any>;
+  preferences?: Record<string, any>;
   preferredStoreLocation?: string;
 }): Promise<any> {
   return apiRequest('/api/v1/users/me', {
@@ -105,9 +121,69 @@ export async function updateUserProfile(updates: {
 }
 
 /**
+ * Upload and persist a real user profile avatar image
+ */
+export async function uploadUserAvatar(
+  imageDataUrl: string,
+  fileName?: string
+): Promise<{ avatarUrl: string }> {
+  return apiRequest('/api/v1/users/me/avatar', {
+    method: 'POST',
+    body: JSON.stringify({ imageDataUrl, fileName }),
+  });
+}
+
+/**
+ * Step 1: Validate South African loyalty card barcode / mobile number / SA ID
+ * and trigger 6-digit email OTP verification (or unlink an existing card)
+ */
+export async function submitLoyaltyCardForOtp(payload: {
+  retailerKey: string;
+  rawIdentifier?: string;
+  credentialType?: 'barcode' | 'sa_id';
+  nickname?: string;
+  action?: 'link' | 'unlink';
+  userEmail?: string;
+  userDisplayName?: string;
+}): Promise<any> {
+  return apiRequest('/api/v1/users/me/loyalty-cards', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+/**
+ * Step 2: Verify the 6-digit email OTP code to activate member-only loyalty discounts
+ */
+export async function verifyLoyaltyCardOtp(
+  retailerKey: string,
+  otpCode: string
+): Promise<any> {
+  return apiRequest('/api/v1/users/me/loyalty-cards/verify-otp', {
+    method: 'POST',
+    body: JSON.stringify({ retailerKey, otpCode }),
+  });
+}
+
+/**
+ * Dispatch a live backend-grounded price drop alert
+ */
+export async function sendBackendTestAlert(
+  province: string,
+  loyaltyCards: Record<string, boolean>
+): Promise<{ title: string; body: string; storeId: string; productId: string }> {
+  return apiRequest('/api/v1/notifications/test-alert', {
+    method: 'POST',
+    body: JSON.stringify({ province, loyaltyCards }),
+  });
+}
+
+/**
  * Sync the current basket to the backend
  */
-export async function syncBasket(items: Array<{ productId: string; quantity: number }>): Promise<any> {
+export async function syncBasket(
+  items: Array<{ productId: string; quantity: number }>
+): Promise<any> {
   return apiRequest('/api/v1/basket/sync', {
     method: 'POST',
     body: JSON.stringify({ items }),
