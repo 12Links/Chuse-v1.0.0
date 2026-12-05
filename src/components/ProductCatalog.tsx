@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+﻿import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Product, StoreId, BasketItem, UserProfile } from '../types';
 import {
   Search,
@@ -33,6 +33,7 @@ import {
 } from '../lib/priceTiming';
 import { StapleTimingSection } from './StapleTimingSection';
 import { RETAILER_THEMES, calculateNormalizedUnitPrice } from '../lib/retailerTokens';
+import { StoreBrandLogo } from './ui/StoreBrandLogo';
 import {
   getNearestBranchForStore,
   getSavedOrFallbackCoordinates
@@ -693,7 +694,7 @@ export default function ProductCatalog({
             <option value="bestTimeToBuy">Sort: Best Time to Buy</option>
             <option value="lowestPrice">Sort: Lowest Price Today</option>
             <option value="biggestSavings">Sort: Biggest Multi-Store Savings</option>
-            <option value="name">Sort: Name (A–Z)</option>
+            <option value="name">Sort: Name (Aâ€“Z)</option>
           </select>
         </div>
       </div>
@@ -811,7 +812,7 @@ export default function ProductCatalog({
                   <div className="mb-1.5">
                     <span className="text-[11px] font-sans font-medium text-slate-500 block truncate mb-0.5">
                       {product.category}
-                      {product.unit ? ` · ${product.unit}` : ''}
+                      {product.unit ? ` Â· ${product.unit}` : ''}
                     </span>
                     <h4
                       onClick={() => openInspectProduct(product)}
@@ -1008,7 +1009,7 @@ export default function ProductCatalog({
                   />
                   <div className="min-w-0">
                     <span className="text-xs font-medium text-slate-500 block font-sans">
-                      {inspectProduct.category} · {inspectProduct.unit}
+                      {inspectProduct.category} Â· {inspectProduct.unit}
                     </span>
                     <h3 className="text-base font-bold text-slate-950 leading-tight font-sans">
                       {inspectProduct.name}
@@ -1095,6 +1096,7 @@ export default function ProductCatalog({
                             </span>
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
+                                <StoreBrandLogo storeId={pr.storeId} size="sm" />
                                 <span className="text-xs font-bold text-slate-950 font-sans">
                                   {retailer?.name || pr.storeId}
                                 </span>
@@ -1121,7 +1123,7 @@ export default function ProductCatalog({
                                 <span className="text-[10px] text-slate-500 font-sans flex items-center gap-1 mt-0.5">
                                   <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
                                   <span>{nearestBranch.distanceFormatted}</span>
-                                  <span className="text-slate-400 truncate">• {nearestBranch.mallOrCenter}</span>
+                                  <span className="text-slate-400 truncate">â€¢ {nearestBranch.mallOrCenter}</span>
                                 </span>
                               )}
                             </div>
@@ -1205,3 +1207,4 @@ export default function ProductCatalog({
     </div>
   );
 }
+

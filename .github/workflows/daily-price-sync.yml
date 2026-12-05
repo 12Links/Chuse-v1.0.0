@@ -1,0 +1,46 @@
+﻿name: Daily 7-Retailer SA Grocery Price Sync
+
+on:
+  schedule:
+    # Runs daily at 04:00 SAST (02:00 UTC)
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-prices:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install scraper & Playwright dependencies
+        run: |
+          pip install -r scrapers/requirements.txt
+          playwright install chromium --with-deps
+
+      - name: Run 7-Retailer SA Grocery Ingestion
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python scrapers/ingest_7_retailers.py
+
+      - name: Commit updated product prices if changed
+        run: |
+          git config user.name "chuse-price-bot[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add synced_products.json src/data/initialProducts.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(data): daily 7-retailer SA grocery price & specials sync [skip ci]"
+            git push
+          else
+            echo "No price changes detected today."
+          fi
