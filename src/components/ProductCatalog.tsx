@@ -10,6 +10,7 @@ import {
   AlertCircle,
   Bookmark,
   BookmarkCheck,
+  Heart,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -203,6 +204,25 @@ export default function ProductCatalog({
   const [trackedIds, setTrackedIds] = useState<string[]>(() => getTrackedStapleIds());
   const [inspectProduct, setInspectProduct] = useState<Product | null>(null);
   const [failedAisleThumbs, setFailedAisleThumbs] = useState<Record<string, boolean>>({});
+  const [ageVerified, setAgeVerified] = useState<boolean>(() => {
+    try { return sessionStorage.getItem('chuse_age_18_verified') === 'true'; } catch { return false; }
+  });
+  const [pendingAgeProduct, setPendingAgeProduct] = useState<Product | null>(null);
+  const [activePnpSection, setActivePnpSection] = useState<string | null>(null);
+
+  const isProductAgeRestricted = (product: Product): boolean => {
+    if (product.isAgeRestricted) return true;
+    const text = `${product.category} ${product.name}`.toLowerCase();
+    return /\b(liquor|beer|lager|cider|wine|gin|brandy|whisky|whiskey|vodka|champagne|mcc|liqueur|cognac|shiraz|pinotage|merlot|sauvignon|chardonnay|tequila|rum|spirit cooler)\b/i.test(text);
+  };
+
+  const handleSafeAddToBasket = (product: Product) => {
+    if (isProductAgeRestricted(product) && !ageVerified) {
+      setPendingAgeProduct(product);
+      return;
+    }
+    addToBasket(product.id);
+  };
 
   const userCoords = useMemo(() => getSavedOrFallbackCoordinates(), []);
   const categoryScrollRef = useRef<HTMLDivElement>(null);
@@ -325,6 +345,7 @@ export default function ProductCatalog({
           if (!searchTokens.every(token => searchableText.includes(token))) return false;
         }
 
+        if (activePnpSection && (p as Product & { pnpSection?: string }).pnpSection !== activePnpSection) return false;
         if (selectedCategoryFilter !== 'All') {
           const norm = normalizeCategory(p.category);
           if (norm !== selectedCategoryFilter && p.category !== selectedCategoryFilter) return false;
@@ -458,7 +479,7 @@ export default function ProductCatalog({
                         src={thumbUrl}
                         alt={aisle.name}
                         className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
-                        loading="lazy"
+                        loading="lazy" referrerPolicy="no-referrer"
                         onError={() => {
                           setFailedAisleThumbs(prev => ({ ...prev, [aisle.id]: true }));
                         }}
@@ -721,8 +742,8 @@ export default function ProductCatalog({
             </div>
           ))}
         </div>
-      ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
+      ) : (<>
+              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
           {displayedProducts.map((product) => {
             const basketQty = getBasketQty(product.id);
 
@@ -758,15 +779,29 @@ export default function ProductCatalog({
                     onClick={() => openInspectProduct(product)}
                     className="relative h-36 sm:h-40 w-full rounded-lg bg-slate-50 p-2.5 mb-2 flex items-center justify-center cursor-pointer transition-colors group-hover:bg-slate-100/70 overflow-hidden"
                   >
-                    {promoBadgeText ? (
-                      <span className="absolute top-2 left-2 z-10 text-[10px] font-sans font-semibold whitespace-nowrap px-2 py-0.5 rounded-md bg-slate-900/90 text-white border border-slate-800/80">
-                        {promoBadgeText}
-                      </span>
-                    ) : timing?.status === 'buy' ? (
-                      <span className="absolute top-2 left-2 z-10 text-[10px] font-sans font-semibold whitespace-nowrap px-2 py-0.5 rounded-md bg-emerald-700 text-white">
-                        Lowest 30d
-                      </span>
-                    ) : null}
+                    <div className="absolute top-2 left-2 z-10 flex items-center gap-1.5">
+                      {isProductAgeRestricted(product) && (
+                        <span
+                          className="w-7 h-7 rounded-full bg-white shadow-sm flex items-center justify-center"
+                          title="Not for Persons Under the Age of 18"
+                        >
+                          <svg viewBox="0 0 32 32" className="w-7 h-7">
+                            <circle cx="16" cy="16" r="13.5" fill="#ffffff" stroke="#b91c1c" strokeWidth="2.5" />
+                            <text x="15.5" y="20.5" textAnchor="middle" fill="#1e3a8a" fontSize="13" fontWeight="900" fontFamily="sans-serif">18</text>
+                            <line x1="6.5" y1="6.5" x2="25.5" y2="25.5" stroke="#b91c1c" strokeWidth="2.5" />
+                          </svg>
+                        </span>
+                      )}
+                      {promoBadgeText ? (
+                        <span className="text-[10px] font-sans font-semibold whitespace-nowrap px-2 py-0.5 rounded-md bg-slate-900/90 text-white border border-slate-800/80">
+                          {promoBadgeText}
+                        </span>
+                      ) : timing?.status === 'buy' ? (
+                        <span className="text-[10px] font-sans font-semibold whitespace-nowrap px-2 py-0.5 rounded-md bg-emerald-700 text-white">
+                          Lowest 30d
+                        </span>
+                      ) : null}
+                    </div>
 
                     {/* Frosted Circular Watchlist Toggle (32px visual pill with 44px touch target) */}
                     <button
@@ -789,9 +824,9 @@ export default function ProductCatalog({
                       aria-label={trackedIds.includes(product.id) ? 'Untrack staple' : 'Track staple'}
                     >
                       {trackedIds.includes(product.id) ? (
-                        <BookmarkCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FFE600]" />
+                        <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-red-500 fill-red-500" />
                       ) : (
-                        <Bookmark className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                        <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                       )}
                     </button>
 
@@ -799,20 +834,21 @@ export default function ProductCatalog({
                       src={product.imageUrl || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=300'}
                       alt={product.name}
                       className="w-full h-full object-contain mix-blend-multiply transition-transform duration-200 group-hover:scale-[1.03]"
-                      loading="lazy"
+                      loading="lazy" referrerPolicy="no-referrer"
                       onError={(e) => {
                         (e.target as HTMLImageElement).src = `https://placehold.co/200x200?text=${encodeURIComponent(
                           product.name.charAt(0)
                         )}`;
                       }}
                     />
+                    
                   </div>
 
                   {/* 2. Product Name & Muted Category + Pack Size Metadata */}
                   <div className="mb-1.5">
                     <span className="text-[11px] font-sans font-medium text-slate-500 block truncate mb-0.5">
                       {product.category}
-                      {product.unit ? ` Â· ${product.unit}` : ''}
+                      {product.unit ? ` · ${product.unit}` : ''}
                     </span>
                     <h4
                       onClick={() => openInspectProduct(product)}
@@ -919,7 +955,7 @@ export default function ProductCatalog({
                   ) : (
                     <button
                       type="button"
-                      onClick={() => addToBasket(product.id)}
+                      onClick={() => handleSafeAddToBasket(product)}
                       className="w-full min-h-[40px] sm:min-h-[42px] px-3 rounded-xl bg-[#FFE600] hover:bg-[#F5DC00] active:scale-[0.98] text-slate-950 font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 font-sans border border-amber-300/80"
                     >
                       <Plus className="w-4 h-4 stroke-[2.5]" />
@@ -955,6 +991,7 @@ export default function ProductCatalog({
             </div>
           )}
         </div>
+      </>
       )}
 
       {/* Smooth Pagination: Load More */}
@@ -1009,7 +1046,7 @@ export default function ProductCatalog({
                   />
                   <div className="min-w-0">
                     <span className="text-xs font-medium text-slate-500 block font-sans">
-                      {inspectProduct.category} Â· {inspectProduct.unit}
+                      {inspectProduct.category} · {inspectProduct.unit}
                     </span>
                     <h3 className="text-base font-bold text-slate-950 leading-tight font-sans">
                       {inspectProduct.name}
@@ -1204,7 +1241,50 @@ export default function ProductCatalog({
           </div>
         )}
       </AnimatePresence>
+
+      {/* 18+ Liquor Age Restriction Confirmation Modal */}
+      {pendingAgeProduct && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-sm w-full p-6 shadow-xl space-y-4 text-center">
+            <div className="w-12 h-12 rounded-full border-2 border-red-600 text-red-600 font-black text-base flex items-center justify-center mx-auto bg-red-50">
+              18+
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="text-lg font-extrabold text-slate-950 font-sans">
+                Confirm Your Age (18+)
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                <span className="font-semibold text-slate-900">{pendingAgeProduct.name}</span> is an age-restricted liquor item. Not for Persons Under the Age of 18.
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setPendingAgeProduct(null)}
+                className="flex-1 py-2.5 px-3 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50 cursor-pointer"
+              >
+                Under 18
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  try { sessionStorage.setItem('chuse_age_18_verified', 'true'); } catch {}
+                  setAgeVerified(true);
+                  addToBasket(pendingAgeProduct.id);
+                  setPendingAgeProduct(null);
+                }}
+                className="flex-1 py-2.5 px-3 rounded-xl bg-slate-950 text-[#FFE600] font-bold text-xs hover:bg-slate-800 cursor-pointer"
+              >
+                I am 18 or older
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
+
+
 

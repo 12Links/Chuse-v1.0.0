@@ -1,4 +1,4 @@
-export type StoreId = 'checkers' | 'woolworths' | 'pnp' | 'shoprite' | 'foodlovers' | 'boxer' | 'spar';
+﻿export type StoreId = 'checkers' | 'woolworths' | 'pnp' | 'shoprite' | 'foodlovers' | 'boxer' | 'spar';
 
 export interface Store {
   id: StoreId;
@@ -29,6 +29,7 @@ export interface Product {
   prices: StorePrice[]; // Store specific prices
   isPopular?: boolean;
   barcode?: string;
+  isAgeRestricted?: boolean;
 }
 
 export interface BasketItem {
