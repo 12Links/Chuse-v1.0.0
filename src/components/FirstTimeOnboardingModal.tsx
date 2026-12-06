@@ -110,12 +110,12 @@ export function FirstTimeOnboardingModal({
                 {isLocating ? (
                   <>
                     <div className="w-4 h-4 border-2 border-[#FFE600] border-t-transparent rounded-full animate-spin" />
-                    <span>Detecting your neighborhood...</span>
+                    <span>Finding your suburb...</span>
                   </>
                 ) : (
                   <>
                     <Navigation className="w-4 h-4 stroke-[2.5]" />
-                    <span>Enable Location (Auto-Detect)</span>
+                    <span>Use exact location</span>
                   </>
                 )}
               </button>
@@ -134,10 +134,10 @@ export function FirstTimeOnboardingModal({
       )
     },
     {
-      title: "Optical Barcode Matcher",
-      subtitle: "Instant In-Aisle Comparison",
+      title: "Scan Barcodes in the Aisle",
+      subtitle: "Quick Shelf Price Check",
       badge: "STEP 2 OF 3",
-      description: "Point your phone camera at any grocery item at home or on supermarket shelves. Instantly compare prices across all stores before paying.",
+      description: "Point your camera at any grocery barcode at home or in the aisle to compare prices across all 7 stores before you buy.",
       icon: ScanBarcode,
       iconBg: "bg-blue-100 text-blue-700",
       content: (
@@ -148,30 +148,30 @@ export function FirstTimeOnboardingModal({
           </div>
           <div className="flex items-center gap-2.5 text-xs font-semibold text-slate-800">
             <span className="w-5 h-5 rounded-full bg-slate-950 text-[#FFE600] flex items-center justify-center text-[10px] font-bold">2</span>
-            <span>Align the red laser reticle over the barcode.</span>
+            <span>Line up the barcode inside the camera frame.</span>
           </div>
           <div className="flex items-center gap-2.5 text-xs font-semibold text-slate-800">
             <span className="w-5 h-5 rounded-full bg-slate-950 text-[#FFE600] flex items-center justify-center text-[10px] font-bold">3</span>
-            <span>See the cheapest supermarket in your neighborhood in real-time.</span>
+            <span>See the lowest price across nearby South African supermarkets.</span>
           </div>
         </div>
       )
     },
     {
       title: "Split-Basket Savings",
-      subtitle: "Cut Your Monthly Grocery Bill",
+      subtitle: "Lower Your Monthly Grocery Bill",
       badge: "STEP 3 OF 3",
-      description: "Build your weekly shopping list. chuse. automatically recommends private-label swaps (e.g. Simple Truth, Housebrand) and multi-buys to save up to 25%.",
+      description: "Build your weekly shopping list. chuse. highlights store-brand swaps (like Simple Truth and Housebrand) and multi-buys so you keep more Rands in your pocket.",
       icon: ShoppingBag,
       iconBg: "bg-emerald-100 text-emerald-700",
       content: (
         <div className="my-2 bg-amber-50/70 border border-amber-200/80 rounded-xl p-3.5 space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-amber-950">Average South African Basket Savings</span>
-            <span className="text-xs font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Save ~R84.50</span>
+            <span className="text-xs font-bold text-amber-950">Typical Weekly Basket Savings</span>
+            <span className="text-xs font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full tabular-nums">Save ~R84.50</span>
           </div>
           <p className="text-xs text-amber-900 leading-relaxed">
-            Compare delivery app prices (Checkers Sixty60, Pick n Pay asap!) vs in-store shelf tags with 1-tap toggling.
+            Switch between Delivery Apps (Checkers Sixty60, Pick n Pay ASAP!) and In-Store Shelf pricing with one tap.
           </p>
         </div>
       )

@@ -1,5 +1,7 @@
+import difflib
 import json
 import os
+import re
 from typing import Any, Dict, List, Optional
 
 import httpx
@@ -28,6 +30,7 @@ STORE_NAMES: Dict[str, str] = {
     "boxer": "Boxer Superstores",
 }
 
+# Consistent delivery fees (ZAR) matching the Node BFF
 DELIVERY_FEES: Dict[str, float] = {
     "checkers": 35.0,
     "pnp": 35.0,
@@ -41,12 +44,13 @@ DELIVERY_FEES: Dict[str, float] = {
 LOYALTY_LABELS: Dict[str, str] = {
     "checkers": "Checkers Xtra Savings",
     "pnp": "Smart Shopper",
-    "woolworths": "W-Rewards",
+    "woolworths": "WRewards",
     "spar": "SPAR Rewards",
     "shoprite": "Shoprite Xtra Savings",
+    "foodlovers": "Fresh Society",
+    "boxer": "Boxer Rewards",
 }
 
-# Resolve catalog JSON once for fast serverless cold starts
 _WORKSPACE_ROOT = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "..", "..", "..")
 )
@@ -82,6 +86,11 @@ def _load_catalog_by_id() -> Dict[str, Dict[str, Any]]:
     return _CATALOG_BY_ID
 
 
+def _normalize_sku_text(value: str) -> str:
+    cleaned = re.sub(r"[^a-z0-9\s]", " ", (value or "").lower())
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
 class BasketPriceItem(BaseModel):
     storeId: str
     price: float
@@ -103,7 +112,7 @@ class ChatHistoryItem(BaseModel):
     text: str
 
 
-class AIWizardRequest(BaseModel):
+class MealPlannerRequest(BaseModel):
     message: str
     basket: List[BasketProductItem] = Field(default_factory=list)
     loyaltyCards: Dict[str, bool] = Field(default_factory=dict)
@@ -121,6 +130,12 @@ class OptimizeRequest(BaseModel):
     excludedStores: List[str] = Field(default_factory=list)
     loyaltyCards: Dict[str, bool] = Field(default_factory=dict)
     includeDelivery: bool = False
+
+
+class FuzzyMatchRequest(BaseModel):
+    query: str
+    limit: int = Field(default=5, ge=1, le=20)
+    minScore: float = Field(default=0.45, ge=0.0, le=1.0)
 
 
 def _effective_price(
@@ -238,8 +253,8 @@ def _summarize_basket(
     }
 
 
-def _build_smart_fallback_reply(
-    payload: AIWizardRequest, summary: Dict[str, Any]
+def _build_deterministic_reply(
+    payload: MealPlannerRequest, summary: Dict[str, Any]
 ) -> str:
     lower_msg = payload.message.lower()
     active_cards = [
@@ -250,7 +265,7 @@ def _build_smart_fallback_reply(
     cards_line = (
         f"Active loyalty cards factored in: **{', '.join(active_cards)}**."
         if active_cards
-        else "Tip: Toggle your **Checkers Xtra Savings** or **Smart Shopper** cards in Settings to unlock member-only shelf specials."
+        else "Tip: Link your **Checkers Xtra Savings** or **Smart Shopper** cards in Settings to include member-only specials."
     )
 
     best_single = summary.get("cheapestSingleStore")
@@ -263,47 +278,46 @@ def _build_smart_fallback_reply(
 
         if "split" in lower_msg or "cheapest" in lower_msg or "optim" in lower_msg:
             return (
-                f"**Howzit from {payload.province}!** Here is your sharpest basket breakdown in ZAR:\n\n"
-                f"- **Best Single Store:** **{best_single['storeName']}** at **R{best_single['total']:.2f}**\n"
-                f"- **Optimal Split Basket:** **R{summary['splitTotal']:.2f}** across **{', '.join(summary['splitStores'])}** "
-                f"(saves **R{summary['splitSavings']:.2f}** vs. shopping at one store)\n\n"
-                f"**Cheapest picks per item:**\n{item_lines}\n\n"
+                f"Here is your basket breakdown for **{payload.province}**:\n\n"
+                f"- **Cheapest single store:** **{best_single['storeName']}** at **R{best_single['total']:.2f}**\n"
+                f"- **Split basket total:** **R{summary['splitTotal']:.2f}** across **{', '.join(summary['splitStores'])}** "
+                f"(saves **R{summary['splitSavings']:.2f}** vs. one store)\n\n"
+                f"**Lowest prices per item:**\n{item_lines}\n\n"
                 f"{cards_line}"
             )
 
         if "swap" in lower_msg or "house" in lower_msg or "brand" in lower_msg:
             return (
-                f"**Lekker!** Swapping branded items in your **{summary['itemCount']}-item** basket to SA house-brands can trim another **15%–22%** off your **R{best_single['total']:.2f}** total:\n\n"
-                f"- **Checkers:** Swap to **Housebrand** or **Simple Truth** (especially on milk, pantry staples, and cereals)\n"
-                f"- **Pick n Pay:** Look for **No Name** & **PnP Livewell** Smart Shopper combos\n"
+                f"Swapping branded items in your **{summary['itemCount']}-item** basket to store brands typically trims **15%–22%** off a **R{best_single['total']:.2f}** total:\n\n"
+                f"- **Checkers:** Housebrand or Simple Truth\n"
+                f"- **Pick n Pay:** No Name and Smart Shopper combos\n"
                 f"- **Shoprite / Boxer:** Bulk 2kg–10kg staples (maize meal, rice, cooking oil) usually beat smaller packs by 12%+\n\n"
                 f"{cards_line}"
             )
 
         return (
-            f"**Howzit!** Looking at your **{summary['itemCount']}-item** basket in **{payload.province}**:\n\n"
+            f"Summary of your **{summary['itemCount']}-item** basket in **{payload.province}**:\n\n"
             f"- **Lowest single-store total:** **{best_single['storeName']}** at **R{best_single['total']:.2f}**\n"
-            f"- **Multi-store split total:** **R{summary['splitTotal']:.2f}** (extra **R{summary['splitSavings']:.2f}** saved)\n\n"
+            f"- **Split-store total:** **R{summary['splitTotal']:.2f}** (saves **R{summary['splitSavings']:.2f}**)\n\n"
             f"**Top picks from your basket:**\n{item_lines}\n\n"
-            f"{cards_line}\n\n"
-            f"Ask me to **split your basket**, suggest **house-brand swaps**, or plan a **budget meal** around these items!"
+            f"{cards_line}"
         )
 
     if "swap" in lower_msg or "house" in lower_msg:
         return (
-            f"**Lekker!** House-brand swaps are the quickest way to beat food inflation in **{payload.province}** 🛒\n\n"
-            f"- **Checkers Housebrand / Simple Truth** for dairy, oats, and tinned staples\n"
-            f"- **PnP No Name** for sugar, flour, rice, and household cleaning\n"
-            f"- **SPAR Brand** & **Boxer** bulk packs for maize meal and cooking oil\n\n"
-            f"Add a few items to your basket and I'll calculate exact ZAR savings for your list!"
+            f"Swapping to store brands is one of the quickest ways to lower a grocery bill in **{payload.province}**:\n\n"
+            f"- **Checkers:** Housebrand or Simple Truth for dairy, oats, and tinned staples\n"
+            f"- **Pick n Pay:** No Name for sugar, flour, rice, and household cleaning\n"
+            f"- **SPAR & Boxer:** SPAR Brand and bulk packs for maize meal and cooking oil\n\n"
+            f"Add a few items to your basket to calculate exact Rand savings."
         )
 
     return (
-        f"**Howzit!** I'm the **chuse. Saving Wizard** for **{payload.province}**.\n\n"
-        f"Add a few everyday staples (like milk, bread, eggs, rice, or coffee) to your basket, and I'll compare **Checkers, Pick n Pay, Woolworths, Shoprite, SPAR, Food Lover's Market, and Boxer** to show you:\n"
-        f"- Your cheapest single store vs. split-basket savings in **ZAR**\n"
-        f"- Smart house-brand swaps & loyalty card deals\n"
-        f"- Budget-friendly SA meal ideas using items on special\n\n"
+        f"I'm the **chuse. Meal & Basket Planner** for **{payload.province}**.\n\n"
+        f"Add everyday staples (like milk, bread, eggs, rice, or coffee) to your basket to compare **Checkers, Pick n Pay, Woolworths, Shoprite, SPAR, Food Lover's Market, and Boxer**:\n"
+        f"- Cheapest single store vs. split-basket savings in **ZAR**\n"
+        f"- Store-brand swaps and loyalty card specials\n"
+        f"- Budget-friendly meal ideas built from current specials\n\n"
         f"{cards_line}"
     )
 
@@ -314,11 +328,11 @@ async def _call_gemini(
     contents: List[Dict[str, Any]],
 ) -> Optional[str]:
     models_to_try = ["gemini-2.5-flash", "gemini-2.0-flash"]
-    headers = {"Content-Type": "application/json", "User-Agent": "chuse-ai-wizard/1.0"}
+    headers = {"Content-Type": "application/json", "User-Agent": "chuse-planner/2.0"}
     body = {
         "system_instruction": {"parts": [{"text": system_instruction}]},
         "contents": contents,
-        "generationConfig": {"temperature": 0.6, "maxOutputTokens": 900},
+        "generationConfig": {"temperature": 0.5, "maxOutputTokens": 900},
     }
 
     async with httpx.AsyncClient(timeout=20.0) as client:
@@ -346,9 +360,73 @@ async def _call_gemini(
     return None
 
 
+@router.post("/sku/fuzzy-match")
+def fuzzy_match_sku(payload: FuzzyMatchRequest):
+    """Cross-store fuzzy SKU matching for data ingestion & reconciliation."""
+    catalog = _load_catalog_by_id()
+    norm_query = _normalize_sku_text(payload.query)
+    if not norm_query:
+        return {"query": payload.query, "matches": []}
+
+    scored: List[Dict[str, Any]] = []
+    for prod in catalog.values():
+        candidate_text = _normalize_sku_text(
+            f"{prod.get('name', '')} {prod.get('unit', '')}"
+        )
+        ratio = difflib.SequenceMatcher(None, norm_query, candidate_text).ratio()
+        if norm_query in candidate_text:
+            ratio = max(ratio, 0.85)
+        if ratio >= payload.minScore:
+            scored.append(
+                {
+                    "productId": prod.get("id"),
+                    "name": prod.get("name"),
+                    "unit": prod.get("unit", ""),
+                    "barcode": prod.get("barcode", ""),
+                    "score": round(ratio, 3),
+                }
+            )
+
+    scored.sort(key=lambda item: item["score"], reverse=True)
+    return {"query": payload.query, "matches": scored[: payload.limit]}
+
+
+@router.get("/price-timing/{product_id}")
+def evaluate_price_timing(product_id: str):
+    """Price-timing guidance comparing current lowest price vs cross-store spread."""
+    catalog = _load_catalog_by_id()
+    prod = catalog.get(product_id)
+    if not prod:
+        raise HTTPException(status_code=404, detail="Product not found in catalog")
+
+    prices = [
+        float(p["price"])
+        for p in prod.get("prices", [])
+        if p.get("inStock", True) and float(p.get("price") or 0) > 0
+    ]
+    if not prices:
+        raise HTTPException(status_code=404, detail="No active store prices found")
+
+    min_p = min(prices)
+    max_p = max(prices)
+    avg_p = round(sum(prices) / len(prices), 2)
+    spread_pct = round(((max_p - min_p) / max_p) * 100, 1) if max_p > 0 else 0.0
+    verdict = "buy_now" if spread_pct >= 12.0 else "fair_price"
+
+    return {
+        "productId": product_id,
+        "productName": prod.get("name"),
+        "lowestPriceZar": round(min_p, 2),
+        "averagePriceZar": avg_p,
+        "highestPriceZar": round(max_p, 2),
+        "crossStoreSpreadPct": spread_pct,
+        "verdict": verdict,
+    }
+
+
 @router.post("/ai-wizard")
-async def ai_wizard(payload: AIWizardRequest):
-    """Gemini-powered South African grocery savings coach with deterministic ZAR fallback."""
+async def meal_and_basket_planner(payload: MealPlannerRequest):
+    """Grounded South African grocery planner with deterministic ZAR fallback."""
     message = (payload.message or "").strip()
     if not message:
         raise HTTPException(status_code=400, detail="Missing message parameter")
@@ -367,15 +445,15 @@ async def ai_wizard(payload: AIWizardRequest):
             if enabled
         ]
         system_instruction = (
-            "You are the chuse. Saving Wizard — a sharp, friendly South African grocery budget coach.\n"
+            "You are the chuse. Meal & Basket Planner for South African grocery shoppers.\n"
             "You compare prices in South African Rand (ZAR / R) across Checkers, Pick n Pay, Woolworths, "
             "Shoprite, SPAR, Food Lover's Market, and Boxer Superstores.\n"
-            f"Shopper Province/Region: {payload.province}\n"
+            f"Shopper Province/Region: {str(payload.province)[:64]}\n"
             f"Active Loyalty Cards: {', '.join(active_cards) if active_cards else 'None enabled'}\n"
-            "Use natural, helpful South African phrasing ('Howzit', 'lekker', 'R') without overdoing slang. "
-            "Always cite real Rand amounts from the basket data provided below when available, and format responses cleanly with markdown bullets.\n\n"
+            "Write directly and practically with zero buzzwords or forced slang. "
+            "Always cite real Rand amounts from the basket summary provided below, and format clearly with markdown bullets.\n\n"
             f"Computed Basket Summary:\n{json.dumps(summary, indent=2)}\n\n"
-            f"Current Basket Items:\n{json.dumps([b.model_dump() for b in payload.basket], indent=2)}"
+            f"Current Basket Items:\n{json.dumps([b.model_dump() for b in payload.basket[:50]], indent=2)}"
         )
 
         contents: List[Dict[str, Any]] = []
@@ -394,11 +472,11 @@ async def ai_wizard(payload: AIWizardRequest):
                 "basketSummary": summary,
             }
 
-    fallback_reply = _build_smart_fallback_reply(payload, summary)
+    fallback_reply = _build_deterministic_reply(payload, summary)
     return {
         "reply": fallback_reply,
         "text": fallback_reply,
-        "source": "smart-fallback",
+        "source": "deterministic-fallback",
         "basketSummary": summary,
     }
 
@@ -424,7 +502,6 @@ def optimize_basket(payload: OptimizeRequest):
     if not hydrated:
         return {"singleStoreBest": None, "splitStoreBest": None}
 
-    # 1. Evaluate every allowed store as a single-store trip
     store_candidates = []
     for store_id in allowed_stores:
         subtotal = 0.0
@@ -469,7 +546,6 @@ def optimize_basket(payload: OptimizeRequest):
         store_candidates.sort(key=lambda c: (len(c["missingItems"]), c["total"]))
         single_store_best = store_candidates[0]
 
-    # 2. Evaluate optimal multi-store split allocation
     allocations: List[Dict[str, Any]] = []
     split_subtotal = 0.0
     used_stores = set()

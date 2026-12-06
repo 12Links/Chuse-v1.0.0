@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import {
   BrowserRouter as Router,
   Routes,
@@ -9,19 +9,10 @@ import {
   useSearchParams
 } from 'react-router-dom';
 import { Product, BasketItem, UserProfile, StoreId, ChuseReceipt } from './types';
-import InteractiveSpecialDeals from './components/InteractiveSpecialDeals';
 import ProductCatalog from './components/ProductCatalog';
-import StatsDashboard from './components/StatsDashboard';
-import BarcodeScanner from './components/BarcodeScanner';
-import { AuthenticationPage } from './components/AuthenticationPage';
-import SettingsPage from './components/SettingsPage';
 import { SafeAvatar } from './components/ui/SafeAvatar';
-import ShoppingListsManager from './components/ShoppingListsManager';
-import PriceDiscrepancyReporter from './components/PriceDiscrepancyReporter';
-import AISavingsWizard from './components/AISavingsWizard';
 import CartDrawer from './components/CartDrawer';
 import HeroPromos from './components/HeroPromos';
-import { ReceiptModal } from './components/ReceiptModal';
 import { getCurrentReceipt } from './lib/receiptStorage';
 import { supabase } from './lib/supabase';
 import { getCurrentUserProfile, loginUser, syncBasket } from './lib/api';
@@ -48,7 +39,39 @@ import {
   initNotificationService,
   checkAndNotifyPriceDrops
 } from './lib/notificationService';
-import initialProductsData from './data/initialProducts.json';
+import { useCatalogData } from './hooks/useCatalogData';
+import { useTheme } from './hooks/useTheme';
+import { triggerHaptic } from './lib/haptics';
+import { computeBestSplitSummary } from './features/basket/basketUtils';
+import { FloatingSplitPill } from './features/basket/FloatingSplitPill';
+import { Skeleton } from './components/ui/skeleton';
+
+const InteractiveSpecialDeals = lazy(() => import('./components/InteractiveSpecialDeals'));
+const StatsDashboard = lazy(() => import('./components/StatsDashboard'));
+const BarcodeScanner = lazy(() => import('./components/BarcodeScanner'));
+const AuthenticationPage = lazy(() =>
+  import('./components/AuthenticationPage').then((m) => ({ default: m.AuthenticationPage }))
+);
+const SettingsPage = lazy(() => import('./components/SettingsPage'));
+const ShoppingListsManager = lazy(() => import('./components/ShoppingListsManager'));
+const PriceDiscrepancyReporter = lazy(() => import('./components/PriceDiscrepancyReporter'));
+const AISavingsWizard = lazy(() => import('./components/AISavingsWizard'));
+const ReceiptModal = lazy(() =>
+  import('./components/ReceiptModal').then((m) => ({ default: m.ReceiptModal }))
+);
+
+function RouteSkeletonFallback() {
+  return (
+    <div className="space-y-4 py-4">
+      <Skeleton className="h-24 w-full rounded-2xl" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <Skeleton className="h-44 rounded-2xl" />
+        <Skeleton className="h-44 rounded-2xl" />
+        <Skeleton className="h-44 rounded-2xl" />
+      </div>
+    </div>
+  );
+}
 import {
   ShoppingBag,
   MapPin,
@@ -146,18 +169,14 @@ function MainPage({ user, setUser }: MainPageProps) {
   const setInspectProductParam = (prodId: string | null) =>
     updateCatalogParams({ product: prodId });
 
-  const [products, setProducts] = useState<Product[]>(() => {
-    try {
-      const savedProducts = localStorage.getItem('sa_price_compare_products');
-      if (savedProducts) {
-        const parsed = JSON.parse(savedProducts);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
-        }
-      }
-    } catch {}
-    return (initialProductsData as Product[]) || [];
-  });
+  const {
+    products,
+    isLoadingCatalog,
+    isSearchingRealTime,
+    searchError,
+    saveProducts,
+    searchRealStorePricing,
+  } = useCatalogData();
   const [basket, setBasket] = useState<BasketItem[]>([]);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
 
@@ -186,10 +205,7 @@ function MainPage({ user, setUser }: MainPageProps) {
   const [isFulfillmentModalOpen, setIsFulfillmentModalOpen] = useState(false);
   const [isNearbyStoresModalOpen, setIsNearbyStoresModalOpen] = useState(false);
 
-  const [isSearchingRealTime, setIsSearchingRealTime] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
-
-  // Escape-to-close for Report Modal and AI Wizard Sheet
+  // Escape-to-close for Report Modal and Meal Planner Sheet
   useEffect(() => {
     if (!isReportModalOpen && !isAiWizardOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -202,83 +218,7 @@ function MainPage({ user, setUser }: MainPageProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isReportModalOpen, isAiWizardOpen]);
 
-  const searchRealStorePricing = async (query: string) => {
-    if (!query.trim()) return;
-    setIsSearchingRealTime(true);
-    setSearchError(null);
-    try {
-      let res = await fetch('/api/products/search', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query })
-      });
-      if (!res.ok || res.headers.get('content-type')?.includes('text/html')) {
-        res = await fetch('https://chuse-chi.vercel.app/api/products/search', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query })
-        });
-      }
-      if (!res.ok) {
-        throw new Error('Server failed to query live South African retail indexes.');
-      }
-      const newProducts: Product[] = await res.json();
-      if (newProducts && newProducts.length > 0) {
-        const newIds = new Set(newProducts.map(p => p.id));
-        const filteredExisting = products.filter(p => !newIds.has(p.id));
-        saveProducts([...newProducts, ...filteredExisting]);
-      } else {
-        setSearchError('No products indexed for this term. Try staples like coffee, milk, or bread.');
-      }
-    } catch (err: any) {
-      const q = query.trim().toLowerCase();
-      const localMatches = (initialProductsData as Product[]).filter(
-        p => p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)
-      );
-      if (localMatches.length > 0) {
-        const newIds = new Set(localMatches.map(p => p.id));
-        const filteredExisting = products.filter(p => !newIds.has(p.id));
-        saveProducts([...localMatches, ...filteredExisting]);
-      } else {
-        setSearchError(err.message || 'Could not connect to live retail database indices.');
-      }
-    } finally {
-      setIsSearchingRealTime(false);
-    }
-  };
-
   useEffect(() => {
-    try {
-      const savedProducts = localStorage.getItem('sa_price_compare_products');
-      if (savedProducts) {
-        const parsed = JSON.parse(savedProducts);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setProducts(parsed);
-        }
-      }
-    } catch {
-      setProducts((initialProductsData as Product[]) || []);
-    }
-
-    const fetchLiveProducts = async () => {
-      try {
-        let res = await fetch('/api/products');
-        if (!res.ok || res.headers.get('content-type')?.includes('text/html')) {
-          res = await fetch('https://chuse-chi.vercel.app/api/products');
-        }
-        if (res.ok) {
-          const serverProds: Product[] = await res.json();
-          if (Array.isArray(serverProds) && serverProds.length > 0) {
-            setProducts(serverProds);
-            localStorage.setItem('sa_price_compare_products', JSON.stringify(serverProds));
-          }
-        }
-      } catch {
-        // Silent background sync fallback
-      }
-    };
-    fetchLiveProducts();
-
     // High-accuracy GPS startup lock with multi-sample refinement + live reverse geocoding
     let isLocationEffectActive = true;
     const applyResolvedLocation = (resolved: ReturnType<typeof resolveLocationFromCoordinates>) => {
@@ -371,11 +311,6 @@ function MainPage({ user, setUser }: MainPageProps) {
     }
   }, [products]);
 
-  const saveProducts = (updatedProducts: Product[]) => {
-    setProducts(updatedProducts);
-    localStorage.setItem('sa_price_compare_products', JSON.stringify(updatedProducts));
-  };
-
   const saveBasket = async (updatedBasket: BasketItem[]) => {
     setBasket(updatedBasket);
     await pushBasketUpdate(updatedBasket);
@@ -388,6 +323,7 @@ function MainPage({ user, setUser }: MainPageProps) {
   };
 
   const addToBasket = (productId: string) => {
+    triggerHaptic('light');
     const prod = products.find(p => p.id === productId);
     const existing = basket.find(item => item.productId === productId);
     const updated = existing
@@ -402,6 +338,7 @@ function MainPage({ user, setUser }: MainPageProps) {
   };
 
   const addMultipleToBasket = (productIds: string[]) => {
+    triggerHaptic('light');
     let updated = [...basket];
     productIds.forEach(pid => {
       const existing = updated.find(i => i.productId === pid);
@@ -500,6 +437,11 @@ function MainPage({ user, setUser }: MainPageProps) {
     return savings;
   }, [basket, products]);
 
+  const bestSplitSummary = useMemo(
+    () => computeBestSplitSummary(basket, products),
+    [basket, products]
+  );
+
   const handleSaveFulfillment = (newSettings: FulfillmentSettings) => {
     setFulfillmentSettings(newSettings);
     localStorage.setItem('sa_fulfillment_settings', JSON.stringify(newSettings));
@@ -515,7 +457,7 @@ function MainPage({ user, setUser }: MainPageProps) {
   return (
     <div
       id="chuse-container"
-      className="min-h-dvh bg-[#F8FAFC] text-slate-900 font-sans selection:bg-[#FFE600] selection:text-slate-950 w-full max-w-full overflow-x-clip"
+      className="min-h-dvh bg-[var(--surface)] text-[var(--text-primary)] font-sans selection:bg-[#FFE600] selection:text-slate-950 w-full max-w-full overflow-x-clip"
     >
       {/* Screen-reader live region for basket announcements */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
@@ -523,7 +465,7 @@ function MainPage({ user, setUser }: MainPageProps) {
       </div>
 
       {/* Sticky Utility Header */}
-      <header className="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 w-full pt-safe px-safe">
+      <header className="bg-[var(--surface-elevated)]/95 backdrop-blur-md border-b border-[var(--border-subtle)] sticky top-0 z-30 w-full pt-safe px-safe">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-1.5 sm:py-2">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
             {/* Brand + Location Trigger + Mobile Right Actions */}
@@ -537,34 +479,43 @@ function MainPage({ user, setUser }: MainPageProps) {
                   }}
                   className="flex items-center min-h-[40px] pr-1 cursor-pointer shrink-0"
                 >
-                  <span className="text-2xl font-black font-display lowercase tracking-tight text-slate-950 leading-none">
+                  <span className="text-2xl font-black font-display lowercase tracking-tight text-[var(--text-primary)] leading-none">
                     chuse<span className="text-[#FFE600] text-3xl font-black">.</span>
                   </span>
                 </Link>
 
-                {/* Header Location & Fulfillment Selector Pill */}
+                {/* Header Location & Animated Pricing Mode Pill */}
                 <button
                   type="button"
                   onClick={() => setIsFulfillmentModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl bg-slate-100 hover:bg-slate-200/80 active:bg-slate-200 border border-slate-200 text-slate-800 text-xs font-semibold transition-colors cursor-pointer max-w-[185px] sm:max-w-[225px]"
-                  title="Change suburb or delivery vs in-store mode"
-                  aria-label="Select suburb and fulfillment mode"
+                  className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl bg-[var(--surface-muted)] hover:opacity-90 border border-[var(--border-subtle)] text-[var(--text-primary)] text-xs font-semibold transition-colors cursor-pointer max-w-[185px] sm:max-w-[240px]"
+                  title="Change suburb or delivery vs in-store pricing"
+                  aria-label="Select suburb and pricing mode"
                 >
-                  <MapPin className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                  <MapPin className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
                   <span className="truncate">{fulfillmentSettings.suburb}</span>
-                  <span className="hidden lg:inline-flex items-center gap-1 text-slate-500 font-medium shrink-0">
-                    ·{' '}
-                    {fulfillmentSettings.mode === 'deliveryApp' ? (
-                      <>
-                        <Truck className="w-3 h-3" /> Delivery
-                      </>
-                    ) : (
-                      <>
-                        <Store className="w-3 h-3" /> In-Store
-                      </>
-                    )}
-                  </span>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.span
+                      key={fulfillmentSettings.mode}
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 4 }}
+                      transition={{ duration: 0.16 }}
+                      className="hidden lg:inline-flex items-center gap-1 text-[var(--text-secondary)] font-medium shrink-0"
+                    >
+                      ·{' '}
+                      {fulfillmentSettings.mode === 'deliveryApp' ? (
+                        <>
+                          <Truck className="w-3 h-3" /> Delivery
+                        </>
+                      ) : (
+                        <>
+                          <Store className="w-3 h-3" /> In-Store
+                        </>
+                      )}
+                    </motion.span>
+                  </AnimatePresence>
+                  <ChevronDown className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
                 </button>
               </div>
 
@@ -631,11 +582,11 @@ function MainPage({ user, setUser }: MainPageProps) {
               <button
                 type="button"
                 onClick={() => setIsAiWizardOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-[0.98] text-slate-900 border border-slate-200 font-semibold text-xs cursor-pointer transition-all"
-                title="Open Basket Helper"
+                className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl bg-[var(--surface-muted)] hover:opacity-90 active:scale-[0.98] text-[var(--text-primary)] border border-[var(--border-subtle)] font-semibold text-xs cursor-pointer transition-all"
+                title="Open Meal Planner"
               >
-                <MessageSquareText className="w-4 h-4 text-slate-700" />
-                <span className="hidden lg:inline">Basket Helper</span>
+                <MessageSquareText className="w-4 h-4 text-[var(--text-secondary)]" />
+                <span className="hidden lg:inline">Meal Planner</span>
               </button>
 
               {user ? (
@@ -747,6 +698,7 @@ function MainPage({ user, setUser }: MainPageProps) {
                 updateQuantity={updateQuantity}
                 removeFromBasket={removeFromBasket}
                 onSearchRealTime={searchRealStorePricing}
+                isLoadingCatalog={isLoadingCatalog}
                 isSearchingRealTime={isSearchingRealTime}
                 searchError={searchError}
                 externalSearchTerm={globalSearchTerm}
@@ -765,66 +717,74 @@ function MainPage({ user, setUser }: MainPageProps) {
             )}
 
             {activeTab === 'specials' && (
-              <InteractiveSpecialDeals
-                products={products}
-                addToBasket={addToBasket}
-                updateQuantity={updateQuantity}
-                removeFromBasket={removeFromBasket}
-                basket={basket}
-                onAddLiveProducts={handleAddLiveProducts}
-              />
+              <Suspense fallback={<RouteSkeletonFallback />}>
+                <InteractiveSpecialDeals
+                  products={products}
+                  addToBasket={addToBasket}
+                  updateQuantity={updateQuantity}
+                  removeFromBasket={removeFromBasket}
+                  basket={basket}
+                  onAddLiveProducts={handleAddLiveProducts}
+                />
+              </Suspense>
             )}
 
             {activeTab === 'lists' && (
-              <ShoppingListsManager
-                products={products}
-                onAddToBasket={addToBasket}
-                currentBasket={basket}
-              />
+              <Suspense fallback={<RouteSkeletonFallback />}>
+                <ShoppingListsManager
+                  products={products}
+                  onAddToBasket={addToBasket}
+                  currentBasket={basket}
+                />
+              </Suspense>
             )}
 
             {activeTab === 'stats' && (
-              <StatsDashboard
-                products={products}
-                basket={basket}
-                onAddEssentialBasket={addMultipleToBasket}
-              />
+              <Suspense fallback={<RouteSkeletonFallback />}>
+                <StatsDashboard
+                  products={products}
+                  basket={basket}
+                  onAddEssentialBasket={addMultipleToBasket}
+                />
+              </Suspense>
             )}
 
             {activeTab === 'settings' && (
-              <SettingsPage
-                user={user}
-                onUpdateUser={(updated) => {
-                  setUser(updated);
-                  try {
-                    localStorage.setItem('sa_user_profile', JSON.stringify(updated));
-                  } catch {}
-                }}
-                onLogout={async () => {
-                  try {
-                    await supabase.auth.signOut();
-                  } catch (e) {
-                    console.error('Supabase signOut failed', e);
-                  }
-                  setUser(null);
-                  localStorage.removeItem('sa_user_profile');
-                  localStorage.removeItem('supabase_token');
-                  navigateToTab('catalog');
-                }}
-                onClearBasket={clearBasket}
-                products={products}
-                onUpdateProducts={saveProducts}
-                fulfillmentSettings={fulfillmentSettings}
-                onOpenFulfillmentModal={() => setIsFulfillmentModalOpen(true)}
-                onOpenNearbyStoresModal={() => setIsNearbyStoresModalOpen(true)}
-                onManualSyncCart={async () => {
-                  const cloud = await fetchLatestBasket();
-                  if (cloud) {
-                    setBasket(cloud);
-                    toast.success('Basket synced from cloud');
-                  }
-                }}
-              />
+              <Suspense fallback={<RouteSkeletonFallback />}>
+                <SettingsPage
+                  user={user}
+                  onUpdateUser={(updated) => {
+                    setUser(updated);
+                    try {
+                      localStorage.setItem('sa_user_profile', JSON.stringify(updated));
+                    } catch {}
+                  }}
+                  onLogout={async () => {
+                    try {
+                      await supabase.auth.signOut();
+                    } catch (e) {
+                      console.error('Supabase signOut failed', e);
+                    }
+                    setUser(null);
+                    localStorage.removeItem('sa_user_profile');
+                    localStorage.removeItem('supabase_token');
+                    navigateToTab('catalog');
+                  }}
+                  onClearBasket={clearBasket}
+                  products={products}
+                  onUpdateProducts={saveProducts}
+                  fulfillmentSettings={fulfillmentSettings}
+                  onOpenFulfillmentModal={() => setIsFulfillmentModalOpen(true)}
+                  onOpenNearbyStoresModal={() => setIsNearbyStoresModalOpen(true)}
+                  onManualSyncCart={async () => {
+                    const cloud = await fetchLatestBasket();
+                    if (cloud) {
+                      setBasket(cloud);
+                      toast.success('Basket synced from cloud');
+                    }
+                  }}
+                />
+              </Suspense>
             )}
           </motion.div>
         </AnimatePresence>
@@ -899,10 +859,10 @@ function MainPage({ user, setUser }: MainPageProps) {
                   </div>
                   <div>
                     <span className="text-sm font-bold text-slate-950 block leading-tight">
-                      Basket Helper
+                      Meal &amp; Basket Planner
                     </span>
                     <span className="text-xs text-slate-500">
-                      Compare totals, store-brand swaps &amp; budget meals in Rands
+                      Budget meal ideas, store-brand swaps &amp; basket splits in Rands
                     </span>
                   </div>
                 </div>
@@ -916,37 +876,45 @@ function MainPage({ user, setUser }: MainPageProps) {
                 </button>
               </div>
 
-              <AISavingsWizard
-                products={products}
-                basket={basket}
-                user={user}
-                onAuthRequest={() => {
-                  setIsAiWizardOpen(false);
-                  navigate('/auth');
-                }}
-              />
+              <Suspense fallback={<RouteSkeletonFallback />}>
+                <AISavingsWizard
+                  products={products}
+                  basket={basket}
+                  user={user}
+                  onAuthRequest={() => {
+                    setIsAiWizardOpen(false);
+                    navigate('/auth');
+                  }}
+                />
+              </Suspense>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
 
       {/* Till Slip Receipt Modal */}
-      <ReceiptModal
-        receipt={activeReceipt}
-        isOpen={isReceiptModalOpen}
-        onClose={() => setIsReceiptModalOpen(false)}
-      />
+      {isReceiptModalOpen && (
+        <Suspense fallback={null}>
+          <ReceiptModal
+            receipt={activeReceipt}
+            isOpen={isReceiptModalOpen}
+            onClose={() => setIsReceiptModalOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {/* Barcode Scanner Modal */}
       {isBarcodeModalOpen && (
-        <BarcodeScanner
-          products={products}
-          isOpen={isBarcodeModalOpen}
-          onClose={() => setIsBarcodeModalOpen(false)}
-          onAddToBasket={(id) => {
-            addToBasket(id);
-          }}
-        />
+        <Suspense fallback={null}>
+          <BarcodeScanner
+            products={products}
+            isOpen={isBarcodeModalOpen}
+            onClose={() => setIsBarcodeModalOpen(false)}
+            onAddToBasket={(id) => {
+              addToBasket(id);
+            }}
+          />
+        </Suspense>
       )}
 
       {/* Embedded Price Discrepancy Reporter Modal */}
@@ -970,7 +938,9 @@ function MainPage({ user, setUser }: MainPageProps) {
               </button>
             </div>
 
-            <PriceDiscrepancyReporter products={products} />
+            <Suspense fallback={<RouteSkeletonFallback />}>
+              <PriceDiscrepancyReporter products={products} />
+            </Suspense>
           </div>
         </div>
       )}
@@ -1016,6 +986,13 @@ function MainPage({ user, setUser }: MainPageProps) {
         }}
       />
 
+      {/* Sticky Floating Best-Split Summary Pill */}
+      <FloatingSplitPill
+        summary={bestSplitSummary}
+        hidden={isCartOpen || isAiWizardOpen || isFulfillmentModalOpen || isNearbyStoresModalOpen}
+        onOpenCart={() => setIsCartOpen(true)}
+      />
+
       {/* Unified Mobile Bottom Navigation Bar (md:hidden) */}
       <MobileBottomNav
         activeTab={activeTab}
@@ -1035,10 +1012,7 @@ function MainPage({ user, setUser }: MainPageProps) {
 }
 
 export default function App() {
-  useEffect(() => {
-    document.documentElement.classList.remove('dark');
-    localStorage.removeItem('theme');
-  }, []);
+  const { resolvedTheme } = useTheme();
 
   const [user, setUser] = useState<UserProfile | null | undefined>(undefined);
 
@@ -1126,14 +1100,21 @@ export default function App() {
 
   return (
     <Router>
-      <Toaster theme="light" position="top-center" richColors closeButton />
+      <Toaster theme={resolvedTheme} position="top-center" richColors closeButton />
       <Routes>
         <Route path="/" element={<MainPage user={user} setUser={setUser} />} />
         <Route path="/specials" element={<MainPage user={user} setUser={setUser} />} />
         <Route path="/lists" element={<MainPage user={user} setUser={setUser} />} />
         <Route path="/index" element={<MainPage user={user} setUser={setUser} />} />
         <Route path="/settings" element={<MainPage user={user} setUser={setUser} />} />
-        <Route path="/auth" element={<AuthenticationPage setUser={setUser} />} />
+        <Route
+          path="/auth"
+          element={
+            <Suspense fallback={<RouteSkeletonFallback />}>
+              <AuthenticationPage setUser={setUser} />
+            </Suspense>
+          }
+        />
         <Route path="*" element={<MainPage user={user} setUser={setUser} />} />
       </Routes>
     </Router>

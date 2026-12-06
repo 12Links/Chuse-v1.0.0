@@ -31,6 +31,7 @@ import {
 import { Product, StoreId } from '../types';
 import { RETAILER_THEMES } from '../lib/retailerTokens';
 import { getNearestBranchForStore, getSavedOrFallbackCoordinates } from '../lib/locationService';
+import { triggerHaptic } from '../lib/haptics';
 
 interface BarcodeScannerProps {
   products: Product[];
@@ -94,12 +95,8 @@ export default function BarcodeScanner({
       // Audio not permitted or muted
     }
 
-    // Haptic vibration on physical phones
-    try {
-      if (typeof navigator !== 'undefined' && navigator.vibrate) {
-        navigator.vibrate([40, 30, 40]);
-      }
-    } catch {}
+    // Safe optional Capacitor Haptics + web vibration fallback
+    triggerHaptic('success');
   }, []);
 
   // Initialize ZXing MultiFormatReader instance

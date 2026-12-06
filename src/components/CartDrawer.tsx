@@ -24,6 +24,10 @@ import { toast } from 'sonner';
 import { generateReceiptFromBasket } from '../lib/receiptStorage';
 import { shareReceiptViaWhatsApp } from '../lib/receiptWhatsApp';
 import { RETAILER_THEMES } from '../lib/retailerTokens';
+import {
+  EXTRA_STORE_TRADEOFF_COST,
+  HOUSE_BRAND_SWAPS,
+} from '../features/basket/basketUtils';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -38,36 +42,6 @@ interface CartDrawerProps {
   onOpenReceiptModal?: (receipt: ChuseReceipt) => void;
   onOpenAiWizard?: () => void;
 }
-
-const EXTRA_STORE_TRADEOFF_COST = 35; // R35 estimated delivery / fuel per extra stop
-
-// Smart house-brand staple swap mapping
-const HOUSE_BRAND_SWAPS: Record<string, { targetId: string; reason: string }> = {
-  'prod-milk-clover-2l': {
-    targetId: 'prod-milk-parmalat-1l',
-    reason: 'Swap to EverFresh 1L or store brand for daily savings'
-  },
-  'prod-rice-tastic-2kg': {
-    targetId: 'prod-rice-spekko-2kg',
-    reason: 'Spekko Long Grain 2kg is typically cheaper than Tastic'
-  },
-  'prod-oil-sunfoil-2l': {
-    targetId: 'prod-oil-dlite-2l',
-    reason: "D'lite Pure Cooking Oil saves per 2L bottle"
-  },
-  'prod-bread-sasko-white': {
-    targetId: 'prod-bread-albany-brown',
-    reason: 'Albany loaf is currently lower priced'
-  },
-  'prod-sugar-huletts-25kg': {
-    targetId: 'prod-sugar-selati-25kg',
-    reason: 'Selati White Sugar 2.5kg is currently lower priced'
-  },
-  'prod-flour-snowflake-25kg': {
-    targetId: 'prod-flour-goldencloud-25kg',
-    reason: 'Golden Cloud Cake Wheat Flour saves per pack'
-  }
-};
 
 export default function CartDrawer({
   isOpen,

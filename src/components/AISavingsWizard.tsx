@@ -94,13 +94,13 @@ export default function AISavingsWizard({
   }, [user]);
 
   useEffect(() => {
-    const welcomeText = `**chuse. Basket Helper**
+    const welcomeText = `**chuse. Meal & Basket Planner**
 
 I compare your list across **Woolworths, Checkers, Pick n Pay, Shoprite, SPAR, Food Lover's Market, and Boxer** to help lower your grocery bill in Rands.
 
 ${
   basketDetails.length > 0
-    ? `You currently have **${basketDetails.length} item(s)** in your basket. Pick a quick prompt on the right, or ask how to lower your total.`
+    ? `You currently have **${basketDetails.length} item(s)** in your basket. Pick a quick prompt on the right, or ask for budget meal ideas and store splits.`
     : 'Your basket is empty. Add staples like bread, milk, or cooking oil from the catalog, then ask for store splits, store-brand swaps, or budget meal ideas.'
 }`;
 

@@ -12,28 +12,36 @@
   --font-weight-medium: 500;
   --font-weight-normal: 400;
 
-  /* Neutral Surface Foundation (Light) */
-  --background: #F8FAFC;
-  --foreground: #0F172A;
-  --card: #FFFFFF;
-  --card-foreground: #0F172A;
-  --surface-subtle: #F1F5F9;
-  --popover: #FFFFFF;
-  --popover-foreground: #0F172A;
+  /* Semantic Layered Design Tokens (Light) */
+  --surface: #F8FAFC;
+  --surface-elevated: #FFFFFF;
+  --surface-muted: #F1F5F9;
+  --border-subtle: #E2E8F0;
+  --text-primary: #0F172A;
+  --text-secondary: #64748B;
+  --accent: #FFE600;
+  --accent-foreground: #0F172A;
 
-  /* Single Primary Brand Accent — Chuse Signal Yellow + Deep Ink */
-  --primary: #FFE600;
+  /* Neutral Surface Foundation (Light) */
+  --background: var(--surface);
+  --foreground: var(--text-primary);
+  --card: var(--surface-elevated);
+  --card-foreground: var(--text-primary);
+  --surface-subtle: var(--surface-muted);
+  --popover: var(--surface-elevated);
+  --popover-foreground: var(--text-primary);
+
+  /* Primary CTA & Rand Savings Accent — Chuse Yellow + Deep Ink */
+  --primary: var(--accent);
   --primary-hover: #F5DC00;
   --primary-foreground: #0F172A;
   --brand-ink: #0F172A;
 
   /* Secondary / Muted Neutrals */
-  --secondary: #F1F5F9;
-  --secondary-foreground: #0F172A;
-  --muted: #F1F5F9;
-  --muted-foreground: #64748B;
-  --accent: #F1F5F9;
-  --accent-foreground: #0F172A;
+  --secondary: var(--surface-muted);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--surface-muted);
+  --muted-foreground: var(--text-secondary);
 
   /* Semantic Status Tokens */
   --savings: #047857;
@@ -75,25 +83,33 @@
 }
 
 .dark {
-  --background: #0B1120;
-  --foreground: #F8FAFC;
-  --card: #111827;
-  --card-foreground: #F8FAFC;
-  --surface-subtle: #1E293B;
-  --popover: #111827;
-  --popover-foreground: #F8FAFC;
+  /* Semantic Layered Design Tokens (Dark) */
+  --surface: #0B1120;
+  --surface-elevated: #111827;
+  --surface-muted: #1E293B;
+  --border-subtle: #1F2937;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --accent: #FFE600;
+  --accent-foreground: #0F172A;
 
-  --primary: #FFE600;
+  --background: var(--surface);
+  --foreground: var(--text-primary);
+  --card: var(--surface-elevated);
+  --card-foreground: var(--text-primary);
+  --surface-subtle: var(--surface-muted);
+  --popover: var(--surface-elevated);
+  --popover-foreground: var(--text-primary);
+
+  --primary: var(--accent);
   --primary-hover: #F5DC00;
   --primary-foreground: #0F172A;
   --brand-ink: #F8FAFC;
 
-  --secondary: #1E293B;
-  --secondary-foreground: #F8FAFC;
-  --muted: #1E293B;
-  --muted-foreground: #94A3B8;
-  --accent: #1E293B;
-  --accent-foreground: #F8FAFC;
+  --secondary: var(--surface-muted);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--surface-muted);
+  --muted-foreground: var(--text-secondary);
 
   --savings: #34D399;
   --savings-bg: #064E3B;
@@ -122,6 +138,12 @@
 }
 
 @theme inline {
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-muted: var(--surface-muted);
+  --color-border-subtle: var(--border-subtle);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
