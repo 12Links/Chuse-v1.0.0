@@ -27,7 +27,13 @@ import { supabase } from './lib/supabase';
 import { getCurrentUserProfile, loginUser, syncBasket } from './lib/api';
 import { FulfillmentModal, FulfillmentSettings } from './components/FulfillmentModal';
 import { NearbyStoresModal } from './components/NearbyStoresModal';
-import { resolveLocationFromCoordinates, saveUserCoordinates } from './lib/locationService';
+import {
+  getSavedOrFallbackCoordinates,
+  requestUserLocation,
+  resolveLocationFromCoordinates,
+  resolveLocationWithReverseGeocode,
+  saveUserCoordinates
+} from './lib/locationService';
 import { SearchOmnibar } from './components/SearchOmnibar';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { Toaster } from './components/ui/sonner';
@@ -273,47 +279,53 @@ function MainPage({ user, setUser }: MainPageProps) {
     };
     fetchLiveProducts();
 
-    // Automatic GPS location update (supports both metros within 35km and regional SA towns)
-    if (typeof navigator !== 'undefined' && navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const coords = {
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-            accuracy: position.coords.accuracy,
-            source: 'gps' as const
-          };
-          saveUserCoordinates(coords);
+    // High-accuracy GPS startup lock with multi-sample refinement + live reverse geocoding
+    let isLocationEffectActive = true;
+    const applyResolvedLocation = (resolved: ReturnType<typeof resolveLocationFromCoordinates>) => {
+      if (!resolved || !isLocationEffectActive) return;
+      setFulfillmentSettings(prev => {
+        if (
+          prev.suburb === resolved.suburb &&
+          prev.postalCode === resolved.postalCode &&
+          prev.activeStoreBranchId === resolved.branch?.id &&
+          prev.distanceFormatted === resolved.distanceFormatted
+        ) {
+          return prev;
+        }
+        const updated: FulfillmentSettings = {
+          ...prev,
+          suburb: resolved.suburb,
+          postalCode: resolved.postalCode,
+          province: resolved.province,
+          hub: resolved.hub,
+          activeStoreBranchId: resolved.branch?.id,
+          activeStoreBranchName: resolved.branch?.name,
+          distanceFormatted: resolved.distanceFormatted
+        };
+        try {
+          localStorage.setItem('sa_fulfillment_settings', JSON.stringify(updated));
+        } catch {}
+        return updated;
+      });
+    };
 
-          const resolved = resolveLocationFromCoordinates(coords, 35);
-          if (resolved) {
-            setFulfillmentSettings(prev => {
-              if (
-                prev.suburb === resolved.suburb &&
-                prev.activeStoreBranchId === resolved.branch?.id
-              ) {
-                return prev;
-              }
-              const updated: FulfillmentSettings = {
-                ...prev,
-                suburb: resolved.suburb,
-                postalCode: resolved.postalCode,
-                province: resolved.province,
-                hub: resolved.hub,
-                activeStoreBranchId: resolved.branch?.id,
-                activeStoreBranchName: resolved.branch?.name,
-                distanceFormatted: resolved.distanceFormatted
-              };
-              try {
-                localStorage.setItem('sa_fulfillment_settings', JSON.stringify(updated));
-              } catch {}
-              return updated;
-            });
-          }
-        },
-        () => {},
-        { enableHighAccuracy: false, timeout: 8000, maximumAge: 180000 }
-      );
+    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+      requestUserLocation({
+        desiredAccuracyMeters: 30,
+        maxWaitMs: 8500,
+        allowCoarseFallback: true,
+        onProgress: (coords) => {
+          applyResolvedLocation(resolveLocationFromCoordinates(coords, 35));
+        }
+      })
+        .then(async (bestCoords) => {
+          if (!isLocationEffectActive) return;
+          const resolved = await resolveLocationWithReverseGeocode(bestCoords, 35);
+          applyResolvedLocation(resolved);
+        })
+        .catch(() => {
+          // Permission denied or GPS unavailable — keep saved or default location
+        });
     }
 
     initNotificationService();
@@ -333,6 +345,7 @@ function MainPage({ user, setUser }: MainPageProps) {
     });
 
     return () => {
+      isLocationEffectActive = false;
       cleanupResume();
     };
   }, []);
@@ -977,21 +990,27 @@ function MainPage({ user, setUser }: MainPageProps) {
         onClose={() => setIsNearbyStoresModalOpen(false)}
         currentSelectedBranchId={fulfillmentSettings.activeStoreBranchId}
         onSelectStoreBranch={(branch) => {
-          saveUserCoordinates({
-            lat: branch.coordinates.lat,
-            lng: branch.coordinates.lng,
-            suburbName: branch.suburb,
-            source: 'saved'
-          });
+          const currentCoords = getSavedOrFallbackCoordinates();
+          if (currentCoords.source !== 'gps') {
+            saveUserCoordinates({
+              lat: branch.coordinates.lat,
+              lng: branch.coordinates.lng,
+              suburbName: branch.suburb,
+              source: 'saved'
+            });
+          }
           const updated: FulfillmentSettings = {
             ...fulfillmentSettings,
-            suburb: branch.suburb,
-            postalCode: branch.postalCode,
-            province: branch.province,
-            hub: branch.city,
+            suburb:
+              currentCoords.source === 'gps' && currentCoords.suburbName
+                ? currentCoords.suburbName
+                : branch.suburb,
+            postalCode: currentCoords.postalCode || branch.postalCode,
+            province: currentCoords.province || branch.province,
+            hub: currentCoords.city || branch.city,
             activeStoreBranchId: branch.id,
             activeStoreBranchName: branch.name,
-            distanceFormatted: (branch as any).distanceFormatted
+            distanceFormatted: branch.distanceFormatted
           };
           handleSaveFulfillment(updated);
         }}

@@ -17,11 +17,15 @@ import {
   getSavedOrFallbackCoordinates,
   saveUserCoordinates,
   resolveLocationFromCoordinates,
+  resolveLocationWithReverseGeocode,
+  subscribeToLocationUpdates,
+  getAccuracyBadge,
   searchSuburbs,
   SA_SUBURBS,
   SA_PROVINCES,
   SuburbEntry,
-  BranchWithDistance
+  BranchWithDistance,
+  UserCoordinates
 } from '../lib/locationService';
 import { RETAILER_THEMES } from '../lib/retailerTokens';
 import { SUPERMARKET_BRANCHES } from '../data/supermarketBranches';
@@ -61,6 +65,10 @@ export function FulfillmentModal({
 
   // GPS State
   const [isLocating, setIsLocating] = useState(false);
+  const [gpsCoords, setGpsCoords] = useState<UserCoordinates>(() =>
+    getSavedOrFallbackCoordinates()
+  );
+  const [gpsStatusText, setGpsStatusText] = useState<string>('');
   const [nearbyBranches, setNearbyBranches] = useState<BranchWithDistance[]>(() => {
     const coords = getSavedOrFallbackCoordinates();
     return findNearestBranches(coords, { maxDistanceKm: 35, limit: 3, fallbackToNearest: true });
@@ -74,9 +82,16 @@ export function FulfillmentModal({
     setSelectedMode(settings.mode);
     setCustomProvince(settings.province || 'KwaZulu-Natal');
     const coords = getSavedOrFallbackCoordinates();
+    setGpsCoords(coords);
     setNearbyBranches(
       findNearestBranches(coords, { maxDistanceKm: 35, limit: 3, fallbackToNearest: true })
     );
+    return subscribeToLocationUpdates((nextCoords) => {
+      setGpsCoords(nextCoords);
+      setNearbyBranches(
+        findNearestBranches(nextCoords, { maxDistanceKm: 35, limit: 3, fallbackToNearest: true })
+      );
+    });
   }, [isOpen, settings]);
 
   useEffect(() => {
@@ -98,17 +113,21 @@ export function FulfillmentModal({
     let final: FulfillmentSettings;
 
     if (branch) {
-      saveUserCoordinates({
-        lat: branch.coordinates.lat,
-        lng: branch.coordinates.lng,
-        suburbName: branch.suburb,
-        source: 'saved'
-      });
+      // Preserve live GPS coordinates if already locked so distances to other stores stay accurate
+      const currentCoords = getSavedOrFallbackCoordinates();
+      if (currentCoords.source !== 'gps') {
+        saveUserCoordinates({
+          lat: branch.coordinates.lat,
+          lng: branch.coordinates.lng,
+          suburbName: branch.suburb,
+          source: 'saved'
+        });
+      }
       final = {
-        suburb: branch.suburb,
-        postalCode: branch.postalCode,
-        province: branch.province,
-        hub: branch.city,
+        suburb: currentCoords.source === 'gps' && currentCoords.suburbName ? currentCoords.suburbName : branch.suburb,
+        postalCode: currentCoords.postalCode || branch.postalCode,
+        province: currentCoords.province || branch.province,
+        hub: currentCoords.city || branch.city,
         mode: selectedMode,
         activeStoreBranchId: branch.id,
         activeStoreBranchName: branch.name,
@@ -169,8 +188,30 @@ export function FulfillmentModal({
   const handleDetectGPS = async () => {
     setIsLocating(true);
     setGpsError(null);
+    setGpsStatusText('Locking satellites...');
     try {
-      const coords = await requestUserLocation();
+      const coords = await requestUserLocation({
+        desiredAccuracyMeters: 20,
+        maxWaitMs: 10000,
+        allowCoarseFallback: true,
+        onProgress: (liveCoords) => {
+          setGpsCoords(liveCoords);
+          const badge = getAccuracyBadge(liveCoords.accuracy);
+          setGpsStatusText(
+            badge.metersText ? `Refining (${badge.metersText})...` : 'Refining GPS...'
+          );
+          setNearbyBranches(
+            findNearestBranches(liveCoords, {
+              maxDistanceKm: 35,
+              limit: 3,
+              fallbackToNearest: true
+            })
+          );
+        }
+      });
+
+      setGpsStatusText('Identifying street & suburb...');
+      setGpsCoords(coords);
       const branches = findNearestBranches(coords, {
         maxDistanceKm: 35,
         limit: 3,
@@ -178,7 +219,10 @@ export function FulfillmentModal({
       });
       setNearbyBranches(branches);
 
-      const resolved = resolveLocationFromCoordinates(coords, 35);
+      const resolved =
+        (await resolveLocationWithReverseGeocode(coords, 35)) ||
+        resolveLocationFromCoordinates(coords, 35);
+
       if (resolved) {
         const autoApplied: FulfillmentSettings = {
           ...tempSettings,
@@ -193,9 +237,7 @@ export function FulfillmentModal({
         };
         setTempSettings(autoApplied);
         onSave(autoApplied);
-        setTimeout(() => {
-          onClose();
-        }, 500);
+        setGpsCoords(getSavedOrFallbackCoordinates());
       } else {
         setGpsError('Could not match your GPS coordinates to a South African region. Please search or enter your town below.');
       }
@@ -203,8 +245,11 @@ export function FulfillmentModal({
       setGpsError(err.message || 'Could not access GPS location.');
     } finally {
       setIsLocating(false);
+      setGpsStatusText('');
     }
   };
+
+  const accuracyInfo = getAccuracyBadge(gpsCoords.accuracy);
 
   return (
     <AnimatePresence>
@@ -262,9 +307,24 @@ export function FulfillmentModal({
                     <span className="text-xs font-black text-slate-950 block leading-tight">
                       Find Closest Supermarkets
                     </span>
-                    <span className="text-[10px] text-slate-500 font-sans">
-                      Uses browser GPS to calculate exact store distances across SA
+                    <span className="text-[10px] text-slate-600 font-sans block">
+                      {gpsCoords.source === 'gps' && gpsCoords.streetAddress
+                        ? `Locked: ${gpsCoords.streetAddress}`
+                        : 'Multi-sample high-accuracy GPS across South Africa'}
                     </span>
+                    {gpsCoords.source === 'gps' && accuracyInfo.metersText && (
+                      <span
+                        className={`inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                          accuracyInfo.tier === 'high'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : accuracyInfo.tier === 'medium'
+                              ? 'bg-amber-100 text-amber-900'
+                              : 'bg-rose-100 text-rose-800'
+                        }`}
+                      >
+                        {accuracyInfo.metersText} · {accuracyInfo.label}
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -272,10 +332,10 @@ export function FulfillmentModal({
                   type="button"
                   onClick={handleDetectGPS}
                   disabled={isLocating}
-                  className="px-3 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-900 text-[#FFE600] font-black text-xs font-sans flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-900 text-[#FFE600] font-black text-xs font-sans flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 shrink-0"
                 >
                   <Navigation className={`w-3 h-3 ${isLocating ? 'animate-spin' : ''}`} />
-                  <span>{isLocating ? 'Locating...' : 'Use My GPS'}</span>
+                  <span>{isLocating ? (gpsStatusText || 'Locating...') : 'Use Exact GPS'}</span>
                 </button>
               </div>
 

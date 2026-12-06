@@ -37,7 +37,9 @@ import { RETAILER_THEMES, calculateNormalizedUnitPrice } from '../lib/retailerTo
 import { StoreBrandLogo } from './ui/StoreBrandLogo';
 import {
   getNearestBranchForStore,
-  getSavedOrFallbackCoordinates
+  getSavedOrFallbackCoordinates,
+  subscribeToLocationUpdates,
+  UserCoordinates
 } from '../lib/locationService';
 import { Skeleton } from './ui/skeleton';
 
@@ -241,8 +243,16 @@ export default function ProductCatalog({
     addToBasket(product.id);
   };
 
-  const userCoords = useMemo(() => getSavedOrFallbackCoordinates(), []);
+  const [userCoords, setUserCoords] = useState<UserCoordinates>(() =>
+    getSavedOrFallbackCoordinates()
+  );
   const categoryScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    return subscribeToLocationUpdates((nextCoords) => {
+      setUserCoords(nextCoords);
+    });
+  }, []);
 
   const openInspectProduct = (product: Product | null) => {
     setInspectProduct(product);

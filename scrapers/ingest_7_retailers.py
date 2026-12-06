@@ -96,7 +96,7 @@ DEPARTMENT_FEEDS: List[Tuple[str, List[str]]] = [
 ]
 
 DEFAULT_HEADERS = {
-    "User-Agent": "ChuseSA-PriceEngine/1.0 (+https://chuse.co.za; contact@chuse.co.za)",
+    "User-Agent": "ChuseSA-PriceEngine/1.0 (+https://chuse-chi.vercel.app)",
     "Accept": "application/json, text/html;q=0.9,*/*;q=0.8",
     "Accept-Language": "en-ZA,en;q=0.9",
 }

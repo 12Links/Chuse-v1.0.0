@@ -9,7 +9,11 @@ import {
   findNearestBranches, 
   requestUserLocation, 
   getSavedOrFallbackCoordinates,
-  getGoogleMapsDirectionsUrl 
+  getGoogleMapsDirectionsUrl,
+  formatCoordinates,
+  getAccuracyBadge,
+  resolveLocationWithReverseGeocode,
+  subscribeToLocationUpdates
 } from '../lib/locationService';
 import { StoreId } from '../types';
 import { RETAILER_THEMES } from '../lib/retailerTokens';
@@ -45,6 +49,7 @@ export function NearbyStoresModal({
 }: NearbyStoresModalProps) {
   const [userCoords, setUserCoords] = useState<UserCoordinates>(() => getSavedOrFallbackCoordinates());
   const [isLocating, setIsLocating] = useState(false);
+  const [locatingStatus, setLocatingStatus] = useState('');
   const [locationError, setLocationError] = useState<string | null>(null);
   const [selectedChainFilter, setSelectedChainFilter] = useState<StoreId | 'all'>('all');
   const [radiusKm, setRadiusKm] = useState<number>(35);
@@ -52,6 +57,9 @@ export function NearbyStoresModal({
   useEffect(() => {
     if (!isOpen) return;
     setUserCoords(getSavedOrFallbackCoordinates());
+    return subscribeToLocationUpdates((nextCoords) => {
+      setUserCoords(nextCoords);
+    });
   }, [isOpen]);
 
   useEffect(() => {
@@ -63,19 +71,37 @@ export function NearbyStoresModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
-  // Trigger GPS retrieval
+  // Trigger multi-sample high-accuracy GPS retrieval + reverse geocoding
   const handleDetectGPS = async () => {
     setIsLocating(true);
     setLocationError(null);
+    setLocatingStatus('Locking satellites...');
     try {
-      const coords = await requestUserLocation();
+      const coords = await requestUserLocation({
+        desiredAccuracyMeters: 20,
+        maxWaitMs: 10000,
+        allowCoarseFallback: true,
+        onProgress: (liveCoords) => {
+          setUserCoords(liveCoords);
+          const badge = getAccuracyBadge(liveCoords.accuracy);
+          setLocatingStatus(
+            badge.metersText ? `Refining (${badge.metersText})...` : 'Refining GPS...'
+          );
+        }
+      });
       setUserCoords(coords);
+      setLocatingStatus('Resolving street...');
+      await resolveLocationWithReverseGeocode(coords, 35);
+      setUserCoords(getSavedOrFallbackCoordinates());
     } catch (err: any) {
       setLocationError(err.message || 'Could not retrieve GPS coordinates.');
     } finally {
       setIsLocating(false);
+      setLocatingStatus('');
     }
   };
+
+  const accuracyInfo = getAccuracyBadge(userCoords.accuracy);
 
   // Compute nearest branches (0 represents nationwide / any distance)
   const nearestBranches = React.useMemo(() => {
@@ -136,24 +162,41 @@ export function NearbyStoresModal({
 
           {/* GPS Quick Action Bar */}
           <div className="p-3 sm:p-4 bg-white border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-2 text-xs font-sans">
-              <span className="relative flex h-2.5 w-2.5">
+            <div className="flex items-start gap-2 text-xs font-sans min-w-0">
+              <span className="relative flex h-2.5 w-2.5 mt-1 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600"></span>
               </span>
-              <span className="text-slate-600">
-                Location:{' '}
-                <strong className="text-slate-900 font-sans font-bold">
-                  {userCoords.lat.toFixed(4)}° S, {userCoords.lng.toFixed(4)}° E
-                </strong>{' '}
-                {userCoords.source === 'gps'
-                  ? '(Live GPS)'
-                  : userCoords.source === 'saved'
-                    ? userCoords.suburbName
-                      ? `(${userCoords.suburbName})`
-                      : '(Saved location)'
-                    : '(Default: Sandton)'}
-              </span>
+              <div className="min-w-0">
+                <div className="text-slate-600 flex items-center gap-1.5 flex-wrap">
+                  <strong className="text-slate-950 font-sans font-bold truncate">
+                    {userCoords.streetAddress ||
+                      userCoords.suburbName ||
+                      (userCoords.source === 'gps' ? 'Live GPS Position' : 'Sandton City')}
+                  </strong>
+                  {userCoords.source === 'gps' && accuracyInfo.metersText && (
+                    <span
+                      className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                        accuracyInfo.tier === 'high'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : accuracyInfo.tier === 'medium'
+                            ? 'bg-amber-100 text-amber-900'
+                            : 'bg-rose-100 text-rose-800'
+                      }`}
+                    >
+                      {accuracyInfo.metersText} · {accuracyInfo.label}
+                    </span>
+                  )}
+                </div>
+                <span className="text-[11px] text-slate-500 font-mono block tabular-nums">
+                  {formatCoordinates(userCoords.lat, userCoords.lng, 5)}{' '}
+                  {userCoords.source === 'gps'
+                    ? '(Live GNSS)'
+                    : userCoords.source === 'saved'
+                      ? '(Saved pin)'
+                      : '(Default)'}
+                </span>
+              </div>
             </div>
 
             <button
@@ -163,7 +206,13 @@ export function NearbyStoresModal({
               className="px-3.5 py-2 rounded-lg bg-slate-950 hover:bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition-colors shrink-0 disabled:opacity-50"
             >
               <Navigation className={`w-3.5 h-3.5 text-[#FFE600] ${isLocating ? 'animate-spin' : ''}`} />
-              <span>{isLocating ? 'Acquiring GPS...' : 'Use My Exact Location'}</span>
+              <span>
+                {isLocating
+                  ? (locatingStatus || 'Acquiring GPS...')
+                  : userCoords.source === 'gps'
+                    ? 'Refine Exact GPS'
+                    : 'Use My Exact Location'}
+              </span>
             </button>
           </div>
 
@@ -241,7 +290,7 @@ export function NearbyStoresModal({
             {nearestBranches.map((branch) => {
               const theme = RETAILER_THEMES[branch.storeId];
               const isSelected = currentSelectedBranchId === branch.id;
-              const mapsUrl = getGoogleMapsDirectionsUrl(branch);
+              const mapsUrl = getGoogleMapsDirectionsUrl(branch, userCoords);
 
               return (
                 <div
