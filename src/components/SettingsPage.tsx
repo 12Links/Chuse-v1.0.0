@@ -600,11 +600,11 @@ export default function SettingsPage({
               aria-current={isActive ? 'page' : undefined}
               className={`min-h-[38px] px-4 rounded-full text-xs whitespace-nowrap inline-flex items-center gap-1.5 transition-all duration-200 cursor-pointer shrink-0 ${
                 isActive
-                  ? 'border-2 border-[#2189FF] bg-[#EEF5FF] dark:bg-[#0C2340] text-black dark:text-white font-bold'
-                  : 'border border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--text-primary)] font-medium hover:border-[#2189FF]/60'
+                  ? 'border-2 border-[#E5C800] dark:border-[#FFE600] bg-[#FFFBE6] dark:bg-[#2A2400] text-black dark:text-white font-bold'
+                  : 'border border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--text-primary)] font-medium hover:border-[#E5C800]'
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#2189FF]' : ''}`} />
+              <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#9A7B00] dark:text-[#FFE600]' : ''}`} />
               <span>{label}</span>
             </button>
           );
@@ -705,7 +705,7 @@ export default function SettingsPage({
             <button
               type="submit"
               disabled={isSavingProfile}
-              className="ux-btn-blue w-full sm:w-auto min-h-[44px] px-6 text-xs cursor-pointer disabled:opacity-60"
+              className="ux-btn-accent w-full sm:w-auto min-h-[44px] px-6 text-xs cursor-pointer disabled:opacity-60"
             >
               {isSavingProfile ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

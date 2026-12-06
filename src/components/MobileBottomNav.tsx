@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import {
   LayoutGrid,
   Tag,
@@ -17,6 +18,11 @@ interface MobileBottomNavProps {
   basketTotal: number;
 }
 
+/**
+ * Modern iOS Liquid-Glass Floating Rounded Capsule Dock
+ * Detached from the bottom edge with frosted backdrop blur, specular hairline ring,
+ * smooth spring-animated active pill, and iOS Home Indicator safe-area clearance.
+ */
 export function MobileBottomNav({
   activeTab,
   onSelectTab,
@@ -25,161 +31,138 @@ export function MobileBottomNav({
   basketCount,
   basketTotal,
 }: MobileBottomNavProps) {
+  const navItems = [
+    {
+      id: 'catalog' as const,
+      label: 'Groceries',
+      icon: LayoutGrid,
+      onPress: () => {
+        onSelectTab('catalog');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+    },
+    {
+      id: 'specials' as const,
+      label: 'Specials',
+      icon: Tag,
+      onPress: () => onSelectTab('specials'),
+    },
+    {
+      id: 'lists' as const,
+      label: 'Lists',
+      icon: ClipboardList,
+      onPress: () => onSelectTab('lists'),
+    },
+  ];
+
   return (
-    <nav
-      aria-label="Mobile Navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--surface-elevated)]/92 backdrop-blur-xl border-t border-[var(--border-subtle)] px-safe shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.55)]"
+    <div
+      className="md:hidden fixed inset-x-0 z-40 px-3 pointer-events-none"
       style={{
-        paddingBottom:
-          'calc(0.4rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))',
+        bottom:
+          'calc(0.75rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))',
       }}
     >
-      <div className="grid grid-cols-5 items-stretch gap-1 px-2 pt-1.5 max-w-lg mx-auto">
-        {/* 1. Groceries */}
-        <button
-          type="button"
-          onClick={() => {
-            triggerHaptic('light');
-            onSelectTab('catalog');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          aria-current={activeTab === 'catalog' ? 'page' : undefined}
-          className={`flex flex-col items-center justify-center min-h-[50px] py-1 rounded-2xl transition-all duration-200 active:scale-95 cursor-pointer ${
-            activeTab === 'catalog'
-              ? 'text-[var(--text-primary)] font-bold'
-              : 'text-[var(--text-secondary)] font-medium'
-          }`}
+      <div className="max-w-[430px] mx-auto flex items-center gap-2 pointer-events-auto">
+        {/* Main Floating Liquid-Glass Rounded Pill Dock */}
+        <nav
+          aria-label="Mobile Navigation"
+          className="flex-1 grid grid-cols-4 items-center p-1.5 rounded-full bg-white/80 dark:bg-[#161616]/82 backdrop-blur-2xl border border-black/[0.08] dark:border-white/[0.14] ring-1 ring-inset ring-white/50 dark:ring-white/[0.08] shadow-[0_14px_40px_-8px_rgba(0,0,0,0.22)] dark:shadow-[0_16px_44px_-8px_rgba(0,0,0,0.85)]"
         >
-          <span
-            className={`h-7 px-3.5 rounded-full inline-flex items-center justify-center transition-all duration-200 ${
-              activeTab === 'catalog'
-                ? 'bg-[#2189FF] text-white'
-                : 'hover:bg-[var(--surface-muted)]'
-            }`}
-          >
-            <LayoutGrid
-              className="w-[18px] h-[18px]"
-              strokeWidth={activeTab === 'catalog' ? 2.4 : 2}
-            />
-          </span>
-          <span className="text-[10.5px] leading-none mt-1 tracking-tight">Groceries</span>
-        </button>
+          {navItems.map(({ id, label, icon: Icon, onPress }) => {
+            const isActive = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  triggerHaptic('light');
+                  onPress();
+                }}
+                aria-current={isActive ? 'page' : undefined}
+                className="relative flex flex-col items-center justify-center min-h-[48px] rounded-full transition-transform active:scale-95 cursor-pointer select-none"
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="ios-floating-dock-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0.5 rounded-full bg-[#FFE600] shadow-[0_4px_14px_-4px_rgba(255,230,0,0.65)]"
+                  />
+                )}
+                <Icon
+                  className={`relative z-10 w-[18px] h-[18px] transition-colors ${
+                    isActive
+                      ? 'text-black'
+                      : 'text-[var(--text-secondary)]'
+                  }`}
+                  strokeWidth={isActive ? 2.4 : 2}
+                />
+                <span
+                  className={`relative z-10 text-[10px] leading-none mt-1 tracking-tight transition-colors ${
+                    isActive
+                      ? 'text-black font-bold'
+                      : 'text-[var(--text-secondary)] font-medium'
+                  }`}
+                >
+                  {label}
+                </span>
+              </button>
+            );
+          })}
 
-        {/* 2. Specials */}
-        <button
-          type="button"
-          onClick={() => {
-            triggerHaptic('light');
-            onSelectTab('specials');
-          }}
-          aria-current={activeTab === 'specials' ? 'page' : undefined}
-          className={`flex flex-col items-center justify-center min-h-[50px] py-1 rounded-2xl transition-all duration-200 active:scale-95 cursor-pointer ${
-            activeTab === 'specials'
-              ? 'text-[var(--text-primary)] font-bold'
-              : 'text-[var(--text-secondary)] font-medium'
-          }`}
-        >
-          <span
-            className={`h-7 px-3.5 rounded-full inline-flex items-center justify-center transition-all duration-200 ${
-              activeTab === 'specials'
-                ? 'bg-[#2189FF] text-white'
-                : 'hover:bg-[var(--surface-muted)]'
-            }`}
+          {/* Basket Tab inside Floating Pill */}
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light');
+              onOpenCart();
+            }}
+            className="relative flex flex-col items-center justify-center min-h-[48px] rounded-full transition-transform active:scale-95 cursor-pointer select-none"
+            aria-label={
+              basketCount > 0
+                ? `Open Basket (${basketCount} items, R${Math.round(basketTotal)})`
+                : 'Open Basket'
+            }
           >
-            <Tag
-              className="w-[18px] h-[18px]"
-              strokeWidth={activeTab === 'specials' ? 2.4 : 2}
-            />
-          </span>
-          <span className="text-[10.5px] leading-none mt-1 tracking-tight">Specials</span>
-        </button>
+            <span className="relative inline-flex items-center justify-center">
+              <ShoppingBag
+                className={`w-[18px] h-[18px] ${
+                  basketCount > 0
+                    ? 'text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+                strokeWidth={2.2}
+              />
+              {basketCount > 0 && (
+                <span
+                  key={basketCount}
+                  className="ux-badge-pop absolute -top-1.5 -right-2.5 bg-[#FFE600] text-black text-[9.5px] font-extrabold rounded-full h-4 min-w-[16px] px-1 flex items-center justify-center tabular-nums border border-black/15"
+                >
+                  {basketCount}
+                </span>
+              )}
+            </span>
+            <span className="text-[10px] leading-none mt-1 font-bold text-[var(--text-primary)] tracking-tight tabular-nums">
+              {basketCount === 0 ? 'Basket' : `R${Math.round(basketTotal)}`}
+            </span>
+          </button>
+        </nav>
 
-        {/* 3. Barcode Scanner */}
+        {/* Detached Circular iOS Glass Quick-Action Scan Button */}
         <button
           type="button"
           onClick={() => {
             triggerHaptic('light');
             onOpenBarcodeScan();
           }}
-          className="flex flex-col items-center justify-center min-h-[50px] py-1 rounded-2xl transition-transform active:scale-95 cursor-pointer"
+          className="w-[56px] h-[56px] rounded-full bg-black dark:bg-[#FFE600] text-[#FFE600] dark:text-black border border-black/15 dark:border-[#FFE600]/40 shadow-[0_14px_36px_-8px_rgba(0,0,0,0.35)] dark:shadow-[0_14px_36px_-6px_rgba(255,230,0,0.35)] flex flex-col items-center justify-center active:scale-90 transition-transform cursor-pointer shrink-0"
           title="Scan barcode"
           aria-label="Scan barcode"
         >
-          <span className="h-7 px-4 rounded-full bg-black dark:bg-white text-white dark:text-black inline-flex items-center justify-center shadow-xs">
-            <ScanBarcode className="w-[18px] h-[18px]" strokeWidth={2.2} />
-          </span>
-          <span className="text-[10.5px] leading-none mt-1 font-semibold tracking-tight text-[var(--text-primary)]">
-            Scan
-          </span>
-        </button>
-
-        {/* 4. Shopping Lists */}
-        <button
-          type="button"
-          onClick={() => {
-            triggerHaptic('light');
-            onSelectTab('lists');
-          }}
-          aria-current={activeTab === 'lists' ? 'page' : undefined}
-          className={`flex flex-col items-center justify-center min-h-[50px] py-1 rounded-2xl transition-all duration-200 active:scale-95 cursor-pointer ${
-            activeTab === 'lists'
-              ? 'text-[var(--text-primary)] font-bold'
-              : 'text-[var(--text-secondary)] font-medium'
-          }`}
-        >
-          <span
-            className={`h-7 px-3.5 rounded-full inline-flex items-center justify-center transition-all duration-200 ${
-              activeTab === 'lists'
-                ? 'bg-[#2189FF] text-white'
-                : 'hover:bg-[var(--surface-muted)]'
-            }`}
-          >
-            <ClipboardList
-              className="w-[18px] h-[18px]"
-              strokeWidth={activeTab === 'lists' ? 2.4 : 2}
-            />
-          </span>
-          <span className="text-[10.5px] leading-none mt-1 tracking-tight">Lists</span>
-        </button>
-
-        {/* 5. Basket */}
-        <button
-          type="button"
-          onClick={() => {
-            triggerHaptic('light');
-            onOpenCart();
-          }}
-          className="flex flex-col items-center justify-center min-h-[50px] py-1 rounded-2xl transition-transform active:scale-95 cursor-pointer relative"
-          aria-label={
-            basketCount > 0
-              ? `Open Basket (${basketCount} items, R${Math.round(basketTotal)})`
-              : 'Open Basket'
-          }
-        >
-          <span className="relative h-7 inline-flex items-center justify-center">
-            <span
-              className={`h-7 px-3 rounded-full inline-flex items-center justify-center transition-all duration-200 ${
-                basketCount > 0
-                  ? 'bg-black dark:bg-white text-white dark:text-black'
-                  : 'text-[var(--text-secondary)]'
-              }`}
-            >
-              <ShoppingBag className="w-[18px] h-[18px]" strokeWidth={2.2} />
-            </span>
-            {basketCount > 0 && (
-              <span
-                key={basketCount}
-                className="ux-badge-pop absolute -top-1 -right-1.5 bg-[#2189FF] text-white text-[9.5px] font-bold rounded-full h-4 min-w-[16px] px-1 flex items-center justify-center tabular-nums"
-              >
-                {basketCount}
-              </span>
-            )}
-          </span>
-          <span className="text-[10.5px] leading-none mt-1 font-bold text-[var(--text-primary)] tracking-tight tabular-nums">
-            {basketCount === 0 ? 'Basket' : `R${Math.round(basketTotal)}`}
-          </span>
+          <ScanBarcode className="w-5 h-5" strokeWidth={2.3} />
+          <span className="text-[9px] font-bold leading-none mt-0.5 tracking-tight">Scan</span>
         </button>
       </div>
-    </nav>
+    </div>
   );
 }

@@ -37,7 +37,7 @@ export default function HeroPromos({
     {
       id: 'all',
       name: 'All 7 Stores',
-      dotColor: selectedStore === 'all' ? 'bg-[#2189FF]' : 'bg-black dark:bg-white',
+      dotColor: selectedStore === 'all' ? 'bg-[#FFE600]' : 'bg-black dark:bg-white',
     },
     ...CANONICAL_STORE_ORDER.map((storeId) => {
       const theme = RETAILER_THEMES[storeId];
@@ -62,20 +62,20 @@ export default function HeroPromos({
       aria-label="Supermarket showcase and filter"
       className="space-y-2.5 w-full max-w-full font-sans"
     >
-      {/* Compact Samsung UX26 Architectural Showcase Banner */}
+      {/* Compact Architectural Showcase Banner */}
       <div className="relative overflow-hidden rounded-[22px] bg-[#0B0D12] text-white px-4 sm:px-6 py-4 sm:py-5 border border-white/10">
-        {/* Subtle Samsung Electric Blue Ambient Glow */}
+        {/* Subtle Chuse Yellow Ambient Glow */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-20 w-72 h-72 rounded-full opacity-35 blur-3xl"
+          className="pointer-events-none absolute -top-24 -right-20 w-72 h-72 rounded-full opacity-25 blur-3xl"
           style={{
-            background: 'radial-gradient(circle, #2189FF 0%, #1428A0 48%, transparent 72%)',
+            background: 'radial-gradient(circle, #FFE600 0%, #B89B00 48%, transparent 72%)',
           }}
         />
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1 max-w-xl">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wide uppercase text-[#68AEFF]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#2189FF]" />
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wide uppercase text-[#FFE600]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#FFE600]" />
               South African Grocery Index
             </span>
             <h1 className="text-lg sm:text-2xl font-extrabold font-display tracking-[-0.03em] text-white leading-tight">
@@ -113,7 +113,7 @@ export default function HeroPromos({
         </div>
       </div>
 
-      {/* Samsung UX26 Action Chip Store Filter Bar (2px #2189FF selected border) */}
+      {/* Action Chip Store Filter Bar (2px Chuse Yellow selected border) */}
       <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-full px-2.5 sm:px-3 py-1.5 w-full max-w-full overflow-hidden">
         <div className="flex items-center justify-between gap-2 w-full min-w-0">
           <div className="relative flex-1 min-w-0">
@@ -132,8 +132,8 @@ export default function HeroPromos({
                     aria-pressed={isSelected}
                     className={`min-h-[36px] sm:min-h-[34px] px-3.5 rounded-full text-xs whitespace-nowrap transition-all duration-200 active:scale-[0.97] cursor-pointer inline-flex items-center gap-1.5 shrink-0 ${
                       isSelected
-                        ? 'border-2 border-[#2189FF] bg-[#EEF5FF] dark:bg-[#0C2340] text-black dark:text-white font-bold shadow-[0_0_0_1px_rgba(33,137,255,0.12)]'
-                        : 'border border-[var(--border-subtle)] bg-[var(--surface-muted)]/70 text-[var(--text-primary)] font-medium hover:border-[#2189FF]/60 hover:bg-[var(--surface-muted)]'
+                        ? 'border-2 border-[#E5C800] dark:border-[#FFE600] bg-[#FFFBE6] dark:bg-[#2A2400] text-black dark:text-white font-bold shadow-[0_0_0_1px_rgba(255,230,0,0.2)]'
+                        : 'border border-[var(--border-subtle)] bg-[var(--surface-muted)]/70 text-[var(--text-primary)] font-medium hover:border-[#E5C800] hover:bg-[var(--surface-muted)]'
                     }`}
                   >
                     <span className={`w-2 h-2 rounded-full shrink-0 ${st.dotColor}`} />

@@ -181,8 +181,8 @@ export function ProfileSection({
                 onClick={() => onChangeTheme(id)}
                 className={`min-h-[42px] px-3 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-all duration-200 ${
                   active
-                    ? 'border-2 border-[#2189FF] bg-[#EEF5FF] dark:bg-[#0C2340] text-black dark:text-white font-bold'
-                    : 'border border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[#2189FF]/60'
+                    ? 'border-2 border-[#E5C800] dark:border-[#FFE600] bg-[#FFFBE6] dark:bg-[#2A2400] text-black dark:text-white font-bold'
+                    : 'border border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[#E5C800]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -254,7 +254,7 @@ export function LocationPricingSection({
             <button
               type="button"
               onClick={onOpenFulfillmentModal}
-              className="ux-btn-blue min-h-[40px] px-4 text-xs cursor-pointer"
+              className="ux-btn-accent min-h-[40px] px-4 text-xs cursor-pointer"
             >
               Change location &amp; mode
             </button>

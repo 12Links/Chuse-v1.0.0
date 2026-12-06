@@ -85,7 +85,7 @@ export function ProductCompareModal({
               onClose();
               onAddToBasket(prod);
             }}
-            className="ux-btn-blue w-full min-h-[44px] py-3 text-xs cursor-pointer"
+            className="ux-btn-accent w-full min-h-[44px] py-3 text-xs cursor-pointer"
           >
             <ShoppingCart className="w-4 h-4" />
             <span>Add to basket</span>
@@ -153,7 +153,7 @@ export function ProductCompareModal({
                 key={pr.storeId}
                 className={`p-3 rounded-2xl flex items-center justify-between border transition-all ${
                   isLowest
-                    ? 'bg-[#EEF5FF] dark:bg-[#0C2340] border-[#2189FF]/60'
+                    ? 'bg-[#FFFBE6] dark:bg-[#2A2400] border-[#E5C800] dark:border-[#FFE600]/60'
                     : 'bg-[var(--surface-studio)] border-transparent hover:border-[var(--border-subtle)]'
                 }`}
               >
@@ -161,7 +161,7 @@ export function ProductCompareModal({
                   <span
                     className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-sans font-bold shrink-0 tabular-nums ${
                       isLowest
-                        ? 'bg-[#2189FF] text-white'
+                        ? 'bg-[#FFE600] text-black'
                         : 'bg-[var(--surface-elevated)] text-[var(--text-secondary)]'
                     }`}
                   >

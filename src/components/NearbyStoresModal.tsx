@@ -339,7 +339,7 @@ export function NearbyStoresModal({
                     }}
                     className={`w-full sm:w-auto px-4 min-h-[38px] rounded-full font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                       isSelected
-                        ? 'bg-[#2189FF] text-white'
+                        ? 'bg-[#FFE600] text-black border border-[#E5C800]'
                         : 'ux-btn-primary'
                     }`}
                   >

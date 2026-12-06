@@ -48,7 +48,7 @@ export function LoyaltyWalletSection({
                 triggerHaptic('light');
                 onOpenTillWallet();
               }}
-              className="ux-btn-blue px-4 py-2 min-h-[38px] text-xs cursor-pointer"
+              className="ux-btn-accent px-4 py-2 min-h-[38px] text-xs cursor-pointer"
             >
               <Wallet className="w-3.5 h-3.5" />
               <span>Till Wallet</span>

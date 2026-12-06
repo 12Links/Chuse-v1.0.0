@@ -30,7 +30,7 @@ export function FloatingSplitPill({ summary, hidden = false, onOpenCart }: Float
           animate={{ y: 0, opacity: 1, scale: 1 }}
           exit={{ y: 20, opacity: 0, scale: 0.96 }}
           transition={{ duration: 0.28, ease: SAMSUNG_EASE }}
-          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-6 inset-x-0 md:inset-x-auto md:right-6 z-40 flex justify-center md:justify-end px-4 pointer-events-none"
+          className="fixed bottom-[calc(5.35rem+env(safe-area-inset-bottom,0px))] md:bottom-6 inset-x-0 md:inset-x-auto md:right-6 z-40 flex justify-center md:justify-end px-4 pointer-events-none"
         >
           <button
             type="button"
@@ -41,13 +41,13 @@ export function FloatingSplitPill({ summary, hidden = false, onOpenCart }: Float
             className="pointer-events-auto inline-flex items-center gap-2.5 pl-3.5 pr-2.5 min-h-[48px] rounded-full bg-black/92 dark:bg-[#141414]/95 backdrop-blur-xl text-white border border-white/15 shadow-[0_14px_36px_-10px_rgba(0,0,0,0.55)] hover:bg-black active:scale-[0.98] transition-all cursor-pointer max-w-full"
             aria-label="Open basket comparison"
           >
-            <span className="w-7 h-7 rounded-full bg-[#2189FF] text-white flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 rounded-full bg-[#FFE600] text-black flex items-center justify-center shrink-0">
               <Layers className="w-3.5 h-3.5 stroke-[2.3]" />
             </span>
 
             <div className="flex items-center gap-2 text-xs font-sans min-w-0">
               {displaySavings >= 1 ? (
-                <span className="font-extrabold text-[#68AEFF] whitespace-nowrap tabular-nums">
+                <span className="font-extrabold text-[#FFE600] whitespace-nowrap tabular-nums">
                   Save R{Math.round(displaySavings)}
                 </span>
               ) : (

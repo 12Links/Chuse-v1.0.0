@@ -38,17 +38,17 @@ export const StapleTimingSection: React.FC<StapleTimingSectionProps> = ({
   } = analysis;
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3.5 font-sans">
+    <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-xl p-4 space-y-3.5 font-sans">
       {/* Header & Status Pill */}
-      <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+      <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
         <div>
           <div className="flex items-center gap-1.5 mb-1">
-            <Clock className="w-3.5 h-3.5 text-slate-500" />
-            <span className="text-xs font-medium text-slate-500">
+            <Clock className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+            <span className="text-xs font-medium text-[var(--text-secondary)]">
               {isStaple ? 'Best time to buy' : '30-day price check'}
             </span>
           </div>
-          <h4 className="text-sm font-bold text-slate-950 tracking-tight">
+          <h4 className="text-sm font-bold text-[var(--text-primary)] tracking-tight">
             {headline}
           </h4>
         </div>
@@ -77,9 +77,9 @@ export const StapleTimingSection: React.FC<StapleTimingSectionProps> = ({
 
       {/* 3-Segment Timing Gauge */}
       <div>
-        <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5">
+        <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] mb-1.5">
           <span className="font-medium">Price position</span>
-          <span className="font-semibold text-slate-700">
+          <span className="font-semibold text-[var(--text-primary)]">
             {status === 'buy'
               ? 'Good time to stock up'
               : status === 'fair'
@@ -92,7 +92,7 @@ export const StapleTimingSection: React.FC<StapleTimingSectionProps> = ({
             className={`py-2 px-2 rounded-lg text-center border transition-colors ${
               status === 'wait'
                 ? 'bg-red-50 border-red-300 text-red-800 font-bold'
-                : 'bg-slate-50 border-slate-200 text-slate-400 font-medium'
+                : 'bg-[var(--surface-studio)] border-[var(--border-subtle)] text-[var(--text-secondary)] font-medium'
             }`}
           >
             <span className="text-xs block">Wait</span>
@@ -103,7 +103,7 @@ export const StapleTimingSection: React.FC<StapleTimingSectionProps> = ({
             className={`py-2 px-2 rounded-lg text-center border transition-colors ${
               status === 'fair'
                 ? 'bg-amber-50 border-amber-300 text-amber-900 font-bold'
-                : 'bg-slate-50 border-slate-200 text-slate-400 font-medium'
+                : 'bg-[var(--surface-studio)] border-[var(--border-subtle)] text-[var(--text-secondary)] font-medium'
             }`}
           >
             <span className="text-xs block">Fair</span>
@@ -114,7 +114,7 @@ export const StapleTimingSection: React.FC<StapleTimingSectionProps> = ({
             className={`py-2 px-2 rounded-lg text-center border transition-colors ${
               status === 'buy'
                 ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-bold'
-                : 'bg-slate-50 border-slate-200 text-slate-400 font-medium'
+                : 'bg-[var(--surface-studio)] border-[var(--border-subtle)] text-[var(--text-secondary)] font-medium'
             }`}
           >
             <span className="text-xs block">Buy now</span>
@@ -125,45 +125,45 @@ export const StapleTimingSection: React.FC<StapleTimingSectionProps> = ({
 
       {/* 4-Metric Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
-          <span className="text-[11px] text-slate-500 block">Lowest today</span>
-          <span className="text-sm font-bold text-slate-950 block tabular-nums mt-0.5">
+        <div className="p-2.5 rounded-lg bg-[var(--surface-studio)] border border-[var(--border-subtle)]">
+          <span className="text-[11px] text-[var(--text-secondary)] block">Lowest today</span>
+          <span className="text-sm font-bold text-[var(--text-primary)] block tabular-nums mt-0.5">
             R{currentBestPrice.toFixed(2)}
           </span>
-          <span className="text-[11px] text-slate-500 truncate block">{bestStoreName}</span>
+          <span className="text-[11px] text-[var(--text-secondary)] truncate block">{bestStoreName}</span>
         </div>
 
-        <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
-          <span className="text-[11px] text-slate-500 block">30-day low</span>
+        <div className="p-2.5 rounded-lg bg-[var(--surface-studio)] border border-[var(--border-subtle)]">
+          <span className="text-[11px] text-[var(--text-secondary)] block">30-day low</span>
           <span className="text-sm font-bold text-emerald-700 block tabular-nums mt-0.5">
             R{thirtyDayMin.toFixed(2)}
           </span>
-          <span className="text-[11px] text-slate-500 block">Best recorded</span>
+          <span className="text-[11px] text-[var(--text-secondary)] block">Best recorded</span>
         </div>
 
-        <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
-          <span className="text-[11px] text-slate-500 block">30-day avg</span>
-          <span className="text-sm font-bold text-slate-800 block tabular-nums mt-0.5">
+        <div className="p-2.5 rounded-lg bg-[var(--surface-studio)] border border-[var(--border-subtle)]">
+          <span className="text-[11px] text-[var(--text-secondary)] block">30-day avg</span>
+          <span className="text-sm font-bold text-[var(--text-primary)] block tabular-nums mt-0.5">
             R{thirtyDayAvg.toFixed(2)}
           </span>
-          <span className="text-[11px] text-slate-500 block tabular-nums">
+          <span className="text-[11px] text-[var(--text-secondary)] block tabular-nums">
             {diffFromAvgPercent < 0 ? `${diffFromAvgPercent}% below` : `+${diffFromAvgPercent}% above`}
           </span>
         </div>
 
-        <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
-          <span className="text-[11px] text-slate-500 block">30-day high</span>
-          <span className="text-sm font-bold text-slate-800 block tabular-nums mt-0.5">
+        <div className="p-2.5 rounded-lg bg-[var(--surface-studio)] border border-[var(--border-subtle)]">
+          <span className="text-[11px] text-[var(--text-secondary)] block">30-day high</span>
+          <span className="text-sm font-bold text-[var(--text-primary)] block tabular-nums mt-0.5">
             R{thirtyDayMax.toFixed(2)}
           </span>
-          <span className="text-[11px] text-slate-500 block">Highest seen</span>
+          <span className="text-[11px] text-[var(--text-secondary)] block">Highest seen</span>
         </div>
       </div>
 
       {/* Summary & Advice */}
-      <div className="p-3 bg-slate-50 rounded-lg border border-slate-200/80 space-y-1.5 text-xs text-slate-700">
+      <div className="p-3 bg-[var(--surface-studio)] rounded-lg border border-[var(--border-subtle)] space-y-1.5 text-xs text-[var(--text-primary)]">
         <p className="leading-relaxed">{explanation}</p>
-        <p className="font-semibold text-slate-900 flex items-center gap-1.5">
+        <p className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
           <Lightbulb className="w-3.5 h-3.5 text-amber-600 shrink-0" />
           <span>{recommendedAction}</span>
         </p>
@@ -185,7 +185,7 @@ export const StapleTimingSection: React.FC<StapleTimingSectionProps> = ({
         className={`w-full min-h-[44px] px-3 rounded-xl text-xs font-semibold transition-all active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer border ${
           isTracked
             ? 'bg-slate-950 text-[#FFE600] border-slate-950 hover:bg-slate-800'
-            : 'bg-white text-slate-800 border-slate-200 hover:bg-slate-50'
+            : 'bg-[var(--surface-elevated)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:bg-[var(--surface-studio)]'
         }`}
       >
         {isTracked ? (
@@ -195,7 +195,7 @@ export const StapleTimingSection: React.FC<StapleTimingSectionProps> = ({
           </>
         ) : (
           <>
-            <Bookmark className="w-4 h-4 text-slate-500" />
+            <Bookmark className="w-4 h-4 text-[var(--text-secondary)]" />
             <span>Track staple for price drops</span>
           </>
         )}

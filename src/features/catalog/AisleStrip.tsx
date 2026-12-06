@@ -50,8 +50,8 @@ export function AisleStrip({ aisles, selectedCategory, onSelectCategory }: Aisle
                 <div
                   className={`w-16 h-16 md:w-[74px] md:h-[74px] rounded-[20px] overflow-hidden flex items-center justify-center transition-all duration-200 relative bg-[var(--surface-studio)] ${
                     isSelected
-                      ? 'ring-2 ring-[#2189FF] ring-offset-2 ring-offset-[var(--surface)]'
-                      : 'border border-[var(--border-subtle)] group-hover:border-[#2189FF]/60'
+                      ? 'ring-2 ring-[#E5C800] dark:ring-[#FFE600] ring-offset-2 ring-offset-[var(--surface)]'
+                      : 'border border-[var(--border-subtle)] group-hover:border-[#E5C800]'
                   }`}
                 >
                   {aisle.thumbnail && !isFailed ? (
@@ -66,7 +66,7 @@ export function AisleStrip({ aisles, selectedCategory, onSelectCategory }: Aisle
                       }
                     />
                   ) : (
-                    <div className="w-full h-full bg-[#EEF5FF] dark:bg-[#0C2340] flex items-center justify-center text-[#2189FF]">
+                    <div className="w-full h-full bg-[#FFFBE6] dark:bg-[#2A2400] flex items-center justify-center text-[#9A7B00] dark:text-[#FFE600]">
                       <ShoppingBag className="w-5 h-5" />
                     </div>
                   )}
@@ -75,7 +75,7 @@ export function AisleStrip({ aisles, selectedCategory, onSelectCategory }: Aisle
                 <span
                   className={`text-[11px] sm:text-xs text-center leading-tight whitespace-nowrap transition-colors font-sans ${
                     isSelected
-                      ? 'font-bold text-[#006BEA] dark:text-[#68AEFF]'
+                      ? 'font-bold text-[var(--text-primary)]'
                       : 'font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]'
                   }`}
                 >

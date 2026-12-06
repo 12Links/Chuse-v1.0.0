@@ -300,7 +300,7 @@ ${
         parts.push(content.substring(lastIndex, match.index));
       }
       parts.push(
-        <strong key={match.index} className="font-extrabold text-slate-950">
+        <strong key={match.index} className="font-extrabold text-[var(--text-primary)]">
           {match[1]}
         </strong>
       );
@@ -326,7 +326,7 @@ ${
         return (
           <h4
             key={idx}
-            className="text-xs font-black text-slate-900 mt-4 mb-1.5 uppercase tracking-wider"
+            className="text-xs font-black text-[var(--text-primary)] mt-4 mb-1.5 uppercase tracking-wider"
           >
             {parseBold(trimmed.replace(/^###\s*/, ''))}
           </h4>
@@ -336,7 +336,7 @@ ${
         return (
           <h3
             key={idx}
-            className="text-sm font-black text-slate-900 mt-5 mb-2 uppercase tracking-wide border-b border-slate-100 pb-1"
+            className="text-sm font-black text-[var(--text-primary)] mt-5 mb-2 uppercase tracking-wide border-b border-[var(--border-subtle)] pb-1"
           >
             {parseBold(trimmed.replace(/^##\s*/, ''))}
           </h3>
@@ -346,7 +346,7 @@ ${
         return (
           <h2
             key={idx}
-            className="text-base font-black text-slate-900 mt-5 mb-2 uppercase tracking-wide border-b border-slate-200 pb-1"
+            className="text-base font-black text-[var(--text-primary)] mt-5 mb-2 uppercase tracking-wide border-b border-[var(--border-subtle)] pb-1"
           >
             {parseBold(trimmed.replace(/^#\s*/, ''))}
           </h2>
@@ -360,7 +360,7 @@ ${
             <span className="text-[#FFE600] font-black shrink-0 text-sm leading-none select-none">
               ▪
             </span>
-            <div className="text-xs text-slate-600 font-medium leading-relaxed">
+            <div className="text-xs text-[var(--text-secondary)] font-medium leading-relaxed">
               {parseBold(listText)}
             </div>
           </div>
@@ -371,10 +371,10 @@ ${
       if (numMatch) {
         return (
           <div key={idx} className="flex items-start gap-2.5 my-2 pl-1.5">
-            <span className="text-slate-600 font-bold shrink-0 text-[10px] font-sans leading-none bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200/60">
+            <span className="text-[var(--text-secondary)] font-bold shrink-0 text-[10px] font-sans leading-none bg-[var(--surface-muted)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)]">
               {numMatch[1]}
             </span>
-            <div className="text-xs text-slate-600 font-medium leading-relaxed">
+            <div className="text-xs text-[var(--text-secondary)] font-medium leading-relaxed">
               {parseBold(numMatch[2])}
             </div>
           </div>
@@ -382,7 +382,7 @@ ${
       }
 
       return (
-        <p key={idx} className="my-1.5 leading-relaxed text-xs text-slate-600 font-medium">
+        <p key={idx} className="my-1.5 leading-relaxed text-xs text-[var(--text-secondary)] font-medium">
           {parseBold(line)}
         </p>
       );
@@ -392,21 +392,21 @@ ${
   return (
     <div id="ai-savings-wizard-container" className="max-w-4xl mx-auto space-y-5 font-sans">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border-subtle)]">
         <div>
           <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-            <span className="bg-slate-100 text-slate-800 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-slate-200">
+            <span className="bg-[var(--surface-muted)] text-[var(--text-primary)] text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-[var(--border-subtle)]">
               Basket Helper
             </span>
             <span className="bg-emerald-50 text-emerald-800 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-emerald-200">
               7 SA Supermarkets
             </span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-950 font-display flex items-center gap-2 tracking-tight">
-            <MessageSquareText className="w-5 h-5 text-slate-800 shrink-0" />
+          <h2 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)] font-display flex items-center gap-2 tracking-tight">
+            <MessageSquareText className="w-5 h-5 text-[var(--text-primary)] shrink-0" />
             chuse. Basket Helper
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
             Compare basket totals, find cheaper store-brand swaps, and plan budget meals in Rands
           </p>
         </div>
@@ -415,17 +415,17 @@ ${
       {/* Main Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Chat Panel */}
-        <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 flex flex-col h-[60dvh] min-h-[420px] max-h-[580px] overflow-hidden">
-          <div className="bg-slate-50 text-slate-900 px-4 sm:px-5 py-3.5 flex items-center justify-between shrink-0 border-b border-slate-200">
+        <div className="lg:col-span-8 bg-[var(--surface-elevated)] rounded-2xl border border-[var(--border-subtle)] flex flex-col h-[60dvh] min-h-[420px] max-h-[580px] overflow-hidden">
+          <div className="bg-[var(--surface-studio)] text-[var(--text-primary)] px-4 sm:px-5 py-3.5 flex items-center justify-between shrink-0 border-b border-[var(--border-subtle)]">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-slate-950 flex items-center justify-center">
                 <Bot className="w-4 h-4 text-[#FFE600]" />
               </div>
               <div>
-                <span className="text-sm font-bold block leading-tight text-slate-950">
+                <span className="text-sm font-bold block leading-tight text-[var(--text-primary)]">
                   Basket Helper
                 </span>
-                <span className="text-[11px] text-slate-500 block">
+                <span className="text-[11px] text-[var(--text-secondary)] block">
                   Uses your current basket &amp; loyalty cards
                 </span>
               </div>
@@ -438,7 +438,7 @@ ${
           </div>
 
           {/* Messages Viewport */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-slate-50/50">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[var(--surface-studio)]">
             <AnimatePresence initial={false}>
               {messages.map(msg => (
                 <motion.div
@@ -458,7 +458,7 @@ ${
                     className={`max-w-[85%] rounded-2xl p-3.5 text-xs sm:text-[13px] leading-relaxed ${
                       msg.role === 'user'
                         ? 'bg-slate-950 text-white rounded-tr-sm'
-                        : 'bg-white border border-slate-200 text-slate-800 rounded-tl-sm'
+                        : 'bg-[var(--surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] rounded-tl-sm'
                     }`}
                   >
                     {msg.role === 'user' ? (
@@ -468,7 +468,7 @@ ${
                     )}
                     <span
                       className={`text-[10px] block mt-2 text-right font-medium tabular-nums ${
-                        msg.role === 'user' ? 'text-slate-400' : 'text-slate-400'
+                        msg.role === 'user' ? 'text-[var(--text-secondary)]' : 'text-[var(--text-secondary)]'
                       }`}
                     >
                       {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -476,7 +476,7 @@ ${
                   </div>
 
                   {msg.role === 'user' && (
-                    <div className="w-8 h-8 rounded-xl bg-[#FFE600] border border-amber-300/80 flex items-center justify-center text-slate-950 shrink-0 mt-0.5 font-bold text-xs">
+                    <div className="w-8 h-8 rounded-xl bg-[#FFE600] border border-amber-300/80 flex items-center justify-center text-black shrink-0 mt-0.5 font-bold text-xs">
                       {user ? <User className="w-4 h-4" /> : 'U'}
                     </div>
                   )}
@@ -493,7 +493,7 @@ ${
                 <div className="w-8 h-8 rounded-xl bg-slate-950 flex items-center justify-center text-white shrink-0">
                   <RefreshCw className="w-3.5 h-3.5 text-[#FFE600] animate-spin" />
                 </div>
-                <div className="bg-white border border-slate-200 rounded-2xl rounded-tl-sm px-4 py-3 text-xs flex items-center gap-2.5 text-slate-600">
+                <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-2xl rounded-tl-sm px-4 py-3 text-xs flex items-center gap-2.5 text-[var(--text-secondary)]">
                   <span className="font-medium">Checking prices across 7 supermarkets...</span>
                 </div>
               </motion.div>
@@ -510,7 +510,7 @@ ${
           </div>
 
           {/* Input Bar */}
-          <div className="p-3.5 border-t border-slate-200 bg-white shrink-0">
+          <div className="p-3.5 border-t border-[var(--border-subtle)] bg-[var(--surface-elevated)] shrink-0">
             <form
               onSubmit={e => {
                 e.preventDefault();
@@ -528,23 +528,23 @@ ${
                 value={inputText}
                 onChange={e => setInputText(e.target.value)}
                 disabled={isLoading || (!user && guestMessageCount >= 5)}
-                className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm focus:outline-none focus:border-slate-900 focus:bg-white text-slate-900 transition-colors placeholder:text-slate-400"
+                className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-[var(--surface-studio)] border border-[var(--border-subtle)] text-base sm:text-sm focus:outline-none focus:border-slate-900 focus:bg-[var(--surface-elevated)] text-[var(--text-primary)] transition-colors placeholder:text-[var(--text-secondary)]"
               />
               <button
                 type="submit"
                 disabled={!inputText.trim() || isLoading || (!user && guestMessageCount >= 5)}
                 aria-label="Send message"
-                className="w-11 h-11 bg-[#FFE600] hover:bg-[#F5DC00] text-slate-950 rounded-xl shrink-0 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 flex items-center justify-center border border-amber-300/80"
+                className="w-11 h-11 bg-[#FFE600] hover:bg-[#F5DC00] text-black rounded-xl shrink-0 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 flex items-center justify-center border border-amber-300/80"
               >
                 <Send className="w-4 h-4" />
               </button>
             </form>
             {!user && (
               <div className="mt-2.5 flex items-center justify-between px-1">
-                <p className="text-[11px] text-slate-500 font-medium tabular-nums">
+                <p className="text-[11px] text-[var(--text-secondary)] font-medium tabular-nums">
                   {Math.max(0, 5 - guestMessageCount)} of 5 free guest messages remaining
                 </p>
-                <div className="w-24 bg-slate-100 h-1.5 rounded-full overflow-hidden shrink-0">
+                <div className="w-24 bg-[var(--surface-muted)] h-1.5 rounded-full overflow-hidden shrink-0">
                   <div
                     className="bg-slate-900 h-full transition-all duration-300"
                     style={{ width: `${Math.max(0, 100 - guestMessageCount * 20)}%` }}
@@ -558,8 +558,8 @@ ${
         {/* Right Sidebar */}
         <div className="lg:col-span-4 space-y-4">
           {/* Quick Prompts */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+          <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-2xl p-4 space-y-3">
+            <h3 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider">
               Quick questions
             </h3>
 
@@ -570,34 +570,34 @@ ${
                   type="button"
                   onClick={() => handleSendMessage(item.prompt)}
                   disabled={isLoading}
-                  className="w-full min-h-[44px] text-left px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-slate-300 hover:bg-slate-100/80 active:scale-[0.99] transition-all text-xs font-semibold text-slate-800 flex items-center justify-between group cursor-pointer disabled:opacity-50"
+                  className="w-full min-h-[44px] text-left px-3.5 py-2.5 rounded-xl bg-[var(--surface-studio)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-muted)] active:scale-[0.99] transition-all text-xs font-semibold text-[var(--text-primary)] flex items-center justify-between group cursor-pointer disabled:opacity-50"
                 >
                   <span className="truncate pr-2">{item.label}</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-900 shrink-0 transition-colors" />
+                  <ArrowRight className="w-3.5 h-3.5 text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] shrink-0 transition-colors" />
                 </button>
               ))}
             </div>
           </div>
 
           {/* Basket Context Card */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-              <ShoppingBag className="w-3.5 h-3.5 text-slate-600" />
+          <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-2xl p-4 space-y-3">
+            <h3 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider flex items-center gap-1.5">
+              <ShoppingBag className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
               Basket context
             </h3>
 
             <div className="space-y-2 text-xs">
-              <div className="flex justify-between border-b border-slate-100 pb-2">
-                <span className="text-slate-500">Items in basket</span>
-                <span className="font-bold text-slate-950 tabular-nums">{basketDetails.length} items</span>
+              <div className="flex justify-between border-b border-[var(--border-subtle)] pb-2">
+                <span className="text-[var(--text-secondary)]">Items in basket</span>
+                <span className="font-bold text-[var(--text-primary)] tabular-nums">{basketDetails.length} items</span>
               </div>
 
               {user?.preferredStoreLocation && (
-                <div className="flex justify-between border-b border-slate-100 pb-2">
-                  <span className="text-slate-500 flex items-center gap-1">
-                    <MapPin className="w-3 h-3 text-slate-400" /> Region
+                <div className="flex justify-between border-b border-[var(--border-subtle)] pb-2">
+                  <span className="text-[var(--text-secondary)] flex items-center gap-1">
+                    <MapPin className="w-3 h-3 text-[var(--text-secondary)]" /> Region
                   </span>
-                  <span className="font-semibold text-slate-900">
+                  <span className="font-semibold text-[var(--text-primary)]">
                     {user.preferredStoreLocation}
                   </span>
                 </div>
@@ -610,10 +610,10 @@ ${
                     return (
                       <div
                         key={idx}
-                        className="flex items-center justify-between bg-slate-50 px-2.5 py-2 rounded-lg border border-slate-200/80 text-[11px]"
+                        className="flex items-center justify-between bg-[var(--surface-studio)] px-2.5 py-2 rounded-lg border border-[var(--border-subtle)] text-[11px]"
                       >
-                        <span className="truncate font-medium text-slate-800">{item.name}</span>
-                        <span className="text-slate-600 font-semibold shrink-0 ml-2 tabular-nums">
+                        <span className="truncate font-medium text-[var(--text-primary)]">{item.name}</span>
+                        <span className="text-[var(--text-secondary)] font-semibold shrink-0 ml-2 tabular-nums">
                           {item.quantity}× {item.unit}
                         </span>
                       </div>
@@ -621,13 +621,13 @@ ${
                   })}
                 </div>
               ) : (
-                <p className="text-xs text-slate-500 leading-relaxed pt-1">
+                <p className="text-xs text-[var(--text-secondary)] leading-relaxed pt-1">
                   Your basket is empty. Add groceries from the catalog for tailored ZAR comparisons.
                 </p>
               )}
             </div>
 
-            <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-1.5 items-center">
+            <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap gap-1.5 items-center">
               {activeCards.length > 0 ? (
                 activeCards.map(card => (
                   <span
@@ -639,8 +639,8 @@ ${
                   </span>
                 ))
               ) : (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
-                  <CreditCard className="w-3 h-3 text-slate-400" />
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-secondary)]">
+                  <CreditCard className="w-3 h-3 text-[var(--text-secondary)]" />
                   All 7 supermarket loyalty cards supported
                 </span>
               )}

@@ -299,22 +299,22 @@ export default function CartDrawer({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 350 }}
-            className="fixed top-0 bottom-0 right-0 h-dvh w-full max-w-full sm:max-w-xl bg-white shadow-xl z-55 flex flex-col border-l border-slate-200 font-sans pr-safe"
+            className="fixed top-0 bottom-0 right-0 h-dvh w-full max-w-full sm:max-w-xl bg-[var(--surface-elevated)] shadow-xl z-55 flex flex-col border-l border-[var(--border-subtle)] font-sans pr-safe"
           >
             {/* Header */}
-            <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/90 pt-safe">
+            <div className="p-4 sm:p-5 border-b border-[var(--border-subtle)] flex items-center justify-between bg-[var(--surface-studio)] pt-safe">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-[#FFE600] flex items-center justify-center text-slate-950 shrink-0 border border-amber-300/60">
+                <div className="w-10 h-10 rounded-xl bg-[#FFE600] flex items-center justify-center text-black shrink-0 border border-amber-300/60">
                   <ShoppingBag className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-base font-bold text-slate-950 font-display flex items-center gap-2 tracking-tight">
+                  <h3 className="text-base font-bold text-[var(--text-primary)] font-display flex items-center gap-2 tracking-tight">
                     My Basket
-                    <span className="text-xs bg-slate-200 text-slate-800 px-2 py-0.5 rounded-full font-sans font-semibold tabular-nums">
+                    <span className="text-xs bg-slate-200 text-[var(--text-primary)] px-2 py-0.5 rounded-full font-sans font-semibold tabular-nums">
                       {totalItemsCount} {totalItemsCount === 1 ? 'item' : 'items'}
                     </span>
                   </h3>
-                  <span className="text-xs text-slate-500 font-sans block truncate">
+                  <span className="text-xs text-[var(--text-secondary)] font-sans block truncate">
                     Compare across 7 supermarkets · {province}
                   </span>
                 </div>
@@ -327,8 +327,8 @@ export default function CartDrawer({
                     onClick={() => setShowStoreControls(!showStoreControls)}
                     className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold border transition-all active:scale-95 cursor-pointer inline-flex items-center gap-1.5 ${
                       showStoreControls || excludedStores.length > 0
-                        ? 'bg-[#FFE600] border-amber-300 text-slate-950'
-                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                        ? 'bg-[#FFE600] border-amber-300 text-black'
+                        : 'bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--surface-muted)]'
                     }`}
                     title="Filter supermarkets & delivery tradeoff"
                   >
@@ -345,7 +345,7 @@ export default function CartDrawer({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-11 h-11 rounded-xl bg-white border border-slate-200 hover:border-slate-300 active:scale-95 flex items-center justify-center text-slate-500 hover:text-slate-950 cursor-pointer transition-all"
+                  className="w-11 h-11 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] active:scale-95 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition-all"
                   aria-label="Close Basket"
                 >
                   <X className="w-4 h-4" />
@@ -360,19 +360,19 @@ export default function CartDrawer({
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
-                  className="overflow-hidden border-b border-slate-200 bg-white"
+                  className="overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--surface-elevated)]"
                 >
                   <div className="p-3.5 space-y-3">
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-[11px] font-bold text-slate-700">
+                        <span className="text-[11px] font-bold text-[var(--text-primary)]">
                           Tap a retailer to exclude from optimization:
                         </span>
                         {excludedStores.length > 0 && (
                           <button
                             type="button"
                             onClick={() => setExcludedStores([])}
-                            className="text-[10.5px] text-slate-500 hover:text-slate-950 underline cursor-pointer font-semibold"
+                            className="text-[10.5px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline cursor-pointer font-semibold"
                           >
                             Include all
                           </button>
@@ -389,7 +389,7 @@ export default function CartDrawer({
                               onClick={() => toggleExcludeStore(st.id)}
                               className={`min-h-[32px] px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
                                 excluded
-                                  ? 'bg-slate-100 text-slate-400 border-slate-200 line-through'
+                                  ? 'bg-[var(--surface-muted)] text-[var(--text-secondary)] border-[var(--border-subtle)] line-through'
                                   : `${theme.tagColor}`
                               }`}
                             >
@@ -400,12 +400,12 @@ export default function CartDrawer({
                       </div>
                     </div>
 
-                    <label className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
-                      <span className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                        <Truck className="w-4 h-4 text-slate-600 shrink-0" />
+                    <label className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[var(--surface-studio)] border border-[var(--border-subtle)] cursor-pointer">
+                      <span className="flex items-center gap-2 text-xs font-bold text-[var(--text-primary)]">
+                        <Truck className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
                         <span>
                           Delivery / Fuel Tradeoff{' '}
-                          <span className="text-slate-500 font-medium">(+R{EXTRA_STORE_TRADEOFF_COST} per extra stop)</span>
+                          <span className="text-[var(--text-secondary)] font-medium">(+R{EXTRA_STORE_TRADEOFF_COST} per extra stop)</span>
                         </span>
                       </span>
                       <input
@@ -422,15 +422,15 @@ export default function CartDrawer({
 
             {/* Split Basket vs Single Store Mode Toggle */}
             {basketDetails.length > 0 && (
-              <div className="p-3 bg-slate-100 border-b border-slate-200 space-y-2">
-                <div className="grid grid-cols-2 p-1 bg-white rounded-lg border border-slate-200 shadow-2xs">
+              <div className="p-3 bg-[var(--surface-muted)] border-b border-[var(--border-subtle)] space-y-2">
+                <div className="grid grid-cols-2 p-1 bg-[var(--surface-elevated)] rounded-lg border border-[var(--border-subtle)] shadow-2xs">
                   <button
                     type="button"
                     onClick={() => setBasketViewMode('split')}
                     className={`min-h-[38px] py-2 px-3 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                       basketViewMode === 'split'
                         ? 'bg-slate-950 text-white shadow-xs font-extrabold'
-                        : 'text-slate-600 hover:text-slate-950'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     <Layers className="w-3.5 h-3.5" />
@@ -443,7 +443,7 @@ export default function CartDrawer({
                     className={`min-h-[38px] py-2 px-3 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                       basketViewMode === 'singleStore'
                         ? 'bg-slate-950 text-white shadow-xs font-extrabold'
-                        : 'text-slate-600 hover:text-slate-950'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     <Store className="w-3.5 h-3.5" />
@@ -452,7 +452,7 @@ export default function CartDrawer({
                 </div>
 
                 {/* Net Tradeoff Callout */}
-                <div className="text-[11px] text-slate-600 font-sans flex items-center justify-between gap-2 px-1">
+                <div className="text-[11px] text-[var(--text-secondary)] font-sans flex items-center justify-between gap-2 px-1">
                   {basketViewMode === 'split' ? (
                     includeTripTradeoff && isSingleStoreComplete && netSplitSavingsVsSingle < 0 ? (
                       <span className="text-amber-800 font-bold flex items-center gap-1">
@@ -470,7 +470,7 @@ export default function CartDrawer({
                   ) : bestSingleStore ? (
                     <span>
                       Best 1-stop:{' '}
-                      <strong className="text-slate-950">{bestSingleStore.name}</strong>{' '}
+                      <strong className="text-[var(--text-primary)]">{bestSingleStore.name}</strong>{' '}
                       <span className="tabular-nums">(R{bestSingleStore.total.toFixed(2)} · {bestSingleStore.count}/{basketDetails.length} items)</span>
                     </span>
                   ) : (
@@ -484,19 +484,19 @@ export default function CartDrawer({
             <div className="flex-1 overflow-y-auto p-4 space-y-4 font-sans">
               {basketDetails.length === 0 ? (
                 <div className="py-20 text-center space-y-3">
-                  <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mx-auto">
+                  <div className="w-14 h-14 rounded-full bg-[var(--surface-muted)] flex items-center justify-center text-[var(--text-secondary)] mx-auto">
                     <ShoppingBag className="w-7 h-7" />
                   </div>
-                  <h4 className="text-base font-bold text-slate-900 font-sans">
+                  <h4 className="text-base font-bold text-[var(--text-primary)] font-sans">
                     Your basket is empty
                   </h4>
-                  <p className="text-xs text-slate-500 max-w-xs mx-auto">
+                  <p className="text-xs text-[var(--text-secondary)] max-w-xs mx-auto">
                     Add groceries from the catalog to compare prices across all 7 SA supermarkets.
                   </p>
                   <button
                     type="button"
                     onClick={onClose}
-                    className="mt-3 min-h-[44px] px-5 py-2.5 rounded-lg bg-[#FFE600] text-slate-950 font-bold text-xs uppercase font-sans cursor-pointer shadow-xs hover:bg-yellow-400 transition-colors"
+                    className="mt-3 min-h-[44px] px-5 py-2.5 rounded-lg bg-[#FFE600] text-black font-bold text-xs uppercase font-sans cursor-pointer shadow-xs hover:bg-yellow-400 transition-colors"
                   >
                     Start Shopping
                   </button>
@@ -514,7 +514,7 @@ export default function CartDrawer({
                       className="w-full min-h-[52px] p-3.5 rounded-xl bg-slate-950 hover:bg-slate-900 active:scale-[0.99] text-white border border-slate-800 flex items-center justify-between gap-3 cursor-pointer transition-all group"
                     >
                       <div className="flex items-center gap-3 text-left">
-                        <div className="w-9 h-9 rounded-lg bg-[#FFE600] text-slate-950 flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-lg bg-[#FFE600] text-black flex items-center justify-center shrink-0">
                           <MessageSquareText className="w-4 h-4" />
                         </div>
                         <div>
@@ -526,7 +526,7 @@ export default function CartDrawer({
                           </span>
                         </div>
                       </div>
-                      <span className="text-xs font-semibold bg-white/10 text-[#FFE600] px-2.5 py-1 rounded-lg shrink-0 group-hover:bg-[#FFE600] group-hover:text-slate-950 transition-colors">
+                      <span className="text-xs font-semibold bg-white/10 text-[#FFE600] px-2.5 py-1 rounded-lg shrink-0 group-hover:bg-[#FFE600] group-hover:text-black transition-colors">
                         Open
                       </span>
                     </button>
@@ -546,9 +546,9 @@ export default function CartDrawer({
                           return (
                             <div
                               key={group.storeId}
-                              className={`rounded-xl border border-slate-200 border-l-4 ${retailer?.borderAccent || 'border-l-slate-900'} overflow-hidden bg-white`}
+                              className={`rounded-xl border border-[var(--border-subtle)] border-l-4 ${retailer?.borderAccent || 'border-l-slate-900'} overflow-hidden bg-[var(--surface-elevated)]`}
                             >
-                              <div className="p-2.5 sm:p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                              <div className="p-2.5 sm:p-3 bg-[var(--surface-studio)] border-b border-[var(--border-subtle)] flex items-center justify-between">
                                 <div className="flex items-center gap-2">
                                   <span
                                     className={`text-[10px] font-sans font-bold uppercase px-2 py-0.5 rounded shadow-2xs ${
@@ -557,36 +557,36 @@ export default function CartDrawer({
                                   >
                                     {retailer?.shortName || group.storeId}
                                   </span>
-                                  <span className="text-xs font-bold text-slate-700 font-sans">
+                                  <span className="text-xs font-bold text-[var(--text-primary)] font-sans">
                                     {group.items.length} {group.items.length === 1 ? 'item' : 'items'}
                                   </span>
                                 </div>
-                                <span className="font-sans font-bold text-xs sm:text-sm text-slate-950 tabular-nums">
+                                <span className="font-sans font-bold text-xs sm:text-sm text-[var(--text-primary)] tabular-nums">
                                   Subtotal: R{group.subtotal.toFixed(2)}
                                 </span>
                               </div>
 
-                              <div className="divide-y divide-slate-100 p-2 space-y-1">
+                              <div className="divide-y divide-[var(--border-subtle)] p-2 space-y-1">
                                 {group.items.map((item) => (
                                   <div
                                     key={item.product.id}
-                                    className="p-2 flex items-center justify-between gap-3 hover:bg-slate-50/60 rounded-lg transition-colors"
+                                    className="p-2 flex items-center justify-between gap-3 hover:bg-[var(--surface-studio)] rounded-lg transition-colors"
                                   >
                                     <img
                                       src={item.product.imageUrl || 'https://placehold.co/80x80'}
                                       alt={item.product.name}
-                                      className="w-11 h-11 object-contain bg-slate-50 p-1 rounded border border-slate-200 shrink-0"
+                                      className="w-11 h-11 object-contain bg-[var(--surface-studio)] p-1 rounded border border-[var(--border-subtle)] shrink-0"
                                     />
 
                                     <div className="flex-1 min-w-0">
-                                      <h5 className="text-xs font-bold text-slate-900 truncate font-sans">
+                                      <h5 className="text-xs font-bold text-[var(--text-primary)] truncate font-sans">
                                         {item.product.name}
                                       </h5>
                                       <div className="flex items-center gap-2 mt-0.5 text-[11px] font-sans">
-                                        <span className="font-bold text-slate-950 tabular-nums">
+                                        <span className="font-bold text-[var(--text-primary)] tabular-nums">
                                           R{item.bestPrice.toFixed(2)}
                                         </span>
-                                        <span className="text-[10px] text-slate-500 font-sans">
+                                        <span className="text-[10px] text-[var(--text-secondary)] font-sans">
                                           • {item.product.unit}
                                         </span>
                                         {item.savingsTotal > 0 && (
@@ -599,7 +599,7 @@ export default function CartDrawer({
 
                                     {/* Stepper + Delete */}
                                     <div className="flex items-center gap-1.5 shrink-0">
-                                      <div className="flex items-center border border-slate-200 rounded-lg bg-slate-50">
+                                      <div className="flex items-center border border-[var(--border-subtle)] rounded-lg bg-[var(--surface-studio)]">
                                         <button
                                           type="button"
                                           onClick={() => {
@@ -609,7 +609,7 @@ export default function CartDrawer({
                                               updateQuantity(item.product.id, -1);
                                             }
                                           }}
-                                          className="w-8 h-8 flex items-center justify-center text-slate-600 hover:text-black cursor-pointer"
+                                          className="w-8 h-8 flex items-center justify-center text-[var(--text-secondary)] hover:text-black cursor-pointer"
                                           aria-label={item.quantity <= 1 ? 'Remove item' : 'Decrease quantity'}
                                         >
                                           {item.quantity <= 1 ? (
@@ -618,13 +618,13 @@ export default function CartDrawer({
                                             <Minus className="w-3 h-3 stroke-[2.5]" />
                                           )}
                                         </button>
-                                        <span className="px-2 font-sans text-xs font-bold text-slate-900 tabular-nums">
+                                        <span className="px-2 font-sans text-xs font-bold text-[var(--text-primary)] tabular-nums">
                                           {item.quantity}
                                         </span>
                                         <button
                                           type="button"
                                           onClick={() => updateQuantity(item.product.id, 1)}
-                                          className="w-8 h-8 flex items-center justify-center text-slate-600 hover:text-black cursor-pointer"
+                                          className="w-8 h-8 flex items-center justify-center text-[var(--text-secondary)] hover:text-black cursor-pointer"
                                           aria-label="Increase quantity"
                                         >
                                           <Plus className="w-3 h-3 stroke-[2.5]" />
@@ -656,13 +656,13 @@ export default function CartDrawer({
                                   className={`p-3 rounded-xl border flex items-center justify-between gap-3 ${
                                     isWinner
                                       ? 'bg-emerald-50/70 border-emerald-300 ring-1 ring-emerald-300/30'
-                                      : 'bg-white border-slate-200'
+                                      : 'bg-[var(--surface-elevated)] border-[var(--border-subtle)]'
                                   }`}
                                 >
                                   <div className="flex items-center gap-2.5 min-w-0">
                                     <span
                                       className={`w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-black shrink-0 ${
-                                        isWinner ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-slate-700'
+                                        isWinner ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-[var(--text-primary)]'
                                       }`}
                                     >
                                       #{idx + 1}
@@ -678,7 +678,7 @@ export default function CartDrawer({
                                           </span>
                                         )}
                                       </div>
-                                      <span className="text-[10.5px] text-slate-500 font-semibold block mt-0.5 tabular-nums">
+                                      <span className="text-[10.5px] text-[var(--text-secondary)] font-semibold block mt-0.5 tabular-nums">
                                         {st.count}/{basketDetails.length} items stocked ({fillPct}%)
                                         {st.missingCount > 0 && (
                                           <span className="text-amber-700 ml-1">· {st.missingCount} OOS</span>
@@ -688,7 +688,7 @@ export default function CartDrawer({
                                   </div>
 
                                   <div className="text-right shrink-0">
-                                    <span className="text-sm font-black text-slate-950 tabular-nums block">
+                                    <span className="text-sm font-black text-[var(--text-primary)] tabular-nums block">
                                       R{st.total.toFixed(2)}
                                     </span>
                                     {isWinner && isSingleStoreComplete && netSplitSavingsVsSingle > 0 && (
@@ -704,17 +704,17 @@ export default function CartDrawer({
 
                           {/* Winning store item breakdown */}
                           {bestSingleStore && (
-                            <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
-                              <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 block">
+                            <div className="p-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-studio)] space-y-2">
+                              <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--text-secondary)] block">
                                 {bestSingleStore.name} Item Breakdown
                               </span>
-                              <div className="divide-y divide-slate-200/70">
+                              <div className="divide-y divide-[var(--border-subtle)]/70">
                                 {bestSingleStore.items.map((it) => (
                                   <div key={it.product.id} className="py-1.5 flex items-center justify-between text-xs">
-                                    <span className="font-medium text-slate-800 truncate pr-3">
+                                    <span className="font-medium text-[var(--text-primary)] truncate pr-3">
                                       {it.quantity}x {it.product.name}
                                     </span>
-                                    <span className="font-bold text-slate-950 tabular-nums shrink-0">
+                                    <span className="font-bold text-[var(--text-primary)] tabular-nums shrink-0">
                                       R{it.lineTotal.toFixed(2)}
                                     </span>
                                   </div>
@@ -724,7 +724,7 @@ export default function CartDrawer({
                           )}
                         </>
                       ) : (
-                        <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 text-center text-xs text-slate-600 font-sans">
+                        <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-studio)] text-center text-xs text-[var(--text-secondary)] font-sans">
                           No included supermarket has stock for your current basket. Re-enable stores above.
                         </div>
                       )}
@@ -733,8 +733,8 @@ export default function CartDrawer({
 
                   {/* Lower-Price House-Brand Swaps */}
                   {availableSwaps.length > 0 && (
-                    <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                      <div className="flex items-center gap-1.5 text-xs font-sans font-bold text-slate-900 tracking-tight">
+                    <div className="p-3.5 rounded-xl bg-[var(--surface-studio)] border border-[var(--border-subtle)] space-y-2.5">
+                      <div className="flex items-center gap-1.5 text-xs font-sans font-bold text-[var(--text-primary)] tracking-tight">
                         <TrendingDown className="w-3.5 h-3.5 text-emerald-700" />
                         <span>Lower-price staple swaps</span>
                       </div>
@@ -742,10 +742,10 @@ export default function CartDrawer({
                         {availableSwaps.map(swap => (
                           <div
                             key={`${swap.currentProduct.id}-${swap.targetProduct.id}`}
-                            className="p-3 bg-white rounded-lg border border-slate-200 flex items-center justify-between gap-3 text-xs"
+                            className="p-3 bg-[var(--surface-elevated)] rounded-lg border border-[var(--border-subtle)] flex items-center justify-between gap-3 text-xs"
                           >
                             <div className="min-w-0 flex-1">
-                              <span className="font-semibold text-slate-900 block font-sans">
+                              <span className="font-semibold text-[var(--text-primary)] block font-sans">
                                 {swap.targetProduct.name}
                               </span>
                               <span className="text-[11px] text-emerald-700 font-sans font-semibold block whitespace-normal break-words leading-snug mt-0.5 tabular-nums">
@@ -760,7 +760,7 @@ export default function CartDrawer({
                                   `Swapped to ${swap.targetProduct.name} — saved ~R${swap.savings.toFixed(2)}`
                                 );
                               }}
-                              className="min-h-[40px] px-3.5 rounded-lg bg-[#FFE600] hover:bg-[#F5DC00] active:scale-95 text-slate-950 font-bold text-xs font-sans cursor-pointer shrink-0 border border-amber-300/80 transition-all"
+                              className="min-h-[40px] px-3.5 rounded-lg bg-[#FFE600] hover:bg-[#F5DC00] active:scale-95 text-black font-bold text-xs font-sans cursor-pointer shrink-0 border border-amber-300/80 transition-all"
                             >
                               Swap
                             </button>
@@ -771,22 +771,22 @@ export default function CartDrawer({
                   )}
 
                   {/* Thermal Till Slip Visualization Box */}
-                  <div className="rounded-xl border border-slate-300 bg-white overflow-hidden shadow-sm relative">
-                    <div className="h-2 receipt-serrated-top bg-slate-100" />
+                  <div className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] overflow-hidden shadow-sm relative">
+                    <div className="h-2 receipt-serrated-top bg-[var(--surface-muted)]" />
                     <div className="p-4 font-sans text-xs space-y-2.5">
-                      <div className="text-center border-b border-dashed border-slate-300 pb-2">
-                        <span className="font-bold text-xs uppercase tracking-tight text-slate-900 block font-mono">
+                      <div className="text-center border-b border-dashed border-[var(--border-strong)] pb-2">
+                        <span className="font-bold text-xs uppercase tracking-tight text-[var(--text-primary)] block font-mono">
                           Estimated Till Slip
                         </span>
-                        <span className="text-[10px] text-slate-500 font-sans">
+                        <span className="text-[10px] text-[var(--text-secondary)] font-sans">
                           7-Supermarket Comparison • {province}
                         </span>
                       </div>
 
-                      <div className="space-y-1.5 text-[11px] text-slate-700 font-mono">
+                      <div className="space-y-1.5 text-[11px] text-[var(--text-primary)] font-mono">
                         <div className="flex items-center justify-between">
                           <span>Items in Basket:</span>
-                          <span className="font-bold text-slate-950 tabular-nums">{totalItemsCount}</span>
+                          <span className="font-bold text-[var(--text-primary)] tabular-nums">{totalItemsCount}</span>
                         </div>
                         {includeTripTradeoff && splitTripPenalty > 0 && (
                           <div className="flex items-center justify-between text-amber-800">
@@ -796,11 +796,11 @@ export default function CartDrawer({
                         )}
                         <div className="flex items-center justify-between">
                           <span>Includes 15% VAT:</span>
-                          <span className="font-bold text-slate-950 tabular-nums">R{vat15.toFixed(2)}</span>
+                          <span className="font-bold text-[var(--text-primary)] tabular-nums">R{vat15.toFixed(2)}</span>
                         </div>
-                        <div className="flex items-center justify-between border-t border-dashed border-slate-200 pt-1.5 text-xs font-bold text-slate-950">
+                        <div className="flex items-center justify-between border-t border-dashed border-[var(--border-subtle)] pt-1.5 text-xs font-bold text-[var(--text-primary)]">
                           <span>Optimized Split Total:</span>
-                          <span className="text-sm font-black text-slate-950 tabular-nums">
+                          <span className="text-sm font-black text-[var(--text-primary)] tabular-nums">
                             R{effectiveSplitTotal.toFixed(2)}
                           </span>
                         </div>
@@ -824,11 +824,11 @@ export default function CartDrawer({
 
             {/* Drawer Footer Actions */}
             {basketDetails.length > 0 && (
-              <div className="p-4 border-t border-slate-200 bg-slate-50 space-y-2 font-sans pb-safe">
+              <div className="p-4 border-t border-[var(--border-subtle)] bg-[var(--surface-studio)] space-y-2 font-sans pb-safe">
                 <button
                   type="button"
                   onClick={handleGenerateAndOpenReceipt}
-                  className="w-full min-h-[44px] py-2.5 rounded-lg bg-[#FFE600] hover:bg-yellow-400 text-slate-950 font-bold text-xs font-sans flex items-center justify-center gap-2 cursor-pointer shadow-xs transition-colors border border-yellow-400"
+                  className="w-full min-h-[44px] py-2.5 rounded-lg bg-[#FFE600] hover:bg-yellow-400 text-black font-bold text-xs font-sans flex items-center justify-center gap-2 cursor-pointer shadow-xs transition-colors border border-yellow-400"
                 >
                   <FileText className="w-4 h-4" />
                   <span>Generate Full Till Slip & PDF</span>
@@ -838,7 +838,7 @@ export default function CartDrawer({
                   <button
                     type="button"
                     onClick={handleCopyChecklist}
-                    className="min-h-[40px] py-2 px-3 rounded-lg bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs font-sans flex items-center justify-center gap-1.5 cursor-pointer border border-slate-200 shadow-2xs transition-colors"
+                    className="min-h-[40px] py-2 px-3 rounded-lg bg-[var(--surface-elevated)] hover:bg-[var(--surface-muted)] text-[var(--text-primary)] font-bold text-xs font-sans flex items-center justify-center gap-1.5 cursor-pointer border border-[var(--border-subtle)] shadow-2xs transition-colors"
                   >
                     {copiedChecklist ? (
                       <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -862,14 +862,14 @@ export default function CartDrawer({
                   <button
                     type="button"
                     onClick={clearBasket}
-                    className="text-slate-400 hover:text-rose-600 underline cursor-pointer py-1"
+                    className="text-[var(--text-secondary)] hover:text-rose-600 underline cursor-pointer py-1"
                   >
                     Clear basket
                   </button>
                   <button
                     type="button"
                     onClick={onClose}
-                    className="text-slate-800 font-bold hover:underline cursor-pointer py-1"
+                    className="text-[var(--text-primary)] font-bold hover:underline cursor-pointer py-1"
                   >
                     Continue shopping →
                   </button>

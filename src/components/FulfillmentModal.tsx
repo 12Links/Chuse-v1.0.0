@@ -289,7 +289,7 @@ export function FulfillmentModal({
               triggerHaptic('light');
               handleApply();
             }}
-            className="ux-btn-blue min-h-[42px] px-5 text-xs cursor-pointer shrink-0"
+            className="ux-btn-accent min-h-[42px] px-5 text-xs cursor-pointer shrink-0"
           >
             Apply Settings
           </button>
@@ -330,7 +330,7 @@ export function FulfillmentModal({
             disabled={isLocating}
             className="ux-btn-primary px-3.5 min-h-[36px] text-xs cursor-pointer disabled:opacity-50 shrink-0"
           >
-            <Navigation className={`w-3 h-3 text-[#68AEFF] ${isLocating ? 'animate-spin' : ''}`} />
+            <Navigation className={`w-3 h-3 text-[#FFE600] ${isLocating ? 'animate-spin' : ''}`} />
             <span>{isLocating ? (gpsStatusText || 'Locating...') : 'Use exact location'}</span>
           </button>
         </div>

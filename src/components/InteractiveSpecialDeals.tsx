@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Product, StoreId, BasketItem } from '../types';
 import { STORES } from '../data/catalog';
 import {
@@ -8,16 +8,20 @@ import {
   Percent,
   Tag,
   Layers,
-  X,
   ExternalLink,
   ShoppingCart,
-  TrendingDown
+  TrendingDown,
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
 import { PriceHistoryChart } from './PriceHistoryChart';
 import { StapleTimingSection } from './StapleTimingSection';
-import { analyzePriceTiming, getTrackedStapleIds, toggleTrackStaple } from '../lib/priceTiming';
+import {
+  analyzePriceTiming,
+  getTrackedStapleIds,
+  toggleTrackStaple,
+} from '../lib/priceTiming';
 import { RETAILER_THEMES, calculateNormalizedUnitPrice } from '../lib/retailerTokens';
+import { ResponsiveModal } from './ui/responsive-modal';
+import { triggerHaptic } from '../lib/haptics';
 
 interface InteractiveSpecialDealsProps {
   products: Product[];
@@ -35,32 +39,23 @@ export default function InteractiveSpecialDeals({
   addToBasket,
   updateQuantity,
   removeFromBasket,
-  basket
+  basket,
 }: InteractiveSpecialDealsProps) {
   const [quickFilter, setQuickFilter] = useState<SpecialFilter>('all');
   const [storeFilter, setStoreFilter] = useState<StoreId | 'all'>('all');
   const [inspectProduct, setInspectProduct] = useState<Product | null>(null);
   const [trackedIds, setTrackedIds] = useState<string[]>(() => getTrackedStapleIds());
 
-  useEffect(() => {
-    if (!inspectProduct) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setInspectProduct(null);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [inspectProduct]);
-
   const allSpecials = useMemo(() => {
-    return products.flatMap(p =>
+    return products.flatMap((p) =>
       p.prices
-        .filter(pr => pr.onSpecial && pr.inStock && pr.price > 0)
-        .map(pr => {
-          const store = STORES.find(s => s.id === pr.storeId);
+        .filter((pr) => pr.onSpecial && pr.inStock && pr.price > 0)
+        .map((pr) => {
+          const store = STORES.find((s) => s.id === pr.storeId);
           if (!store) return null;
           const otherStorePrices = p.prices
-            .filter(other => other.inStock && other.price > 0 && other.storeId !== pr.storeId)
-            .map(other => other.price);
+            .filter((other) => other.inStock && other.price > 0 && other.storeId !== pr.storeId)
+            .map((other) => other.price);
           const avgOtherPrice =
             otherStorePrices.length > 0
               ? otherStorePrices.reduce((a, b) => a + b, 0) / otherStorePrices.length
@@ -69,14 +64,16 @@ export default function InteractiveSpecialDeals({
             5,
             Math.round(((avgOtherPrice - pr.price) / Math.max(avgOtherPrice, 1)) * 100)
           );
-          const isMultiBuy = Boolean(pr.specialDetail && /buy\s*\d|for\s*r|combo|bulk/i.test(pr.specialDetail));
+          const isMultiBuy = Boolean(
+            pr.specialDetail && /buy\s*\d|for\s*r|combo|bulk/i.test(pr.specialDetail)
+          );
           return {
             product: p,
             store,
             priceInfo: pr,
             avgOtherPrice,
             diffPct,
-            isMultiBuy
+            isMultiBuy,
           };
         })
         .filter((item): item is NonNullable<typeof item> => item !== null)
@@ -87,15 +84,13 @@ export default function InteractiveSpecialDeals({
     let list = allSpecials;
 
     if (storeFilter !== 'all') {
-      list = list.filter(s => s.store.id === storeFilter);
+      list = list.filter((s) => s.store.id === storeFilter);
     }
-
     if (quickFilter === 'multibuys') {
-      list = list.filter(s => s.isMultiBuy);
+      list = list.filter((s) => s.isMultiBuy);
     } else if (quickFilter === 'under50') {
-      list = list.filter(s => s.priceInfo.price < 50);
+      list = list.filter((s) => s.priceInfo.price < 50);
     }
-
     if (quickFilter === 'biggestPct') {
       list = [...list].sort((a, b) => b.diffPct - a.diffPct);
     }
@@ -103,38 +98,42 @@ export default function InteractiveSpecialDeals({
     return list;
   }, [allSpecials, storeFilter, quickFilter]);
 
-  const getBasketQty = (productId: string) => {
-    return basket.find(item => item.productId === productId)?.quantity || 0;
-  };
+  const getBasketQty = (productId: string) =>
+    basket.find((item) => item.productId === productId)?.quantity || 0;
+
+  const chipIdle =
+    'bg-[var(--surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[#E5C800] font-medium';
+  const chipSelectedYellow =
+    'border-2 border-[#E5C800] dark:border-[#FFE600] bg-[#FFFBE6] dark:bg-[#2A2400] text-black dark:text-white font-bold';
 
   return (
     <div id="specials-section" className="space-y-4 font-sans">
-      {/* Header + Quick Filters */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+      {/* Header + Quick Filters (exact Groceries OLED dark & light mode parity) */}
+      <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-[22px] p-4 sm:p-5 space-y-3.5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-950 font-display tracking-tight flex items-center gap-2">
-              <Tag className="w-4 h-4 text-emerald-700" />
+            <h2 className="text-lg sm:text-xl font-extrabold text-[var(--text-primary)] font-display tracking-tight flex items-center gap-2">
+              <Tag className="w-4 h-4 text-[#9A7B00] dark:text-[#FFE600]" />
               Weekly Supermarket Specials
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
               Tap any item to check 30-day price history and compare all 7 supermarkets
             </p>
           </div>
-          <span className="text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg self-start sm:self-auto tabular-nums">
+          <span className="text-xs font-bold text-[var(--text-primary)] bg-[var(--surface-muted)] border border-[var(--border-subtle)] px-3 py-1.5 rounded-full self-start sm:self-auto tabular-nums">
             {filteredSpecials.length} active {filteredSpecials.length === 1 ? 'special' : 'specials'}
           </span>
         </div>
 
-        {/* Quick Filter Chips */}
+        {/* Action Filter Chips */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 text-xs">
           {(
             [
               { id: 'all' as SpecialFilter, label: 'All specials', icon: Tag },
               { id: 'biggestPct' as SpecialFilter, label: 'Biggest % off', icon: TrendingDown },
               { id: 'multibuys' as SpecialFilter, label: 'Multi-buys', icon: Layers },
-              { id: 'under50' as SpecialFilter, label: 'Under R50', icon: Percent }
-            ]
+              { id: 'under50' as SpecialFilter, label: 'Under R50', icon: Percent },
+            ] as const
           ).map(({ id, label, icon: Icon }) => {
             const active = quickFilter === id;
             return (
@@ -142,33 +141,37 @@ export default function InteractiveSpecialDeals({
                 key={id}
                 type="button"
                 onClick={() => setQuickFilter(id)}
-                className={`min-h-[40px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border ${
+                className={`min-h-[36px] px-3.5 rounded-full whitespace-nowrap transition-all duration-200 active:scale-[0.97] cursor-pointer flex items-center gap-1.5 ${
                   active
-                    ? 'bg-slate-950 text-[#FFE600] border-slate-950'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
+                    ? id === 'all'
+                      ? 'bg-black dark:bg-white text-white dark:text-black border border-black dark:border-white font-bold'
+                      : chipSelectedYellow
+                    : chipIdle
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon
+                  className={`w-3.5 h-3.5 ${
+                    active && id !== 'all' ? 'text-[#9A7B00] dark:text-[#FFE600]' : ''
+                  }`}
+                />
                 <span>{label}</span>
               </button>
             );
           })}
 
-          <span className="w-px h-5 bg-slate-200 mx-1 shrink-0" />
+          <span className="w-px h-5 bg-[var(--border-subtle)] mx-1 shrink-0" />
 
           <button
             type="button"
             onClick={() => setStoreFilter('all')}
-            className={`min-h-[40px] px-3 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer border active:scale-[0.98] transition-all ${
-              storeFilter === 'all'
-                ? 'bg-[#FFE600] text-slate-950 border-amber-300 font-bold'
-                : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+            className={`min-h-[36px] px-3.5 rounded-full text-xs whitespace-nowrap cursor-pointer active:scale-[0.97] transition-all duration-200 ${
+              storeFilter === 'all' ? chipSelectedYellow : chipIdle
             }`}
           >
             All stores
           </button>
 
-          {STORES.map(store => {
+          {STORES.map((store) => {
             const theme = RETAILER_THEMES[store.id];
             const active = storeFilter === store.id;
             return (
@@ -176,56 +179,59 @@ export default function InteractiveSpecialDeals({
                 key={store.id}
                 type="button"
                 onClick={() => setStoreFilter(active ? 'all' : store.id)}
-                className={`min-h-[40px] px-3 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer border active:scale-[0.98] transition-all ${
-                  active
-                    ? `${theme.badgeBg} ${theme.badgeText} border-transparent`
-                    : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                className={`min-h-[36px] px-3.5 rounded-full text-xs whitespace-nowrap cursor-pointer active:scale-[0.97] transition-all duration-200 inline-flex items-center gap-1.5 ${
+                  active ? chipSelectedYellow : chipIdle
                 }`}
               >
-                {theme.shortName}
+                <span className={`w-2 h-2 rounded-full ${theme.dotColor}`} />
+                <span>{theme.shortName}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Harmonized 2-Column Mobile / 4-Column Desktop Specials Grid */}
+      {/* Harmonized 2-Column Mobile / 4-Column Desktop Studio Cards (identical to Groceries) */}
       <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
         {filteredSpecials.map((special) => {
           const qtyInBasket = getBasketQty(special.product.id);
           const theme = RETAILER_THEMES[special.store.id];
-          const unitPriceInfo = calculateNormalizedUnitPrice(special.priceInfo.price, special.product.unit);
+          const unitPriceInfo = calculateNormalizedUnitPrice(
+            special.priceInfo.price,
+            special.product.unit
+          );
 
           return (
-            <div
+            <article
               key={`${special.product.id}-${special.store.id}`}
-              className="bg-white rounded-xl border border-slate-200 p-2.5 sm:p-3.5 flex flex-col justify-between hover:border-slate-300 hover:shadow-md transition-all duration-200 shadow-2xs group relative min-w-0"
+              className="ux-studio-card p-3 sm:p-3.5 flex flex-col justify-between group relative min-w-0"
               id={`special-card-${special.product.id}`}
             >
               <div>
-                {/* Packshot Box */}
+                {/* Studio Media Container */}
                 <div
                   onClick={() => setInspectProduct(special.product)}
-                  className="relative aspect-square w-full rounded-lg bg-slate-50/80 p-2.5 sm:p-3 mb-2 flex items-center justify-center cursor-pointer group-hover:bg-slate-100/60 transition-colors"
+                  className="relative h-36 sm:h-44 w-full rounded-2xl bg-white dark:bg-[#111111] p-3 mb-3 flex items-center justify-center cursor-pointer overflow-hidden border border-black/[0.04] dark:border-white/[0.06]"
                 >
-                  {/* Store Badge */}
                   <span
-                    className={`absolute top-1.5 left-1.5 z-10 text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded shadow-xs uppercase ${theme.badgeBg} ${theme.badgeText}`}
+                    className={`absolute top-2 left-2 z-10 text-[9.5px] font-bold px-2 py-0.5 rounded-full uppercase ${theme.badgeBg} ${theme.badgeText}`}
                   >
                     {theme.shortName}
                   </span>
 
-                  {/* Discount Badge */}
-                  <span className="absolute top-1.5 right-1.5 z-10 bg-[#FFE600] text-slate-950 text-[9px] sm:text-[10px] font-black px-1.5 py-0.5 rounded border border-yellow-400 shadow-2xs tabular-nums">
+                  <span className="absolute top-2 right-2 z-10 bg-[#FFE600] text-black text-[10px] font-black px-2 py-0.5 rounded-full tabular-nums">
                     -{special.diffPct}%
                   </span>
 
                   <img
-                    src={special.product.imageUrl || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=300'}
+                    src={
+                      special.product.imageUrl ||
+                      'https://images.unsplash.com/photo-1542838132-92c53300491e?w=300'
+                    }
                     alt={special.product.name}
                     referrerPolicy="no-referrer"
                     loading="lazy"
-                    className="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-200"
+                    className="w-full h-full object-contain transition-transform duration-300 ease-[cubic-bezier(0.35,0,0.36,1)] group-hover:scale-[1.07]"
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = `https://placehold.co/200x200?text=${encodeURIComponent(
                         special.product.name.charAt(0)
@@ -234,7 +240,7 @@ export default function InteractiveSpecialDeals({
                   />
 
                   {special.product.unit && (
-                    <span className="absolute bottom-1.5 right-1.5 text-[9.5px] bg-white/95 text-slate-800 px-1.5 py-0.5 rounded border border-slate-200 font-bold shadow-2xs">
+                    <span className="absolute bottom-2 right-2 text-[9.5px] bg-black/75 text-white px-2 py-0.5 rounded-full font-semibold backdrop-blur-sm">
                       {special.product.unit}
                     </span>
                   )}
@@ -242,74 +248,85 @@ export default function InteractiveSpecialDeals({
 
                 {/* Title & Promo Detail */}
                 <div className="mb-2">
-                  <span className="text-[9.5px] sm:text-[10px] font-semibold text-slate-500 block truncate mb-0.5">
+                  <span className="text-[11px] font-medium text-[var(--text-secondary)] block truncate mb-0.5">
                     {special.product.category}
                   </span>
                   <h3
                     onClick={() => setInspectProduct(special.product)}
-                    className="font-bold text-slate-900 text-xs sm:text-[13px] leading-snug line-clamp-2 min-h-[2.25rem] cursor-pointer hover:text-black"
+                    className="font-bold text-[var(--text-primary)] text-xs sm:text-[14px] leading-snug line-clamp-2 min-h-[2.3rem] cursor-pointer font-display"
                   >
                     {special.product.name}
                   </h3>
                 </div>
 
                 {special.priceInfo.specialDetail && (
-                  <div className="bg-emerald-50 border border-emerald-200/80 rounded-lg px-2 py-1.5 mb-2 text-[10px] sm:text-[11px] font-bold text-emerald-900 line-clamp-1">
+                  <div className="bg-[#FFFBE6] dark:bg-[#2A2400] border border-[#E5C800]/50 rounded-full px-2.5 py-1 mb-2 text-[10.5px] font-bold text-[#856800] dark:text-[#FFE600] line-clamp-1">
                     {special.priceInfo.specialDetail}
                   </div>
                 )}
 
                 {/* Price Block */}
-                <div className="pt-1.5 border-t border-slate-100 mb-2.5">
+                <div className="pt-2 border-t border-[var(--border-subtle)] mb-3 space-y-0.5">
                   <div className="flex items-baseline gap-1.5 flex-wrap">
-                    <span className="font-black text-slate-950 text-base sm:text-xl tracking-tight tabular-nums">
+                    <span className="font-extrabold text-[var(--text-primary)] text-base sm:text-lg font-display tracking-tight tabular-nums">
                       R{special.priceInfo.price.toFixed(2)}
                     </span>
                     {special.avgOtherPrice > special.priceInfo.price && (
-                      <span className="text-[10px] sm:text-xs text-slate-400 line-through font-semibold tabular-nums">
+                      <span className="text-[11px] text-[var(--text-secondary)] line-through font-medium tabular-nums">
                         R{special.avgOtherPrice.toFixed(2)}
                       </span>
                     )}
                   </div>
                   {unitPriceInfo && (
-                    <span className="text-[10px] text-slate-500 font-semibold tabular-nums">
+                    <span className="text-[11px] text-[var(--text-secondary)] font-medium tabular-nums block">
                       {unitPriceInfo.formatted}
                     </span>
                   )}
                 </div>
               </div>
 
-              {/* Action Row: Single Clear Add / Stepper (44px tap target) */}
-              <div className="pt-2 border-t border-slate-100 mt-auto">
+              {/* Action Row: Contained Capsule Add / Yellow Stepper */}
+              <div className="mt-auto">
                 {qtyInBasket > 0 ? (
-                  <div className="w-full flex items-center justify-between bg-slate-950 text-white rounded-xl p-1 min-h-[44px]">
+                  <div className="w-full flex items-center justify-between bg-[#FFE600] text-black rounded-full p-0.5 min-h-[40px] border border-[#E5CE00]">
                     <button
                       type="button"
                       onClick={() => {
+                        triggerHaptic('light');
                         if (qtyInBasket <= 1) {
                           removeFromBasket?.(special.product.id);
                         } else {
                           updateQuantity?.(special.product.id, -1);
                         }
                       }}
-                      className="w-9 h-9 rounded-lg hover:bg-slate-800 flex items-center justify-center text-[#FFE600] active:scale-95 transition-all cursor-pointer"
-                      aria-label={qtyInBasket <= 1 ? `Remove ${special.product.name}` : `Decrease quantity`}
+                      className="w-9 h-9 rounded-full hover:bg-black/10 flex items-center justify-center text-black active:scale-90 transition-all cursor-pointer"
+                      aria-label={
+                        qtyInBasket <= 1 ? `Remove ${special.product.name}` : 'Decrease quantity'
+                      }
                     >
                       {qtyInBasket <= 1 ? (
-                        <Trash2 className="w-4 h-4 text-red-400" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       ) : (
                         <Minus className="w-4 h-4 stroke-[2.5]" />
                       )}
                     </button>
-                    <span className="font-bold text-sm text-white px-2 tabular-nums">
+                    <span
+                      key={qtyInBasket}
+                      className="ux-badge-pop font-extrabold text-sm text-black px-2 tabular-nums"
+                    >
                       {qtyInBasket}
                     </span>
                     <button
                       type="button"
-                      onClick={() =>
-                        updateQuantity ? updateQuantity(special.product.id, 1) : addToBasket(special.product.id)
-                      }
-                      className="w-9 h-9 rounded-lg hover:bg-slate-800 flex items-center justify-center text-[#FFE600] active:scale-95 transition-all cursor-pointer"
+                      onClick={() => {
+                        triggerHaptic('light');
+                        if (updateQuantity) {
+                          updateQuantity(special.product.id, 1);
+                        } else {
+                          addToBasket(special.product.id);
+                        }
+                      }}
+                      className="w-9 h-9 rounded-full hover:bg-black/10 flex items-center justify-center text-black active:scale-90 transition-all cursor-pointer"
                       aria-label="Increase quantity"
                     >
                       <Plus className="w-4 h-4 stroke-[2.5]" />
@@ -319,24 +336,29 @@ export default function InteractiveSpecialDeals({
                   <button
                     type="button"
                     id={`add-special-${special.product.id}`}
-                    onClick={() => addToBasket(special.product.id)}
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-[#FFE600] hover:bg-[#F5DC00] active:scale-[0.98] text-slate-950 font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 border border-amber-300/80"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      addToBasket(special.product.id);
+                    }}
+                    className="ux-btn-primary w-full min-h-[40px] px-4 text-xs cursor-pointer"
                   >
-                    <Plus className="w-4 h-4 stroke-[2.5]" />
+                    <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                     <span>Add to basket</span>
                   </button>
                 )}
               </div>
-            </div>
+            </article>
           );
         })}
 
         {filteredSpecials.length === 0 && (
-          <div className="col-span-full py-14 text-center bg-white rounded-xl border border-slate-200 p-6 space-y-2">
-            <Tag className="w-8 h-8 text-slate-300 mx-auto" />
-            <h3 className="font-bold text-slate-900 text-sm">No matching specials right now</h3>
-            <p className="text-xs text-slate-500">
-              Try clearing your store or deal filter to see all live promotions.
+          <div className="col-span-full py-14 text-center bg-[var(--surface-elevated)] rounded-[22px] border border-[var(--border-subtle)] p-6 space-y-2.5">
+            <Tag className="w-8 h-8 text-[var(--text-secondary)] mx-auto opacity-60" />
+            <h3 className="font-bold text-[var(--text-primary)] text-sm">
+              No matching specials right now
+            </h3>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Clear a store or deal filter to see all active promotions.
             </p>
             <button
               type="button"
@@ -344,144 +366,131 @@ export default function InteractiveSpecialDeals({
                 setQuickFilter('all');
                 setStoreFilter('all');
               }}
-              className="mt-2 px-4 py-2 rounded-lg bg-[#FFE600] text-slate-950 font-bold text-xs cursor-pointer"
+              className="ux-btn-accent mt-2 px-5 py-2.5 text-xs cursor-pointer"
             >
-              Show All Specials
+              Show all specials
             </button>
           </div>
         )}
       </div>
 
-      {/* Unified Product Deep Comparison Sheet (mounts PriceHistoryChart on demand) */}
-      <AnimatePresence>
-        {inspectProduct && (
-          <div
-            className="fixed inset-0 z-60 flex items-end sm:items-center justify-center p-0 sm:p-4"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Compare special for ${inspectProduct.name}`}
-          >
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setInspectProduct(null)}
-              className="fixed inset-0 bg-black/60 backdrop-blur-xs"
-            />
-
-            <motion.div
-              initial={{ y: '100%', opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: '100%', opacity: 0 }}
-              transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-              className="bg-white rounded-t-2xl sm:rounded-2xl p-5 sm:p-6 pb-safe max-w-xl w-full max-h-[90dvh] overflow-y-auto shadow-xl relative z-10 border border-slate-200 space-y-5 font-sans"
-            >
-              <div className="sm:hidden w-10 h-1 rounded-full bg-slate-300 mx-auto -mt-1 mb-2" />
-
-              <div className="flex items-start justify-between border-b border-slate-200 pb-4">
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <img
-                    src={inspectProduct.imageUrl || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=120'}
-                    alt={inspectProduct.name}
-                    className="w-14 h-14 rounded-lg object-contain bg-slate-50 p-2 border border-slate-200 shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <span className="text-xs font-medium text-slate-500 block">
-                      {inspectProduct.category} · {inspectProduct.unit}
-                    </span>
-                    <h3 className="text-base font-bold text-slate-950 leading-tight">
-                      {inspectProduct.name}
-                    </h3>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setInspectProduct(null)}
-                  className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center text-slate-500 hover:text-slate-950 transition-all cursor-pointer shrink-0"
-                  aria-label="Close"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <StapleTimingSection
-                product={inspectProduct}
-                analysis={analyzePriceTiming(inspectProduct)}
-                isTracked={trackedIds.includes(inspectProduct.id)}
-                onToggleTrack={(prodId) => {
-                  toggleTrackStaple(prodId);
-                  setTrackedIds(getTrackedStapleIds());
-                }}
+      {/* ResponsiveModal Product Deep Comparison Sheet */}
+      {inspectProduct && (
+        <ResponsiveModal
+          open={Boolean(inspectProduct)}
+          onOpenChange={(open) => {
+            if (!open) setInspectProduct(null);
+          }}
+          maxWidthClass="sm:max-w-xl"
+          title={
+            <div className="flex items-center gap-3 min-w-0">
+              <img
+                src={
+                  inspectProduct.imageUrl ||
+                  'https://images.unsplash.com/photo-1542838132-92c53300491e?w=120'
+                }
+                alt={inspectProduct.name}
+                className="w-11 h-11 rounded-xl object-contain bg-white p-1.5 border border-[var(--border-subtle)] shrink-0"
               />
+              <div className="min-w-0">
+                <span className="text-[11px] font-medium text-[var(--text-secondary)] block">
+                  {inspectProduct.category}
+                  {inspectProduct.unit ? ` · ${inspectProduct.unit}` : ''}
+                </span>
+                <span className="text-sm sm:text-base font-bold text-[var(--text-primary)] leading-tight block truncate">
+                  {inspectProduct.name}
+                </span>
+              </div>
+            </div>
+          }
+          bodyClassName="p-4 sm:p-5 space-y-4 font-sans"
+          footer={
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                addToBasket(inspectProduct.id);
+                setInspectProduct(null);
+              }}
+              className="ux-btn-accent w-full min-h-[44px] py-3 text-xs cursor-pointer"
+            >
+              <ShoppingCart className="w-4 h-4" />
+              <span>Add to basket</span>
+            </button>
+          }
+        >
+          <StapleTimingSection
+            product={inspectProduct}
+            analysis={analyzePriceTiming(inspectProduct)}
+            isTracked={trackedIds.includes(inspectProduct.id)}
+            onToggleTrack={(prodId) => {
+              toggleTrackStaple(prodId);
+              setTrackedIds(getTrackedStapleIds());
+            }}
+          />
 
-              <div className="space-y-1.5">
-                {[...inspectProduct.prices]
-                  .filter(pr => pr.inStock && pr.price > 0)
-                  .sort((a, b) => a.price - b.price)
-                  .map((pr, idx) => {
-                    const r = RETAILER_THEMES[pr.storeId];
-                    const isLowest = idx === 0;
-                    const deepLink = r?.appDeepLinkPrefix
-                      ? `${r.appDeepLinkPrefix}${encodeURIComponent(inspectProduct.name)}`
-                      : null;
+          <div className="space-y-1.5">
+            {[...inspectProduct.prices]
+              .filter((pr) => pr.inStock && pr.price > 0)
+              .sort((a, b) => a.price - b.price)
+              .map((pr, idx) => {
+                const r = RETAILER_THEMES[pr.storeId];
+                const isLowest = idx === 0;
+                const deepLink = r?.appDeepLinkPrefix
+                  ? `${r.appDeepLinkPrefix}${encodeURIComponent(inspectProduct.name)}`
+                  : null;
 
-                    return (
-                      <div
-                        key={pr.storeId}
-                        className={`p-3 rounded-lg flex items-center justify-between border ${
+                return (
+                  <div
+                    key={pr.storeId}
+                    className={`p-3 rounded-2xl flex items-center justify-between border ${
+                      isLowest
+                        ? 'bg-[#FFFBE6] dark:bg-[#2A2400] border-[#E5C800]'
+                        : 'bg-[var(--surface-studio)] border-transparent'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${r?.badgeBg} ${r?.badgeText}`}
+                      >
+                        {r?.shortName || pr.storeId}
+                      </span>
+                      {pr.onSpecial && (
+                        <span className="text-[10.5px] font-bold text-[#856800] dark:text-[#FFE600]">
+                          {pr.specialDetail || 'Special'}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={`text-sm font-black tabular-nums ${
                           isLowest
-                            ? 'bg-emerald-50/70 border-emerald-300'
-                            : 'bg-white border-slate-200'
+                            ? 'text-[#856800] dark:text-[#FFE600]'
+                            : 'text-[var(--text-primary)]'
                         }`}
                       >
-                        <div className="flex items-center gap-2">
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${r?.badgeBg} ${r?.badgeText}`}>
-                            {r?.shortName || pr.storeId}
-                          </span>
-                          {pr.onSpecial && (
-                            <span className="text-[10px] font-bold text-amber-700">
-                              {pr.specialDetail || 'Special'}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2.5">
-                          <span className={`text-sm font-black tabular-nums ${isLowest ? 'text-emerald-700' : 'text-slate-950'}`}>
-                            R{pr.price.toFixed(2)}
-                          </span>
-                          {deepLink && (
-                            <a
-                              href={deepLink}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="p-1 text-slate-400 hover:text-slate-950"
-                              title={`Open on ${r?.name || pr.storeId}`}
-                            >
-                              <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-
-              <PriceHistoryChart product={inspectProduct} />
-
-              <button
-                type="button"
-                onClick={() => {
-                  addToBasket(inspectProduct.id);
-                  setInspectProduct(null);
-                }}
-                className="w-full min-h-[44px] py-3 rounded-lg bg-[#FFE600] hover:bg-yellow-400 text-slate-950 font-extrabold text-xs cursor-pointer flex items-center justify-center gap-2 border border-yellow-400 shadow-xs"
-              >
-                <ShoppingCart className="w-4 h-4" />
-                <span>Add {inspectProduct.name} to Basket</span>
-              </button>
-            </motion.div>
+                        R{pr.price.toFixed(2)}
+                      </span>
+                      {deepLink && (
+                        <a
+                          href={deepLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                          title={`Open on ${r?.name || pr.storeId}`}
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
           </div>
-        )}
-      </AnimatePresence>
+
+          <PriceHistoryChart product={inspectProduct} />
+        </ResponsiveModal>
+      )}
     </div>
   );
 }

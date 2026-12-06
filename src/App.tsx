@@ -462,7 +462,7 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
   return (
     <div
       id="chuse-container"
-      className="min-h-dvh bg-[var(--surface)] text-[var(--text-primary)] font-sans selection:bg-[#2189FF] selection:text-white w-full max-w-full overflow-x-clip"
+      className="min-h-dvh bg-[var(--surface)] text-[var(--text-primary)] font-sans selection:bg-[#FFE600] selection:text-black w-full max-w-full overflow-x-clip"
     >
       {/* Screen-reader live region for basket announcements */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
@@ -486,7 +486,7 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
                 >
                   <span className="text-2xl font-extrabold font-display lowercase tracking-[-0.04em] text-[var(--text-primary)] leading-none">
                     chuse
-                    <span className="text-[#2189FF] text-3xl font-black transition-transform duration-200 inline-block group-hover:scale-110">
+                    <span className="text-[#FFE600] text-3xl font-black transition-transform duration-200 inline-block group-hover:scale-110">
                       .
                     </span>
                   </span>
@@ -496,11 +496,11 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
                 <button
                   type="button"
                   onClick={() => setIsFulfillmentModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-full bg-[var(--surface-muted)] hover:border-[#2189FF] border border-transparent text-[var(--text-primary)] text-xs font-semibold transition-all duration-200 cursor-pointer max-w-[185px] sm:max-w-[245px]"
+                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-full bg-[var(--surface-muted)] hover:border-[#E5C800] border border-transparent text-[var(--text-primary)] text-xs font-semibold transition-all duration-200 cursor-pointer max-w-[185px] sm:max-w-[245px]"
                   title="Change suburb or delivery vs in-store pricing"
                   aria-label="Select suburb and pricing mode"
                 >
-                  <MapPin className="w-3.5 h-3.5 text-[#2189FF] shrink-0" />
+                  <MapPin className="w-3.5 h-3.5 text-[#9A7B00] dark:text-[#FFE600] shrink-0" />
                   <span className="truncate">{fulfillmentSettings.suburb}</span>
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.span
@@ -557,7 +557,7 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
                   onClick={() => navigateToTab('settings')}
                   className={`w-10 h-10 rounded-full border flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
                     activeTab === 'settings'
-                      ? 'bg-[#2189FF] text-white border-[#2189FF]'
+                      ? 'bg-[#FFE600] text-black border-[#E5C800]'
                       : 'border-[var(--border-subtle)] bg-[var(--surface-muted)] text-[var(--text-primary)]'
                   }`}
                   title="Open Settings"
@@ -603,7 +603,7 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
               <button
                 type="button"
                 onClick={onToggleTheme}
-                className="w-9 h-9 rounded-full bg-[var(--surface-muted)] hover:border-[#2189FF] border border-transparent text-[var(--text-primary)] flex items-center justify-center cursor-pointer transition-all active:scale-95"
+                className="w-9 h-9 rounded-full bg-[var(--surface-muted)] hover:border-[#E5C800] border border-transparent text-[var(--text-primary)] flex items-center justify-center cursor-pointer transition-all active:scale-95"
                 title={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
                 aria-label="Toggle color theme"
               >
@@ -617,10 +617,10 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
               <button
                 type="button"
                 onClick={() => setIsAiWizardOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-full bg-[var(--surface-muted)] hover:border-[#2189FF] border border-transparent text-[var(--text-primary)] font-semibold text-xs cursor-pointer transition-all active:scale-[0.98]"
+                className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-full bg-[var(--surface-muted)] hover:border-[#E5C800] border border-transparent text-[var(--text-primary)] font-semibold text-xs cursor-pointer transition-all active:scale-[0.98]"
                 title="Open Meal Planner"
               >
-                <MessageSquareText className="w-3.5 h-3.5 text-[#2189FF]" />
+                <MessageSquareText className="w-3.5 h-3.5 text-[#9A7B00] dark:text-[#FFE600]" />
                 <span className="hidden lg:inline">Meal Planner</span>
               </button>
 
@@ -661,7 +661,7 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
                 {basketTotalSavings > 0 && (
                   <span
                     key={Math.round(basketTotalSavings)}
-                    className="ux-badge-pop hidden xl:inline-flex bg-[#2189FF] text-white text-[10.5px] font-sans px-2 py-0.5 rounded-full font-bold tracking-tight tabular-nums"
+                    className="ux-badge-pop hidden xl:inline-flex bg-[#FFE600] text-black text-[10.5px] font-sans px-2 py-0.5 rounded-full font-bold tracking-tight tabular-nums"
                   >
                     Save R{basketTotalSavings.toFixed(0)}
                   </span>
@@ -824,9 +824,12 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
           </motion.div>
         </AnimatePresence>
 
-        <footer className="mt-16 py-8 border-t border-slate-200 flex flex-col md:flex-row justify-between items-center text-center md:text-left gap-3 text-xs text-slate-500">
+        <footer className="mt-16 py-8 border-t border-[var(--border-subtle)] flex flex-col md:flex-row justify-between items-center text-center md:text-left gap-3 text-xs text-[var(--text-secondary)]">
           <div>
-            <span className="font-bold font-display text-slate-900 text-sm">chuse.</span> — South African Multi-Supermarket Price Comparison
+            <span className="font-bold font-display text-[var(--text-primary)] text-sm">
+              chuse<span className="text-[#FFE600]">.</span>
+            </span>{' '}
+            — South African Multi-Supermarket Price Comparison
           </div>
           <div className="flex gap-3 sm:gap-4 flex-wrap justify-center text-xs">
             <span>Checkers Sixty60</span>
@@ -885,18 +888,18 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: '100%', opacity: 0 }}
               transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-              className="bg-white rounded-t-2xl sm:rounded-2xl p-4 sm:p-6 pb-safe max-w-4xl w-full max-h-[90dvh] overflow-y-auto shadow-xl relative z-10 border border-slate-200"
+              className="bg-[var(--surface-elevated)] rounded-t-3xl sm:rounded-3xl p-4 sm:p-6 pb-safe max-w-4xl w-full max-h-[90dvh] overflow-y-auto shadow-2xl relative z-10 border border-[var(--border-subtle)]"
             >
-              <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
+              <div className="flex items-center justify-between pb-3 mb-4 border-b border-[var(--border-subtle)]">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-slate-950 text-[#FFE600] flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-full bg-[#FFE600] text-black flex items-center justify-center">
                     <MessageSquareText className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="text-sm font-bold text-slate-950 block leading-tight">
+                    <span className="text-sm font-bold text-[var(--text-primary)] block leading-tight">
                       Meal &amp; Basket Planner
                     </span>
-                    <span className="text-xs text-slate-500">
+                    <span className="text-xs text-[var(--text-secondary)]">
                       Budget meal ideas, store-brand swaps &amp; basket splits in Rands
                     </span>
                   </div>
@@ -904,8 +907,8 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
                 <button
                   type="button"
                   onClick={() => setIsAiWizardOpen(false)}
-                  className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center text-slate-600 hover:text-slate-950 cursor-pointer transition-all"
-                  aria-label="Close Basket Helper"
+                  className="w-10 h-10 rounded-full bg-[var(--surface-muted)] hover:opacity-85 active:scale-95 flex items-center justify-center text-[var(--text-primary)] cursor-pointer transition-all"
+                  aria-label="Close Meal Planner"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -960,13 +963,13 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
           aria-modal="true"
           aria-label="Report Price Discrepancy"
         >
-          <div className="bg-white rounded-t-2xl sm:rounded-2xl max-w-3xl w-full p-5 pb-safe shadow-xl border border-slate-200 relative max-h-[90dvh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200 mb-4">
-              <h3 className="font-bold text-base text-slate-950 font-display">Report a price discrepancy</h3>
+          <div className="bg-[var(--surface-elevated)] rounded-t-3xl sm:rounded-3xl max-w-3xl w-full p-5 pb-safe shadow-2xl border border-[var(--border-subtle)] relative max-h-[90dvh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)] mb-4">
+              <h3 className="font-bold text-base text-[var(--text-primary)] font-display">Report a price discrepancy</h3>
               <button
                 type="button"
                 onClick={() => setIsReportModalOpen(false)}
-                className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center text-slate-500 hover:text-slate-950 cursor-pointer transition-all"
+                className="w-10 h-10 rounded-full bg-[var(--surface-muted)] hover:opacity-85 active:scale-95 flex items-center justify-center text-[var(--text-primary)] cursor-pointer transition-all"
                 aria-label="Close Discrepancy Reporter"
               >
                 <X className="w-4 h-4" />

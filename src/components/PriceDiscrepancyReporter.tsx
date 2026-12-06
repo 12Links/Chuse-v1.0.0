@@ -428,12 +428,12 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
 
   return (
     <div className="space-y-8 text-left">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-slate-200">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-[var(--border-subtle)]">
         <div>
-          <h2 className="text-2xl font-black text-slate-900 uppercase">
+          <h2 className="text-2xl font-black text-[var(--text-primary)] uppercase">
             Live Price Verification Hub
           </h2>
-          <p className="text-xs text-slate-500 font-medium mt-1">
+          <p className="text-xs text-[var(--text-secondary)] font-medium mt-1">
             Spotted a different shelf price in-store? Report it to keep South African grocery prices accurate
           </p>
         </div>
@@ -456,10 +456,10 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Column: Report Form */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="bg-white border border-slate-200 rounded-[28px] p-6 shadow-xs space-y-5">
+          <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-[28px] p-6 shadow-xs space-y-5">
             <div className="flex items-center gap-2">
               <Camera className="w-5 h-5 text-yellow-500" />
-              <h3 className="text-sm font-black text-slate-900 uppercase">
+              <h3 className="text-sm font-black text-[var(--text-primary)] uppercase">
                 File Shelf Price Report
               </h3>
             </div>
@@ -467,7 +467,7 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Product Lookup */}
               <div className="space-y-1.5 relative">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
+                <label className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-wide">
                   1. Select catalog item
                 </label>
                 <input
@@ -478,11 +478,11 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
                     setSearchQuery(e.target.value);
                     if (selectedProductId) setSelectedProductId('');
                   }}
-                  className="w-full px-3 py-2.5 bg-slate-50 rounded-xl border border-slate-200 focus:outline-none focus:border-yellow-400 text-xs font-semibold"
+                  className="w-full px-3 py-2.5 bg-[var(--surface-studio)] rounded-xl border border-[var(--border-subtle)] focus:outline-none focus:border-yellow-400 text-xs font-semibold"
                 />
 
                 {searchQuery !== '' && !selectedProductId && (
-                  <div className="absolute z-20 left-0 right-0 top-16 bg-white border border-slate-200 shadow-lg rounded-xl overflow-hidden p-1.5 space-y-1">
+                  <div className="absolute z-20 left-0 right-0 top-16 bg-[var(--surface-elevated)] border border-[var(--border-subtle)] shadow-lg rounded-xl overflow-hidden p-1.5 space-y-1">
                     {filteredSuggestions.map(p => (
                       <div
                         key={p.id}
@@ -490,25 +490,25 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
                           setSelectedProductId(p.id);
                           setSearchQuery(p.name);
                         }}
-                        className="p-2.5 hover:bg-slate-50 rounded-lg cursor-pointer flex items-center gap-2.5 text-left transition-colors"
+                        className="p-2.5 hover:bg-[var(--surface-studio)] rounded-lg cursor-pointer flex items-center gap-2.5 text-left transition-colors"
                       >
                         <img
                           src={p.imageUrl}
                           alt={p.name}
-                          className="w-7 h-7 object-cover rounded bg-slate-50"
+                          className="w-7 h-7 object-cover rounded bg-[var(--surface-studio)]"
                         />
                         <div>
-                          <span className="text-xs font-bold text-slate-800 block leading-none">
+                          <span className="text-xs font-bold text-[var(--text-primary)] block leading-none">
                             {p.name}
                           </span>
-                          <span className="text-[9px] text-slate-400 font-bold block mt-0.5">
+                          <span className="text-[9px] text-[var(--text-secondary)] font-bold block mt-0.5">
                             {p.unit} • {p.category}
                           </span>
                         </div>
                       </div>
                     ))}
                     {filteredSuggestions.length === 0 && (
-                      <div className="p-3 text-center text-xs text-slate-400 font-bold">
+                      <div className="p-3 text-center text-xs text-[var(--text-secondary)] font-bold">
                         No products found matching "{searchQuery}"
                       </div>
                     )}
@@ -520,13 +520,13 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
                     <img
                       src={selectedProduct.imageUrl}
                       alt={selectedProduct.name}
-                      className="w-9 h-9 object-cover rounded bg-white border border-[#FFE600]/20"
+                      className="w-9 h-9 object-cover rounded bg-[var(--surface-elevated)] border border-[#FFE600]/20"
                     />
                     <div className="text-left leading-none">
-                      <span className="text-xs font-bold text-slate-800 block">
+                      <span className="text-xs font-bold text-[var(--text-primary)] block">
                         {selectedProduct.name}
                       </span>
-                      <span className="text-[9px] text-slate-500 font-bold block mt-1 uppercase tracking-wide">
+                      <span className="text-[9px] text-[var(--text-secondary)] font-bold block mt-1 uppercase tracking-wide">
                         {selectedProduct.unit} Selected
                       </span>
                     </div>
@@ -537,13 +537,13 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
               {/* Store & Province */}
               <div className="grid grid-cols-2 gap-3.5">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
+                  <label className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-wide">
                     2. Supermarket
                   </label>
                   <select
                     value={selectedStoreId}
                     onChange={e => setSelectedStoreId(e.target.value)}
-                    className="w-full px-3 py-2.5 bg-slate-50 rounded-xl border border-slate-200 focus:outline-none focus:border-yellow-400 text-xs font-bold text-slate-700 uppercase"
+                    className="w-full px-3 py-2.5 bg-[var(--surface-studio)] rounded-xl border border-[var(--border-subtle)] focus:outline-none focus:border-yellow-400 text-xs font-bold text-[var(--text-primary)] uppercase"
                   >
                     {STORES.map(s => (
                       <option key={s.id} value={s.id}>
@@ -554,13 +554,13 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
+                  <label className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-wide">
                     3. Province
                   </label>
                   <select
                     value={province}
                     onChange={e => setProvince(e.target.value)}
-                    className="w-full px-3 py-2.5 bg-slate-50 rounded-xl border border-slate-200 focus:outline-none focus:border-yellow-400 text-xs font-bold text-slate-700 uppercase"
+                    className="w-full px-3 py-2.5 bg-[var(--surface-studio)] rounded-xl border border-[var(--border-subtle)] focus:outline-none focus:border-yellow-400 text-xs font-bold text-[var(--text-primary)] uppercase"
                   >
                     {SA_PROVINCES.map(p => (
                       <option key={p.value} value={p.value}>
@@ -573,17 +573,17 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
 
               {/* Catalog Price vs Shelf Price */}
               <div className="grid grid-cols-2 gap-3.5 pt-1">
-                <div className="space-y-1.5 bg-slate-50 border border-slate-200/70 p-3 rounded-xl text-left">
-                  <span className="text-[8px] font-black uppercase tracking-wider text-slate-400 block">
+                <div className="space-y-1.5 bg-[var(--surface-studio)] border border-[var(--border-subtle)] p-3 rounded-xl text-left">
+                  <span className="text-[8px] font-black uppercase tracking-wider text-[var(--text-secondary)] block">
                     Catalog Price
                   </span>
-                  <span className="text-sm font-black text-slate-900 block mt-1">
+                  <span className="text-sm font-black text-[var(--text-primary)] block mt-1">
                     {currentCatalogPrice ? `R ${currentCatalogPrice.toFixed(2)}` : 'R 0.00'}
                   </span>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
+                  <label className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-wide">
                     Shelf Price (ZAR)
                   </label>
                   <input
@@ -591,7 +591,7 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
                     placeholder="e.g. 139.99"
                     value={shelfPrice}
                     onChange={e => setShelfPrice(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 rounded-xl border border-slate-200 focus:outline-none focus:border-yellow-400 text-xs font-bold text-slate-800"
+                    className="w-full px-3 py-2 bg-[var(--surface-studio)] rounded-xl border border-[var(--border-subtle)] focus:outline-none focus:border-yellow-400 text-xs font-bold text-[var(--text-primary)]"
                     step="0.01"
                     min="0.50"
                     max="10000"
@@ -602,7 +602,7 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
 
               {/* Reporter Handle */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
+                <label className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-wide">
                   4. Reporter Handle
                 </label>
                 <input
@@ -610,13 +610,13 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
                   placeholder="Your handle (e.g. Kabelo_Spotted)"
                   value={reporterName}
                   onChange={e => setReporterName(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-slate-50 rounded-xl border border-slate-200 focus:outline-none focus:border-yellow-400 text-xs font-semibold"
+                  className="w-full px-3 py-2.5 bg-[var(--surface-studio)] rounded-xl border border-[var(--border-subtle)] focus:outline-none focus:border-yellow-400 text-xs font-semibold"
                 />
               </div>
 
               {/* Shelf Photo Upload */}
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
+                <label className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-wide">
                   5. Shelf Tag / Receipt Photo (Optional)
                 </label>
                 <div
@@ -628,7 +628,7 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
                   className={`border-2 border-dashed rounded-xl p-4 text-center transition-all cursor-pointer relative ${
                     dragActive
                       ? 'border-[#FFE600] bg-[#FFE600]/5'
-                      : 'border-slate-200 hover:border-slate-300 bg-slate-50/40'
+                      : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--surface-studio)]'
                   }`}
                 >
                   <input
@@ -640,13 +640,13 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
                   />
 
                   <div className="space-y-1">
-                    <UploadCloud className="w-6 h-6 text-slate-400 mx-auto" />
-                    <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">
+                    <UploadCloud className="w-6 h-6 text-[var(--text-secondary)] mx-auto" />
+                    <p className="text-[10px] text-[var(--text-secondary)] font-bold uppercase tracking-wider">
                       {uploadedFileName
                         ? `Selected: ${uploadedFileName}`
                         : 'Drag & drop image or click to upload proof'}
                     </p>
-                    <span className="text-[8px] text-slate-400 font-medium block">
+                    <span className="text-[8px] text-[var(--text-secondary)] font-medium block">
                       PNG, JPG up to 5MB supported
                     </span>
                   </div>
@@ -666,9 +666,9 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
 
         {/* Right Column: Community Reports Feed */}
         <div className="lg:col-span-7 space-y-6">
-          <div className="bg-white border border-slate-200 rounded-[28px] p-6 shadow-xs space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
+          <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-[28px] p-6 shadow-xs space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
+              <span className="text-[10px] font-black uppercase tracking-wider text-[var(--text-secondary)] block">
                 Community Reports ({filteredReports.length})
               </span>
 
@@ -689,7 +689,7 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
                     className={`px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider cursor-pointer transition-all ${
                       activeFilter === tab.id
                         ? 'bg-slate-900 text-[#FFE600]'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        : 'bg-[var(--surface-muted)] text-[var(--text-secondary)] hover:bg-[var(--border-subtle)]'
                     }`}
                   >
                     {tab.label}
@@ -711,7 +711,7 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
                 return (
                   <div
                     key={rep.id}
-                    className="p-4 bg-slate-50 border border-slate-200/80 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-all hover:bg-slate-100/60"
+                    className="p-4 bg-[var(--surface-studio)] border border-[var(--border-subtle)] rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-all hover:bg-[var(--surface-muted)]"
                   >
                     <div className="space-y-2.5 text-left flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -737,7 +737,7 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
                             href={rep.shelfPhotoUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="bg-slate-200/70 text-slate-700 hover:text-black border border-slate-300 text-[8px] font-black uppercase px-1.5 py-0.5 rounded flex items-center gap-0.5"
+                            className="bg-slate-200/70 text-[var(--text-primary)] hover:text-black border border-[var(--border-strong)] text-[8px] font-black uppercase px-1.5 py-0.5 rounded flex items-center gap-0.5"
                           >
                             <Camera className="w-2.5 h-2.5" /> View Proof
                           </a>
@@ -745,29 +745,29 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
                       </div>
 
                       <div className="space-y-1">
-                        <span className="text-xs font-black text-slate-900 block leading-tight">
+                        <span className="text-xs font-black text-[var(--text-primary)] block leading-tight">
                           {rep.productName}
                         </span>
-                        <span className="text-[9px] text-slate-400 font-bold block uppercase tracking-wide">
+                        <span className="text-[9px] text-[var(--text-secondary)] font-bold block uppercase tracking-wide">
                           Reported by @{rep.reportedBy} • {timeSince(rep.date)}
                         </span>
                       </div>
 
                       <div className="flex items-center gap-4 pt-1 flex-wrap">
                         <div className="text-left leading-none">
-                          <span className="text-[8px] text-slate-400 font-bold uppercase tracking-wider block">
+                          <span className="text-[8px] text-[var(--text-secondary)] font-bold uppercase tracking-wider block">
                             Catalog
                           </span>
-                          <span className="text-xs font-bold text-slate-500">
+                          <span className="text-xs font-bold text-[var(--text-secondary)]">
                             {hasCatalogRef ? `R ${rep.catalogPrice.toFixed(2)}` : 'N/A'}
                           </span>
                         </div>
 
                         <div className="text-left leading-none">
-                          <span className="text-[8px] text-slate-400 font-bold uppercase tracking-wider block">
+                          <span className="text-[8px] text-[var(--text-secondary)] font-bold uppercase tracking-wider block">
                             Shelf Spotted
                           </span>
-                          <span className="text-xs font-black text-slate-900">
+                          <span className="text-xs font-black text-[var(--text-primary)]">
                             R {rep.shelfPrice.toFixed(2)}
                           </span>
                         </div>
@@ -778,7 +778,7 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
                               ? 'bg-emerald-50 text-emerald-700'
                               : isOver
                               ? 'bg-rose-50 text-rose-700'
-                              : 'bg-slate-200/70 text-slate-700'
+                              : 'bg-slate-200/70 text-[var(--text-primary)]'
                           }`}
                         >
                           <span className="text-[8px] font-black uppercase tracking-wider block">
@@ -810,7 +810,7 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
                         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black transition-all cursor-pointer border ${
                           rep.userVoted
                             ? 'bg-[#FFE600] text-black border-[#FFE600]'
-                            : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+                            : 'bg-[var(--surface-elevated)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                         }`}
                       >
                         <ThumbsUp className="w-3 h-3" />
@@ -832,7 +832,7 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
               })}
 
               {filteredReports.length === 0 && (
-                <div className="p-8 text-center text-xs font-bold text-slate-400">
+                <div className="p-8 text-center text-xs font-bold text-[var(--text-secondary)]">
                   No price discrepancy reports match this filter yet.
                 </div>
               )}
