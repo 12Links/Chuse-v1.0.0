@@ -31,9 +31,11 @@ interface Message {
 const LOYALTY_DISPLAY: Record<string, string> = {
   checkers: 'Checkers Xtra Savings',
   pnp: 'Smart Shopper',
-  woolworths: 'W-Rewards',
+  woolworths: 'WRewards',
   shoprite: 'Shoprite Xtra Savings',
-  spar: 'SPAR Rewards'
+  spar: 'SPAR Rewards',
+  foodlovers: "Food Lover's Fresh Society",
+  boxer: 'Boxer Rewards'
 };
 
 export default function AISavingsWizard({
@@ -92,14 +94,14 @@ export default function AISavingsWizard({
   }, [user]);
 
   useEffect(() => {
-    const welcomeText = `**Howzit! I am the chuse. Saving Wizard!**
+    const welcomeText = `**chuse. Basket Helper**
 
-I am your Gemini-powered South African grocery budget coach. I scan **Woolworths, Checkers, Pick n Pay, Shoprite, SPAR, Food Lover's Market, and Boxer** to find you the sharpest household savings in ZAR.
+I compare your list across **Woolworths, Checkers, Pick n Pay, Shoprite, SPAR, Food Lover's Market, and Boxer** to help lower your grocery bill in Rands.
 
 ${
   basketDetails.length > 0
-    ? `I see **${basketDetails.length} item(s)** in your shopping basket right now. Tap one of the quick optimization chips on the right, or ask me anything to stretch your Rands further!`
-    : 'Your basket is currently empty! Add staples like Sasko bread, Clover milk, or fresh produce from the catalog, then ask me to split, swap house brands, or build a budget meal plan.'
+    ? `You currently have **${basketDetails.length} item(s)** in your basket. Pick a quick prompt on the right, or ask how to lower your total.`
+    : 'Your basket is empty. Add staples like bread, milk, or cooking oil from the catalog, then ask for store splits, store-brand swaps, or budget meal ideas.'
 }`;
 
     setMessages(prev => {
@@ -139,7 +141,7 @@ ${
           {
             id: `assistant-limit-${Date.now()}`,
             role: 'assistant',
-            text: `**You've reached your 5 free guest messages!**\n\nSign in or create a free **chuse.** account to unlock unlimited AI basket coaching, saved loyalty cards, and multi-store price alerts.`,
+            text: `**You've used your 5 free guest messages.**\n\nSign in or create a free **chuse.** account for unlimited basket help, saved loyalty cards, and price-drop alerts.`,
             timestamp: new Date()
           }
         ];
@@ -226,7 +228,7 @@ ${
 
       const contentType = response.headers.get('content-type') || '';
       if (!response.ok || !contentType.includes('application/json')) {
-        throw new Error('Unable to reach the chuse. AI Wizard service right now.');
+        throw new Error('Could not reach Basket Helper right now. Please try again shortly.');
       }
 
       const data = await response.json();
@@ -271,14 +273,14 @@ ${
         'Analyze my current basket and split it across Checkers, Woolworths, Pick n Pay, Shoprite, SPAR, Food Lover’s Market, and Boxer so I pay the absolute minimum ZAR total.'
     },
     {
-      label: 'Suggest smart house-brand swaps',
+      label: 'Suggest store-brand swaps',
       prompt:
         'Look at the items in my basket and suggest equivalent South African house-brand alternatives (PnP No Name, Checkers Housebrand, Shoprite Ritebrand, SPAR Brand, Boxer) and estimate my total ZAR savings.'
     },
     {
       label: 'Budget South African dinner ideas',
       prompt:
-        'Based on my current basket, suggest a lekker, budget-friendly South African dinner recipe and list any missing pantry staples with estimated store prices.'
+        'Based on my current basket, suggest a practical, budget-friendly South African dinner recipe and list any missing pantry staples with estimated store prices.'
     },
     {
       label: 'Cheapest bread, milk & fresh produce',
@@ -394,7 +396,7 @@ ${
         <div>
           <div className="flex items-center gap-2 mb-1.5 flex-wrap">
             <span className="bg-slate-100 text-slate-800 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-slate-200">
-              AI Budget Coach
+              Basket Helper
             </span>
             <span className="bg-emerald-50 text-emerald-800 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-emerald-200">
               7 SA Supermarkets
@@ -402,10 +404,10 @@ ${
           </div>
           <h2 className="text-xl sm:text-2xl font-bold text-slate-950 font-display flex items-center gap-2 tracking-tight">
             <MessageSquareText className="w-5 h-5 text-slate-800 shrink-0" />
-            chuse. Savings Coach
+            chuse. Basket Helper
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Compare basket totals, find lower-cost house brands, and plan budget meals in ZAR
+            Compare basket totals, find cheaper store-brand swaps, and plan budget meals in Rands
           </p>
         </div>
       </div>
@@ -421,10 +423,10 @@ ${
               </div>
               <div>
                 <span className="text-sm font-bold block leading-tight text-slate-950">
-                  Budget Coach
+                  Basket Helper
                 </span>
                 <span className="text-[11px] text-slate-500 block">
-                  Uses your live basket & loyalty cards
+                  Uses your current basket &amp; loyalty cards
                 </span>
               </div>
             </div>

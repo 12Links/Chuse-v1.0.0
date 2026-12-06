@@ -455,7 +455,7 @@ export default function StatsDashboard({
                   <Lightbulb className="w-4 h-4 text-[#FFE600] shrink-0" />
                   <span>Smart Shopper & Xtra Savings</span>
                 </span>
-                Checkers Xtra Savings and Pick n Pay Smart Shopper cards unlock instant shelf markdowns up to 20%. Link your cards in Settings!
+                Checkers Xtra Savings and Pick n Pay Smart Shopper cards apply instant shelf markdowns of up to 20%. Link your cards in Settings to include member pricing.
               </div>
 
               <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800">
@@ -482,10 +482,10 @@ export default function StatsDashboard({
           >
             <h4 className="font-extrabold text-emerald-950 text-sm flex items-center gap-1.5">
               <ThumbsUp className="w-4 h-4 text-emerald-700" />
-              Inflation Bargain Meter
+              Weekly Price Spread
             </h4>
             <p className="text-xs text-emerald-900/80 font-medium leading-relaxed">
-              Comparing across all 7 SA retailers unlocks meaningful weekly savings when promo flyers rotate every Thursday.
+              Comparing across all 7 SA retailers cuts weekly spend as promo flyers rotate every Thursday.
             </p>
             <div className="bg-white rounded-lg p-3 border border-emerald-200 flex items-center justify-between text-xs">
               <span className="font-bold text-slate-600">Current Spread:</span>

@@ -158,7 +158,7 @@ export function FirstTimeOnboardingModal({
       )
     },
     {
-      title: "Smart Basket Optimization",
+      title: "Split-Basket Savings",
       subtitle: "Cut Your Monthly Grocery Bill",
       badge: "STEP 3 OF 3",
       description: "Build your weekly shopping list. chuse. automatically recommends private-label swaps (e.g. Simple Truth, Housebrand) and multi-buys to save up to 25%.",

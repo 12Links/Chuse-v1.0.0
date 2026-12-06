@@ -75,7 +75,7 @@ export function NearbyStoresModal({
   const handleDetectGPS = async () => {
     setIsLocating(true);
     setLocationError(null);
-    setLocatingStatus('Locking satellites...');
+    setLocatingStatus('Finding your area...');
     try {
       const coords = await requestUserLocation({
         desiredAccuracyMeters: 20,
@@ -83,18 +83,15 @@ export function NearbyStoresModal({
         allowCoarseFallback: true,
         onProgress: (liveCoords) => {
           setUserCoords(liveCoords);
-          const badge = getAccuracyBadge(liveCoords.accuracy);
-          setLocatingStatus(
-            badge.metersText ? `Refining (${badge.metersText})...` : 'Refining GPS...'
-          );
+          setLocatingStatus('Pinpointing location...');
         }
       });
       setUserCoords(coords);
-      setLocatingStatus('Resolving street...');
+      setLocatingStatus('Checking suburb...');
       await resolveLocationWithReverseGeocode(coords, 35);
       setUserCoords(getSavedOrFallbackCoordinates());
     } catch (err: any) {
-      setLocationError(err.message || 'Could not retrieve GPS coordinates.');
+      setLocationError(err.message || 'Could not detect your location.');
     } finally {
       setIsLocating(false);
       setLocatingStatus('');
@@ -162,39 +159,40 @@ export function NearbyStoresModal({
 
           {/* GPS Quick Action Bar */}
           <div className="p-3 sm:p-4 bg-white border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-            <div className="flex items-start gap-2 text-xs font-sans min-w-0">
+            <div className="flex items-start gap-2.5 text-xs font-sans min-w-0">
               <span className="relative flex h-2.5 w-2.5 mt-1 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600"></span>
               </span>
-              <div className="min-w-0">
-                <div className="text-slate-600 flex items-center gap-1.5 flex-wrap">
-                  <strong className="text-slate-950 font-sans font-bold truncate">
+              <div className="min-w-0 space-y-0.5">
+                <div className="text-slate-700 flex items-center gap-1.5 flex-wrap leading-snug">
+                  <strong className="text-slate-950 font-sans font-bold">
+                    {userCoords.source === 'gps' && accuracyInfo.tier === 'low' ? 'Approx. location: ' : ''}
                     {userCoords.streetAddress ||
                       userCoords.suburbName ||
-                      (userCoords.source === 'gps' ? 'Live GPS Position' : 'Sandton City')}
+                      (userCoords.source === 'gps' ? 'Current area' : 'Sandton City')}
                   </strong>
-                  {userCoords.source === 'gps' && accuracyInfo.metersText && (
+                  {userCoords.source === 'gps' && (
                     <span
-                      className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
                         accuracyInfo.tier === 'high'
                           ? 'bg-emerald-100 text-emerald-800'
                           : accuracyInfo.tier === 'medium'
                             ? 'bg-amber-100 text-amber-900'
-                            : 'bg-rose-100 text-rose-800'
+                            : 'bg-slate-100 text-slate-600'
                       }`}
                     >
-                      {accuracyInfo.metersText} · {accuracyInfo.label}
+                      {accuracyInfo.label}
                     </span>
                   )}
                 </div>
                 <span className="text-[11px] text-slate-500 font-mono block tabular-nums">
-                  {formatCoordinates(userCoords.lat, userCoords.lng, 5)}{' '}
-                  {userCoords.source === 'gps'
-                    ? '(Live GNSS)'
-                    : userCoords.source === 'saved'
-                      ? '(Saved pin)'
-                      : '(Default)'}
+                  {formatCoordinates(userCoords.lat, userCoords.lng, 4)}
+                  {userCoords.source === 'saved'
+                    ? ' · Saved area'
+                    : userCoords.source === 'default'
+                      ? ' · Default area'
+                      : ''}
                 </span>
               </div>
             </div>
@@ -208,10 +206,10 @@ export function NearbyStoresModal({
               <Navigation className={`w-3.5 h-3.5 text-[#FFE600] ${isLocating ? 'animate-spin' : ''}`} />
               <span>
                 {isLocating
-                  ? (locatingStatus || 'Acquiring GPS...')
+                  ? (locatingStatus || 'Finding area...')
                   : userCoords.source === 'gps'
-                    ? 'Refine Exact GPS'
-                    : 'Use My Exact Location'}
+                    ? 'Update location'
+                    : 'Use my location'}
               </span>
             </button>
           </div>

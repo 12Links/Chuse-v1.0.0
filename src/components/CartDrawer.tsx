@@ -517,7 +517,7 @@ export default function CartDrawer({
                     Your basket is empty
                   </h4>
                   <p className="text-xs text-slate-500 max-w-xs mx-auto">
-                    Add groceries from the catalog to compare real-time prices across all 7 SA supermarkets.
+                    Add groceries from the catalog to compare prices across all 7 SA supermarkets.
                   </p>
                   <button
                     type="button"
@@ -545,10 +545,10 @@ export default function CartDrawer({
                         </div>
                         <div>
                           <span className="text-xs font-bold text-white block leading-tight">
-                            Ask AI Coach to trim this basket
+                            Find ways to lower this basket
                           </span>
                           <span className="text-[11px] text-slate-300 block mt-0.5">
-                            Budget swaps, split tips & ZAR meal ideas
+                            Store-brand swaps, split trips &amp; meal ideas in Rands
                           </span>
                         </div>
                       </div>
@@ -805,7 +805,7 @@ export default function CartDrawer({
                           Estimated Till Slip
                         </span>
                         <span className="text-[10px] text-slate-500 font-sans">
-                          Mzansi Multi-Supermarket Index • {province}
+                          7-Supermarket Comparison • {province}
                         </span>
                       </div>
 

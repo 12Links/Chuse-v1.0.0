@@ -342,7 +342,7 @@ export default function BasketOptimizer({
   // Copy / Share formatted shopping list for WhatsApp
   const handleShareList = async () => {
     if (activeStoreTotals.length === 0) return;
-    const lines: string[] = ['*chuse. Smart Shopping List 🇿🇦*', ''];
+    const lines: string[] = ['*chuse. Shopping List 🇿🇦*', ''];
 
     if (useSplitShopping) {
       lines.push(`*Mode:* Multi-Store Split (${uniqueSplitStores.length} stops)`);
@@ -910,7 +910,7 @@ export default function BasketOptimizer({
 
             <div className="bg-white rounded-2xl p-4 divide-y divide-slate-100 shadow-sm border border-amber-200">
               <div className="flex justify-between py-2 text-xs font-bold text-slate-400 uppercase tracking-wider">
-                <span>Smart Split Total:</span>
+                <span>Split Basket Total:</span>
                 <span className="font-sans text-amber-700 text-sm font-extrabold">
                   R {idealSplitTotal.toFixed(2)}
                 </span>
@@ -952,7 +952,7 @@ export default function BasketOptimizer({
               onClick={() => setUseSplitShopping(!useSplitShopping)}
               className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-black text-black bg-[#FFE600] hover:bg-yellow-400 active:scale-[0.98] transition-all py-3.5 rounded-full shadow-xs cursor-pointer"
             >
-              {useSplitShopping ? 'Hide Split Shopping Map' : 'Show Smart Split Shopping Map'}
+              {useSplitShopping ? 'Hide Split Shopping Breakdown' : 'Show Split Shopping Breakdown'}
               <ChevronRight
                 className={`w-4 h-4 transition-transform ${useSplitShopping ? 'rotate-90' : ''}`}
               />

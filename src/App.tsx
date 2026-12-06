@@ -568,14 +568,14 @@ function MainPage({ user, setUser }: MainPageProps) {
                 </button>
               </div>
 
-              {/* Mobile Right Actions: AI Coach + Settings (44x44 touch targets) */}
+              {/* Mobile Right Actions: Basket Helper + Settings (44x44 touch targets) */}
               <div className="flex sm:hidden items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsAiWizardOpen(true)}
                   className="w-11 h-11 rounded-xl bg-slate-950 hover:bg-slate-800 active:scale-95 text-[#FFE600] flex items-center justify-center cursor-pointer transition-all"
-                  title="Open AI Coach"
-                  aria-label="Open AI Coach"
+                  title="Open Basket Helper"
+                  aria-label="Open Basket Helper"
                 >
                   <MessageSquareText className="w-[18px] h-[18px]" />
                 </button>
@@ -632,10 +632,10 @@ function MainPage({ user, setUser }: MainPageProps) {
                 type="button"
                 onClick={() => setIsAiWizardOpen(true)}
                 className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl bg-slate-100 hover:bg-slate-200/80 active:scale-[0.98] text-slate-900 border border-slate-200 font-semibold text-xs cursor-pointer transition-all"
-                title="Open AI Budget Coach"
+                title="Open Basket Helper"
               >
                 <MessageSquareText className="w-4 h-4 text-slate-700" />
-                <span className="hidden lg:inline">AI Coach</span>
+                <span className="hidden lg:inline">Basket Helper</span>
               </button>
 
               {user ? (
@@ -869,14 +869,14 @@ function MainPage({ user, setUser }: MainPageProps) {
         onOpenAiWizard={() => setIsAiWizardOpen(true)}
       />
 
-      {/* Contextual AI Budget Coach Slide-Over Sheet */}
+      {/* Contextual Basket Helper Slide-Over Sheet */}
       <AnimatePresence>
         {isAiWizardOpen && (
           <div
             className="fixed inset-0 z-60 flex items-end sm:items-center justify-center p-0 sm:p-4"
             role="dialog"
             aria-modal="true"
-            aria-label="chuse AI Budget Coach"
+            aria-label="chuse Basket Helper"
           >
             <motion.div
               initial={{ opacity: 0 }}
@@ -899,10 +899,10 @@ function MainPage({ user, setUser }: MainPageProps) {
                   </div>
                   <div>
                     <span className="text-sm font-bold text-slate-950 block leading-tight">
-                      AI Budget Coach
+                      Basket Helper
                     </span>
                     <span className="text-xs text-slate-500">
-                      Basket savings & swap suggestions in ZAR
+                      Compare totals, store-brand swaps &amp; budget meals in Rands
                     </span>
                   </div>
                 </div>
@@ -910,7 +910,7 @@ function MainPage({ user, setUser }: MainPageProps) {
                   type="button"
                   onClick={() => setIsAiWizardOpen(false)}
                   className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center text-slate-600 hover:text-slate-950 cursor-pointer transition-all"
-                  aria-label="Close AI Budget Coach"
+                  aria-label="Close Basket Helper"
                 >
                   <X className="w-4 h-4" />
                 </button>

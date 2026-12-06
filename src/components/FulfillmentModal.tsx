@@ -188,7 +188,7 @@ export function FulfillmentModal({
   const handleDetectGPS = async () => {
     setIsLocating(true);
     setGpsError(null);
-    setGpsStatusText('Locking satellites...');
+    setGpsStatusText('Finding area...');
     try {
       const coords = await requestUserLocation({
         desiredAccuracyMeters: 20,
@@ -196,10 +196,7 @@ export function FulfillmentModal({
         allowCoarseFallback: true,
         onProgress: (liveCoords) => {
           setGpsCoords(liveCoords);
-          const badge = getAccuracyBadge(liveCoords.accuracy);
-          setGpsStatusText(
-            badge.metersText ? `Refining (${badge.metersText})...` : 'Refining GPS...'
-          );
+          setGpsStatusText('Pinpointing area...');
           setNearbyBranches(
             findNearestBranches(liveCoords, {
               maxDistanceKm: 35,
@@ -210,7 +207,7 @@ export function FulfillmentModal({
         }
       });
 
-      setGpsStatusText('Identifying street & suburb...');
+      setGpsStatusText('Checking suburb...');
       setGpsCoords(coords);
       const branches = findNearestBranches(coords, {
         maxDistanceKm: 35,
@@ -239,10 +236,10 @@ export function FulfillmentModal({
         onSave(autoApplied);
         setGpsCoords(getSavedOrFallbackCoordinates());
       } else {
-        setGpsError('Could not match your GPS coordinates to a South African region. Please search or enter your town below.');
+        setGpsError('Could not match your location to a South African area. Search or type your town below.');
       }
     } catch (err: any) {
-      setGpsError(err.message || 'Could not access GPS location.');
+      setGpsError(err.message || 'Could not access your location.');
     } finally {
       setIsLocating(false);
       setGpsStatusText('');
@@ -278,10 +275,10 @@ export function FulfillmentModal({
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-950 font-display tracking-tight leading-snug">
-                  Choose Fulfillment & Store
+                  Area &amp; Store Pricing
                 </h3>
                 <p className="text-xs text-slate-500 font-sans">
-                  Prices adjust to your town and delivery mode
+                  Compare delivery app or in-store shelf prices for your area
                 </p>
               </div>
             </div>
@@ -303,26 +300,26 @@ export function FulfillmentModal({
                   <div className="w-7 h-7 rounded-lg bg-slate-950 text-[#FFE600] flex items-center justify-center shadow-xs">
                     <Navigation className="w-3.5 h-3.5" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <span className="text-xs font-black text-slate-950 block leading-tight">
-                      Find Closest Supermarkets
+                      Find closest supermarkets
                     </span>
-                    <span className="text-[10px] text-slate-600 font-sans block">
-                      {gpsCoords.source === 'gps' && gpsCoords.streetAddress
-                        ? `Locked: ${gpsCoords.streetAddress}`
-                        : 'Multi-sample high-accuracy GPS across South Africa'}
+                    <span className="text-[11px] text-slate-600 font-sans block leading-snug mt-0.5">
+                      {gpsCoords.source === 'gps' && (gpsCoords.streetAddress || gpsCoords.suburbName)
+                        ? `${accuracyInfo.tier === 'low' ? 'Approx. location' : 'Location'}: ${gpsCoords.streetAddress || gpsCoords.suburbName}`
+                        : 'Use your location for store distances and delivery options'}
                     </span>
-                    {gpsCoords.source === 'gps' && accuracyInfo.metersText && (
+                    {gpsCoords.source === 'gps' && (
                       <span
-                        className={`inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                        className={`inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                           accuracyInfo.tier === 'high'
                             ? 'bg-emerald-100 text-emerald-800'
                             : accuracyInfo.tier === 'medium'
                               ? 'bg-amber-100 text-amber-900'
-                              : 'bg-rose-100 text-rose-800'
+                              : 'bg-slate-200/80 text-slate-700'
                         }`}
                       >
-                        {accuracyInfo.metersText} · {accuracyInfo.label}
+                        {accuracyInfo.label}
                       </span>
                     )}
                   </div>
@@ -332,10 +329,10 @@ export function FulfillmentModal({
                   type="button"
                   onClick={handleDetectGPS}
                   disabled={isLocating}
-                  className="px-3 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-900 text-[#FFE600] font-black text-xs font-sans flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 shrink-0"
+                  className="px-3 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-900 text-[#FFE600] font-bold text-xs font-sans flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 shrink-0"
                 >
                   <Navigation className={`w-3 h-3 ${isLocating ? 'animate-spin' : ''}`} />
-                  <span>{isLocating ? (gpsStatusText || 'Locating...') : 'Use Exact GPS'}</span>
+                  <span>{isLocating ? (gpsStatusText || 'Locating...') : 'Use my location'}</span>
                 </button>
               </div>
 
@@ -394,7 +391,7 @@ export function FulfillmentModal({
                       }}
                       className="text-xs font-semibold text-slate-800 hover:text-black hover:underline flex items-center gap-1 pt-1 cursor-pointer font-sans"
                     >
-                      <span>Explore all {SUPERMARKET_BRANCHES.length} supermarkets on live radar</span>
+                      <span>View all {SUPERMARKET_BRANCHES.length} nearby supermarkets</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   )}
@@ -405,7 +402,7 @@ export function FulfillmentModal({
             {/* 2. Mode Toggle: Delivery App vs In-Store */}
             <div className="space-y-2">
               <label className="text-xs font-bold text-slate-700 font-sans block">
-                1. Select Pricing Model
+                1. Pricing mode
               </label>
 
               <div className="grid grid-cols-2 gap-2.5">
@@ -431,10 +428,10 @@ export function FulfillmentModal({
                     )}
                   </div>
                   <p className="text-[11px] text-slate-600 leading-tight font-sans">
-                    Checkers Sixty60 & PnP ASAP! prices & live app promos
+                    Sixty60, Pick n Pay ASAP! &amp; Woolies Dash prices
                   </p>
-                  <span className="inline-block mt-2 px-1.5 py-0.5 rounded text-[10px] font-sans font-bold bg-[#FFE600] text-black">
-                    60-Min Ready
+                  <span className="inline-block mt-2 px-1.5 py-0.5 rounded text-[10px] font-sans font-bold bg-[#FFE600] text-slate-950">
+                    On-demand delivery
                   </span>
                 </button>
 
@@ -460,10 +457,10 @@ export function FulfillmentModal({
                     )}
                   </div>
                   <p className="text-[11px] text-slate-600 leading-tight font-sans">
-                    Hypermarket & Supermarket physical aisle prices
+                    Physical shelf prices for walk-in shopping
                   </p>
                   <span className="inline-block mt-2 px-1.5 py-0.5 rounded text-[10px] font-sans font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                    Walk-in Shelf
+                    Walk-in prices
                   </span>
                 </button>
               </div>
@@ -472,7 +469,7 @@ export function FulfillmentModal({
             {/* 3. Suburb & Regional Town Search */}
             <div className="space-y-2">
               <label className="text-xs font-bold text-slate-700 font-sans block">
-                2. Suburb, Town or Delivery Destination
+                2. Suburb, town or postal code
               </label>
 
               <div className="relative">

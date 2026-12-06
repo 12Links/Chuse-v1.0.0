@@ -103,52 +103,52 @@ export function LoyaltyCardMiniArt({
   > = {
     checkers: {
       bg: 'from-[#007A78] to-[#004E4C]',
-      accent: 'bg-[#E31C23]',
-      chip: 'bg-teal-200/30',
+      accent: 'bg-[#FFE600]',
+      chip: 'bg-teal-200/35',
       mark: 'XTRA',
       text: 'text-white',
     },
     pnp: {
-      bg: 'from-[#003366] to-[#001F4D]',
-      accent: 'bg-[#E6005C]',
+      bg: 'from-[#0B2B6B] to-[#071C47]',
+      accent: 'bg-[#E31837]',
       chip: 'bg-sky-200/30',
-      mark: 'SMART',
+      mark: 'PnP',
       text: 'text-white',
     },
     woolworths: {
-      bg: 'from-neutral-900 to-neutral-800',
+      bg: 'from-neutral-950 to-neutral-800',
       accent: 'bg-[#D4AF37]',
       chip: 'bg-amber-200/25',
-      mark: 'WREWARDS',
+      mark: 'W',
       text: 'text-white',
     },
     shoprite: {
-      bg: 'from-[#E31C23] to-[#A61117]',
+      bg: 'from-[#DC2626] to-[#991B1B]',
       accent: 'bg-[#FFE600]',
       chip: 'bg-white/25',
       mark: 'XTRA',
       text: 'text-white',
     },
     spar: {
-      bg: 'from-[#007A33] to-[#004D20]',
-      accent: 'bg-[#E31C23]',
+      bg: 'from-[#15803D] to-[#14532D]',
+      accent: 'bg-[#DC2626]',
       chip: 'bg-emerald-200/30',
-      mark: 'REWARDS',
+      mark: 'SPAR',
       text: 'text-white',
     },
     foodlovers: {
-      bg: 'from-[#1B4332] to-[#081C15]',
+      bg: 'from-[#365314] to-[#1A2E05]',
       accent: 'bg-[#F4D35E]',
-      chip: 'bg-amber-200/25',
-      mark: 'FRESH',
+      chip: 'bg-lime-200/25',
+      mark: 'FLM',
       text: 'text-[#F4D35E]',
     },
     boxer: {
       bg: 'from-[#D90429] to-[#9B001D]',
-      accent: 'bg-[#FFD60A]',
+      accent: 'bg-[#FFE600]',
       chip: 'bg-yellow-200/30',
       mark: 'BOXER',
-      text: 'text-[#FFD60A]',
+      text: 'text-[#FFE600]',
     },
   };
 
@@ -156,16 +156,16 @@ export function LoyaltyCardMiniArt({
 
   return (
     <div
-      className={`w-14 h-9 rounded-lg bg-gradient-to-br ${style.bg} p-1.5 flex flex-col justify-between relative overflow-hidden shrink-0 shadow-xs border ${
-        verified ? 'border-emerald-400/80' : 'border-black/10 opacity-85'
+      className={`w-11 h-7 rounded-md bg-gradient-to-br ${style.bg} px-1.5 py-1 flex flex-col justify-between relative overflow-hidden shrink-0 shadow-2xs border ${
+        verified ? 'border-emerald-400/90' : 'border-black/15 opacity-90'
       }`}
     >
       <div className="flex items-center justify-between">
-        <span className={`w-2.5 h-1.5 rounded-[2px] ${style.chip}`} />
+        <span className={`w-2 h-1 rounded-[1px] ${style.chip}`} />
         <span className={`w-1.5 h-1.5 rounded-full ${style.accent}`} />
       </div>
       <span
-        className={`text-[7px] font-black tracking-wider leading-none uppercase ${style.text}`}
+        className={`text-[7.5px] font-black tracking-wide leading-none uppercase ${style.text}`}
       >
         {style.mark}
       </span>

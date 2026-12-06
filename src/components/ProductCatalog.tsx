@@ -117,7 +117,7 @@ export function getShortDealBadge(storeId?: string, specialDetail?: string): str
     return 'Smart Shopper';
   }
   if (storeId === 'woolworths' || detail.includes('wrewards')) {
-    return 'W-Rewards';
+    return 'WRewards';
   }
   if (storeId === 'spar' || detail.includes('spar')) {
     return 'SPAR Rewards';

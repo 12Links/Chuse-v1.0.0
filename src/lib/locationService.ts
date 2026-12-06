@@ -330,23 +330,23 @@ export function formatCoordinates(lat: number, lng: number, precision = 5): stri
 }
 
 /**
- * Classifies GPS horizontal accuracy radius in meters into a clear user-facing quality badge
+ * Classifies GPS horizontal accuracy radius into natural, human-friendly status wording
  */
 export function getAccuracyBadge(accuracyMeters?: number): LocationAccuracyInfo {
   if (typeof accuracyMeters !== 'number' || !Number.isFinite(accuracyMeters) || accuracyMeters <= 0) {
-    return { tier: 'unknown', label: 'Saved pin', metersText: '' };
+    return { tier: 'unknown', label: 'Saved area', metersText: '' };
   }
   const rounded = Math.round(accuracyMeters);
   const metersText =
-    rounded < 1000 ? `±${rounded} m` : `±${(rounded / 1000).toFixed(1)} km`;
+    rounded < 1000 ? `within ${rounded} m` : `within ${(rounded / 1000).toFixed(1)} km`;
 
-  if (rounded <= 30) {
-    return { tier: 'high', label: 'High Accuracy GPS', metersText };
+  if (rounded <= 40) {
+    return { tier: 'high', label: 'Exact location', metersText };
   }
-  if (rounded <= 150) {
-    return { tier: 'medium', label: 'Good GPS Lock', metersText };
+  if (rounded <= 180) {
+    return { tier: 'medium', label: 'Nearby area', metersText };
   }
-  return { tier: 'low', label: 'Approximate Signal', metersText };
+  return { tier: 'low', label: 'Using approximate area', metersText };
 }
 
 /**

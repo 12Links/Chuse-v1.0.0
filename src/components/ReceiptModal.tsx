@@ -159,7 +159,7 @@ export function ReceiptModal({ receipt, isOpen, onClose }: ReceiptModalProps) {
 
               {receipt.totalSavings > 0 && (
                 <div className="mt-2 pt-1.5 border-t border-slate-900 bg-[#FFE600] text-black p-2 rounded-[2px] font-black text-xs flex justify-between items-center">
-                  <span>MZANSI BASKET SAVINGS:</span>
+                  <span>ESTIMATED SAVINGS:</span>
                   <span>R{receipt.totalSavings.toFixed(2)} ({receipt.savingsPercentage}%)</span>
                 </div>
               )}
