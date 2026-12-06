@@ -7,22 +7,40 @@
   --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
   --safe-area-inset-left: env(safe-area-inset-left, 0px);
 
+  /* Samsung UX26 Signature Motion Curves */
+  --ease-ux: cubic-bezier(0.35, 0, 0.36, 1);
+  --ease-ux-fast: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-ux-reveal: cubic-bezier(0.33, 0, 0.3, 1);
+  --dur-ux-fast: 180ms;
+  --dur-ux-base: 280ms;
+  --dur-ux-slow: 460ms;
+
   /* Typography */
   --font-size: 16px;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
+  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
-  /* Semantic Layered Design Tokens (Light) */
-  --surface: #F8FAFC;
+  /* Samsung UX26 Light Palette — Pure Gallery White, Cool Studio Gray, Obsidian & Electric Blue */
+  --surface: #FFFFFF;
   --surface-elevated: #FFFFFF;
-  --surface-muted: #F1F5F9;
-  --border-subtle: #E2E8F0;
-  --text-primary: #0F172A;
-  --text-secondary: #64748B;
-  --accent: #FFE600;
-  --accent-foreground: #0F172A;
+  --surface-muted: #F4F4F4;
+  --surface-studio: #F7F7F7;
+  --border-subtle: #E7E7E7;
+  --border-strong: #DDDDDD;
+  --text-primary: #000000;
+  --text-secondary: #555555;
+  --text-tertiary: #757575;
 
-  /* Neutral Surface Foundation (Light) */
+  /* Electric Samsung Blue + Deep Heritage Blue */
+  --accent: #2189FF;
+  --accent-hover: #006BEA;
+  --accent-deep: #1428A0;
+  --accent-soft: #EEF5FF;
+  --accent-foreground: #FFFFFF;
+
+  /* Mapped Shadcn / Semantic Foundation */
   --background: var(--surface);
   --foreground: var(--text-primary);
   --card: var(--surface-elevated);
@@ -31,11 +49,11 @@
   --popover: var(--surface-elevated);
   --popover-foreground: var(--text-primary);
 
-  /* Primary CTA & Rand Savings Accent — Chuse Yellow + Deep Ink */
-  --primary: var(--accent);
-  --primary-hover: #F5DC00;
-  --primary-foreground: #0F172A;
-  --brand-ink: #0F172A;
+  /* Contained Primary CTA — Obsidian Black Pill (#000000 -> #313131) */
+  --primary: #000000;
+  --primary-hover: #313131;
+  --primary-foreground: #FFFFFF;
+  --brand-ink: #000000;
 
   /* Secondary / Muted Neutrals */
   --secondary: var(--surface-muted);
@@ -44,54 +62,61 @@
   --muted-foreground: var(--text-secondary);
 
   /* Semantic Status Tokens */
-  --savings: #047857;
-  --savings-bg: #ECFDF5;
-  --savings-border: #A7F3D0;
+  --savings: #006BEA;
+  --savings-bg: #EEF5FF;
+  --savings-border: #C5DFFF;
   --warning: #B45309;
   --warning-bg: #FFFBEB;
   --warning-border: #FDE68A;
-  --destructive: #B91C1C;
+  --destructive: #D62E2E;
   --destructive-bg: #FEF2F2;
   --destructive-foreground: #FFFFFF;
 
-  /* Crisp 1px Structural Borders & Inputs */
-  --border: #E2E8F0;
-  --input: #CBD5E1;
-  --input-background: #F8FAFC;
-  --switch-background: #CBD5E1;
-  --ring: #0F172A;
+  /* Crisp Structural Borders & Inputs */
+  --border: #E7E7E7;
+  --input: #DDDDDD;
+  --input-background: #F7F7F7;
+  --switch-background: #DDDDDD;
+  --ring: #2189FF;
 
-  /* Standardized Radii */
-  --radius: 0.75rem;
+  /* Samsung UX26 Generous Architectural Radii */
+  --radius: 1.25rem;
 
   /* Chart Series Tokens */
-  --chart-1: #047857;
-  --chart-2: #0B2B6B;
-  --chart-3: #18181B;
-  --chart-4: #DC2626;
-  --chart-5: #15803D;
+  --chart-1: #2189FF;
+  --chart-2: #1428A0;
+  --chart-3: #000000;
+  --chart-4: #D62E2E;
+  --chart-5: #008374;
 
   /* Sidebar Tokens */
   --sidebar: #FFFFFF;
-  --sidebar-foreground: #0F172A;
-  --sidebar-primary: #0F172A;
-  --sidebar-primary-foreground: #FFE600;
-  --sidebar-accent: #F1F5F9;
-  --sidebar-accent-foreground: #0F172A;
-  --sidebar-border: #E2E8F0;
-  --sidebar-ring: #0F172A;
+  --sidebar-foreground: #000000;
+  --sidebar-primary: #000000;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #F4F4F4;
+  --sidebar-accent-foreground: #000000;
+  --sidebar-border: #E7E7E7;
+  --sidebar-ring: #2189FF;
 }
 
 .dark {
-  /* Semantic Layered Design Tokens (Dark) */
-  --surface: #0B1120;
-  --surface-elevated: #111827;
-  --surface-muted: #1E293B;
-  --border-subtle: #1F2937;
-  --text-primary: #F8FAFC;
-  --text-secondary: #94A3B8;
-  --accent: #FFE600;
-  --accent-foreground: #0F172A;
+  /* Samsung UX26 Pure OLED Galaxy Dark Palette */
+  --surface: #000000;
+  --surface-elevated: #141414;
+  --surface-muted: #1F1F1F;
+  --surface-studio: #1A1A1A;
+  --border-subtle: #2B2B2B;
+  --border-strong: #3A3A3A;
+  --text-primary: #FFFFFF;
+  --text-secondary: #A8A8A8;
+  --text-tertiary: #7A7A7A;
+
+  --accent: #68AEFF;
+  --accent-hover: #2189FF;
+  --accent-deep: #2189FF;
+  --accent-soft: #0C2340;
+  --accent-foreground: #000000;
 
   --background: var(--surface);
   --foreground: var(--text-primary);
@@ -101,49 +126,52 @@
   --popover: var(--surface-elevated);
   --popover-foreground: var(--text-primary);
 
-  --primary: var(--accent);
-  --primary-hover: #F5DC00;
-  --primary-foreground: #0F172A;
-  --brand-ink: #F8FAFC;
+  --primary: #FFFFFF;
+  --primary-hover: #E5E5E5;
+  --primary-foreground: #000000;
+  --brand-ink: #FFFFFF;
 
   --secondary: var(--surface-muted);
   --secondary-foreground: var(--text-primary);
   --muted: var(--surface-muted);
   --muted-foreground: var(--text-secondary);
 
-  --savings: #34D399;
-  --savings-bg: #064E3B;
-  --savings-border: #065F46;
+  --savings: #68AEFF;
+  --savings-bg: #0C2340;
+  --savings-border: #1A3C6B;
   --warning: #FBBF24;
-  --warning-bg: #451A03;
+  --warning-bg: #3B1A06;
   --warning-border: #78350F;
-  --destructive: #F87171;
-  --destructive-bg: #450A0A;
-  --destructive-foreground: #0F172A;
+  --destructive: #F36E6E;
+  --destructive-bg: #3D1010;
+  --destructive-foreground: #000000;
 
-  --border: #1E293B;
-  --input: #334155;
-  --input-background: #0F172A;
-  --switch-background: #334155;
-  --ring: #FFE600;
+  --border: #2B2B2B;
+  --input: #3A3A3A;
+  --input-background: #1A1A1A;
+  --switch-background: #3A3A3A;
+  --ring: #68AEFF;
 
-  --sidebar: #111827;
-  --sidebar-foreground: #F8FAFC;
-  --sidebar-primary: #FFE600;
-  --sidebar-primary-foreground: #0F172A;
-  --sidebar-accent: #1E293B;
-  --sidebar-accent-foreground: #F8FAFC;
-  --sidebar-border: #1E293B;
-  --sidebar-ring: #FFE600;
+  --sidebar: #141414;
+  --sidebar-foreground: #FFFFFF;
+  --sidebar-primary: #FFFFFF;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: #1F1F1F;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #2B2B2B;
+  --sidebar-ring: #68AEFF;
 }
 
 @theme inline {
   --color-surface: var(--surface);
   --color-surface-elevated: var(--surface-elevated);
   --color-surface-muted: var(--surface-muted);
+  --color-surface-studio: var(--surface-studio);
   --color-border-subtle: var(--border-subtle);
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
+  --color-ux-blue: var(--accent);
+  --color-ux-blue-hover: var(--accent-hover);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -174,8 +202,8 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --color-sidebar: var(--sidebar);
@@ -202,15 +230,16 @@
   }
 
   body {
-    font-family: var(--font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
-    background-color: var(--background);
-    color: var(--foreground);
+    font-family: var(--font-sans);
+    background-color: var(--surface);
+    color: var(--text-primary);
     min-height: 100dvh;
     width: 100%;
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-overflow-scrolling: touch;
+    transition: background-color 280ms var(--ease-ux), color 280ms var(--ease-ux);
   }
 
   h1,
@@ -218,18 +247,180 @@
   h3,
   h4,
   .font-display {
-    font-family: var(--font-display, 'Barlow Semi Condensed', 'Inter', -apple-system, sans-serif);
-    letter-spacing: -0.015em;
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
   }
 
   .font-mono {
     font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace);
   }
 
-  /* Enforce crisp tabular numerals for ZAR pricing and totals */
   .price-num {
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Samsung UX26 Keyframe Animations */
+@keyframes ux-underline-expand {
+  0% {
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+  100% {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+}
+
+@keyframes ux-badge-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ux-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Samsung UX26 Signature Components */
+.ux-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border: 1px solid transparent;
+  font-weight: 700;
+  transition:
+    background-color var(--dur-ux-fast) var(--ease-ux),
+    color var(--dur-ux-fast) var(--ease-ux),
+    transform var(--dur-ux-fast) var(--ease-ux-fast),
+    box-shadow var(--dur-ux-fast) var(--ease-ux);
+}
+
+.ux-btn-primary:hover {
+  background-color: var(--primary-hover);
+}
+
+.ux-btn-primary:active {
+  transform: scale(0.97);
+  opacity: 0.85;
+}
+
+.ux-btn-blue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  background-color: #2189FF;
+  color: #FFFFFF;
+  border: 1px solid transparent;
+  font-weight: 700;
+  transition:
+    background-color var(--dur-ux-fast) var(--ease-ux),
+    transform var(--dur-ux-fast) var(--ease-ux-fast),
+    box-shadow var(--dur-ux-fast) var(--ease-ux);
+}
+
+.ux-btn-blue:hover {
+  background-color: #006BEA;
+  box-shadow: 0 6px 20px -6px rgba(33, 137, 255, 0.55);
+}
+
+.ux-btn-blue:active {
+  transform: scale(0.97);
+}
+
+.ux-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  background-color: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--text-primary);
+  font-weight: 700;
+  transition:
+    background-color var(--dur-ux-fast) var(--ease-ux),
+    color var(--dur-ux-fast) var(--ease-ux),
+    transform var(--dur-ux-fast) var(--ease-ux-fast);
+}
+
+.ux-btn-outline:hover {
+  background-color: var(--text-primary);
+  color: var(--surface);
+}
+
+.ux-btn-outline:active {
+  transform: scale(0.97);
+}
+
+.ux-underline-link {
+  position: relative;
+}
+
+.ux-underline-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 9999px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 240ms var(--ease-ux-fast);
+}
+
+.ux-underline-link:hover::after,
+.ux-underline-link[aria-current='page']::after {
+  transform: scaleX(1);
+}
+
+.ux-studio-card {
+  background-color: var(--surface-studio);
+  border: 1px solid transparent;
+  border-radius: 20px;
+  transition:
+    transform var(--dur-ux-base) var(--ease-ux),
+    box-shadow var(--dur-ux-base) var(--ease-ux),
+    border-color var(--dur-ux-base) var(--ease-ux),
+    background-color var(--dur-ux-base) var(--ease-ux);
+}
+
+.ux-studio-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-subtle);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.12);
+}
+
+.dark .ux-studio-card:hover {
+  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.65);
+}
+
+.ux-badge-pop {
+  animation: ux-badge-pop 280ms var(--ease-ux) both;
 }
 
 /* Custom subtle scrollbars */
@@ -243,12 +434,16 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: #CCCCCC;
   border-radius: 9999px;
 }
 
+.dark ::-webkit-scrollbar-thumb {
+  background: #3A3A3A;
+}
+
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #8F8F8F;
 }
 
 /* Hide scrollbar utility for horizontal filter strips */
@@ -277,8 +472,7 @@
   background-repeat: repeat-x;
 }
 
-/* Safe-area helpers for iOS notch/Dynamic Island & Android edge-to-edge.
-   Placed inside @layer utilities so Tailwind padding utilities remain predictable. */
+/* Safe-area helpers for iOS notch/Dynamic Island & Android edge-to-edge */
 @layer utilities {
   .pt-safe {
     padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));

@@ -187,11 +187,11 @@ export function SearchOmnibar({
           }}
           placeholder={placeholder}
           aria-label="Search groceries across supermarkets"
-          className="w-full min-h-[44px] pl-10 pr-28 py-2 rounded-xl bg-slate-100/90 border border-slate-200 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 focus:bg-white focus:ring-2 focus:ring-slate-900/10 transition-colors font-sans"
+          className="w-full min-h-[42px] pl-10 pr-28 py-2 rounded-full bg-[var(--surface-muted)] border border-transparent text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-[#2189FF] focus:bg-[var(--surface-elevated)] focus:ring-2 focus:ring-[#2189FF]/20 transition-all duration-200 font-sans"
         />
 
-        {/* Right Action Controls (minimum 40x40 touch ergonomics) */}
-        <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
+        {/* Right Action Controls */}
+        <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center">
           {value && (
             <button
               type="button"
@@ -199,7 +199,7 @@ export function SearchOmnibar({
                 onChange('');
                 inputRef.current?.focus();
               }}
-              className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-900 active:bg-slate-200/70 cursor-pointer transition-colors"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--border-subtle)]/50 cursor-pointer transition-colors"
               title="Clear search"
               aria-label="Clear search"
             >
@@ -210,10 +210,10 @@ export function SearchOmnibar({
           <button
             type="button"
             onClick={handleVoiceSearch}
-            className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
               isListening
-                ? 'bg-red-600 text-white animate-pulse'
-                : 'text-slate-500 hover:text-slate-900 hover:bg-slate-200/60 active:bg-slate-200'
+                ? 'bg-[#D62E2E] text-white animate-pulse'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--border-subtle)]/50'
             }`}
             title={isListening ? 'Listening...' : 'Voice search (English ZA)'}
             aria-label={isListening ? 'Listening for voice search' : 'Search by voice'}
@@ -225,7 +225,7 @@ export function SearchOmnibar({
             <button
               type="button"
               onClick={onOpenBarcodeScanner}
-              className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-950 hover:bg-slate-200/60 active:bg-slate-200 transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-primary)] hover:text-[#2189FF] hover:bg-[var(--border-subtle)]/50 transition-colors cursor-pointer"
               title="Scan barcode"
               aria-label="Scan barcode with camera"
             >
@@ -239,11 +239,11 @@ export function SearchOmnibar({
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 4 }}
-            transition={{ duration: 0.14 }}
-            className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-xl shadow-lg border border-slate-200 z-50 max-h-[65dvh] overflow-y-auto font-sans"
+            initial={{ opacity: 0, y: 6, scale: 0.99 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 4, scale: 0.99 }}
+            transition={{ duration: 0.2, ease: [0.35, 0, 0.36, 1] }}
+            className="absolute left-0 right-0 top-full mt-2 bg-[var(--surface-elevated)] rounded-[20px] shadow-2xl border border-[var(--border-subtle)] z-50 max-h-[65dvh] overflow-y-auto font-sans"
           >
             {/* Matching Products */}
             {value.trim() && matchedProducts.length > 0 && (

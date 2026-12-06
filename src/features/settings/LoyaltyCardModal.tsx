@@ -217,7 +217,7 @@ export function LoyaltyCardModal({
             <button
               type="submit"
               disabled={isSavingCard}
-              className="flex-1 min-h-[44px] rounded-xl bg-[#FFE600] hover:bg-[#F5DC00] text-slate-950 font-bold text-xs flex items-center justify-center gap-2 border border-amber-300 cursor-pointer disabled:opacity-60"
+              className="ux-btn-blue flex-1 min-h-[44px] text-xs cursor-pointer disabled:opacity-60"
             >
               {isSavingCard ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -281,7 +281,7 @@ export function LoyaltyCardModal({
             <button
               type="submit"
               disabled={isSavingCard}
-              className="flex-1 min-h-[44px] rounded-xl bg-[#FFE600] hover:bg-[#F5DC00] text-slate-950 font-bold text-xs flex items-center justify-center gap-2 border border-amber-300 cursor-pointer disabled:opacity-60"
+              className="ux-btn-blue flex-1 min-h-[44px] text-xs cursor-pointer disabled:opacity-60"
             >
               {isSavingCard ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

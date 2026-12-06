@@ -410,7 +410,7 @@ export default function ProductCatalog({
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="mt-2 px-4 py-2.5 rounded-lg bg-[#FFE600] text-slate-950 font-bold text-xs font-sans cursor-pointer shadow-xs"
+                className="ux-btn-primary mt-2 px-5 py-2.5 text-xs font-sans cursor-pointer"
               >
                 View all products
               </button>
@@ -419,13 +419,13 @@ export default function ProductCatalog({
         </div>
       )}
 
-      {/* Load More Pagination */}
+      {/* Load More Pagination (Samsung UX26 Inverting Outlined Pill) */}
       {!showSkeletons && processedProducts.length > visibleCount && (
-        <div className="flex flex-col items-center gap-2 pt-4">
+        <div className="flex flex-col items-center gap-2 pt-5">
           <button
             type="button"
             onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-            className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[var(--surface-elevated)] hover:bg-[var(--surface-muted)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-extrabold text-xs cursor-pointer shadow-2xs transition-all active:scale-[0.99] tabular-nums"
+            className="ux-btn-outline min-h-[44px] px-7 py-2.5 text-xs cursor-pointer tabular-nums"
           >
             Load more products ({processedProducts.length - visibleCount} remaining)
           </button>

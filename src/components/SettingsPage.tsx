@@ -585,7 +585,7 @@ export default function SettingsPage({
         </p>
       </div>
 
-      {/* Segmented Navigation Strip (5 Clean Sections) */}
+      {/* Segmented Navigation Strip (Samsung UX26 Action Chips) */}
       <nav
         aria-label="Settings sections"
         className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"
@@ -598,13 +598,13 @@ export default function SettingsPage({
               type="button"
               onClick={() => setActiveSection(id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 border transition-colors cursor-pointer shrink-0 ${
+              className={`min-h-[38px] px-4 rounded-full text-xs whitespace-nowrap inline-flex items-center gap-1.5 transition-all duration-200 cursor-pointer shrink-0 ${
                 isActive
-                  ? 'bg-slate-950 dark:bg-[#FFE600] text-[#FFE600] dark:text-slate-950 border-slate-950 dark:border-[#FFE600]'
-                  : 'bg-[var(--surface-elevated)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:bg-[var(--surface-muted)]'
+                  ? 'border-2 border-[#2189FF] bg-[#EEF5FF] dark:bg-[#0C2340] text-black dark:text-white font-bold'
+                  : 'border border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--text-primary)] font-medium hover:border-[#2189FF]/60'
               }`}
             >
-              <Icon className="w-3.5 h-3.5" />
+              <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#2189FF]' : ''}`} />
               <span>{label}</span>
             </button>
           );
@@ -699,13 +699,13 @@ export default function SettingsPage({
           />
         )}
 
-        {/* Primary Yellow CTA (Reserved for primary actions) */}
+        {/* Samsung UX26 Contained Capsule Primary CTA */}
         {activeSection !== 'loyalty' && (
           <div className="flex justify-end pt-2">
             <button
               type="submit"
               disabled={isSavingProfile}
-              className="w-full sm:w-auto min-h-[44px] px-6 rounded-xl bg-[#FFE600] hover:bg-[#F5DC00] active:scale-[0.98] text-slate-950 font-bold text-xs border border-amber-300 inline-flex items-center justify-center gap-2 cursor-pointer transition-all disabled:opacity-60"
+              className="ux-btn-blue w-full sm:w-auto min-h-[44px] px-6 text-xs cursor-pointer disabled:opacity-60"
             >
               {isSavingProfile ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

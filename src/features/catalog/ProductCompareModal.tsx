@@ -85,10 +85,10 @@ export function ProductCompareModal({
               onClose();
               onAddToBasket(prod);
             }}
-            className="w-full min-h-[44px] py-3 rounded-xl bg-[#FFE600] hover:bg-[#F5DC00] text-slate-950 font-extrabold text-xs transition-all cursor-pointer flex items-center justify-center gap-2 border border-amber-300 shadow-xs"
+            className="ux-btn-blue w-full min-h-[44px] py-3 text-xs cursor-pointer"
           >
             <ShoppingCart className="w-4 h-4" />
-            <span>Add to Basket</span>
+            <span>Add to basket</span>
           </button>
 
           {onReportDiscrepancy && (
@@ -151,18 +151,18 @@ export function ProductCompareModal({
             return (
               <div
                 key={pr.storeId}
-                className={`p-3 rounded-xl flex items-center justify-between border transition-all ${
+                className={`p-3 rounded-2xl flex items-center justify-between border transition-all ${
                   isLowest
-                    ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800'
-                    : 'bg-[var(--surface-elevated)] border-[var(--border-subtle)] hover:border-slate-300'
+                    ? 'bg-[#EEF5FF] dark:bg-[#0C2340] border-[#2189FF]/60'
+                    : 'bg-[var(--surface-studio)] border-transparent hover:border-[var(--border-subtle)]'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
-                    className={`w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-sans font-bold shrink-0 tabular-nums ${
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-sans font-bold shrink-0 tabular-nums ${
                       isLowest
-                        ? 'bg-emerald-700 text-white'
-                        : 'bg-[var(--surface-muted)] text-[var(--text-secondary)]'
+                        ? 'bg-[#2189FF] text-white'
+                        : 'bg-[var(--surface-elevated)] text-[var(--text-secondary)]'
                     }`}
                   >
                     #{idx + 1}

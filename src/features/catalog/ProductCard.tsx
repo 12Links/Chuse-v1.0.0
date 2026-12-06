@@ -56,16 +56,16 @@ export const ProductCard = React.memo(function ProductCard({
 
   return (
     <article
-      className="bg-[var(--surface-elevated)] rounded-xl border border-[var(--border-subtle)] p-2.5 sm:p-3 flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-600 transition-colors group relative min-w-0"
+      className="ux-studio-card p-3 sm:p-3.5 flex flex-col justify-between group relative min-w-0"
       id={`product-card-${product.id}`}
     >
       <div>
-        {/* 1. Product Image Container */}
+        {/* 1. Samsung Gallery Studio Media Container */}
         <div
           onClick={() => onInspect(product)}
-          className="relative h-36 sm:h-40 w-full rounded-lg bg-slate-50 dark:bg-slate-800/70 p-2.5 mb-2 flex items-center justify-center cursor-pointer transition-colors group-hover:bg-slate-100/70 dark:group-hover:bg-slate-800 overflow-hidden"
+          className="relative h-36 sm:h-44 w-full rounded-2xl bg-white dark:bg-[#111111] p-3 mb-3 flex items-center justify-center cursor-pointer overflow-hidden border border-black/[0.04] dark:border-white/[0.06]"
         >
-          <div className="absolute top-2 left-2 z-10 flex items-center gap-1.5">
+          <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5">
             {isProductAgeRestricted(product) && (
               <span
                 className="w-7 h-7 rounded-full bg-white shadow-sm flex items-center justify-center"
@@ -77,7 +77,7 @@ export const ProductCard = React.memo(function ProductCard({
                     x="15.5"
                     y="20.5"
                     textAnchor="middle"
-                    fill="#1e3a8a"
+                    fill="#1428A0"
                     fontSize="13"
                     fontWeight="900"
                     fontFamily="sans-serif"
@@ -89,11 +89,11 @@ export const ProductCard = React.memo(function ProductCard({
               </span>
             )}
             {promoBadgeText ? (
-              <span className="text-[10px] font-sans font-semibold whitespace-nowrap px-2 py-0.5 rounded-md bg-slate-900/90 text-white border border-slate-800/80">
+              <span className="text-[10px] font-sans font-bold whitespace-nowrap px-2.5 py-0.5 rounded-full bg-black text-white dark:bg-white dark:text-black">
                 {promoBadgeText}
               </span>
             ) : timing?.status === 'buy' ? (
-              <span className="text-[10px] font-sans font-semibold whitespace-nowrap px-2 py-0.5 rounded-md bg-emerald-700 text-white">
+              <span className="text-[10px] font-sans font-bold whitespace-nowrap px-2.5 py-0.5 rounded-full bg-[#2189FF] text-white">
                 30-day low
               </span>
             ) : null}
@@ -106,23 +106,23 @@ export const ProductCard = React.memo(function ProductCard({
               triggerHaptic('light');
               onToggleTrack(product.id);
             }}
-            className={`absolute top-1.5 right-1.5 w-8 h-8 sm:w-9 sm:h-9 rounded-full border flex items-center justify-center transition-colors active:scale-95 z-10 cursor-pointer after:content-[''] after:absolute after:-inset-1.5 ${
+            className={`absolute top-2 right-2 w-8 h-8 rounded-full border flex items-center justify-center transition-all duration-200 active:scale-90 z-10 cursor-pointer after:content-[''] after:absolute after:-inset-1.5 ${
               isTracked
-                ? 'bg-slate-950/90 backdrop-blur-sm text-[#FFE600] border-slate-950'
-                : 'bg-white/90 dark:bg-slate-900/85 backdrop-blur-sm hover:bg-white text-slate-600 dark:text-slate-300 hover:text-slate-950 border-slate-200/80 dark:border-slate-700 shadow-2xs'
+                ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white'
+                : 'bg-white/90 dark:bg-black/70 backdrop-blur-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-black/10 dark:border-white/15'
             }`}
             title={isTracked ? 'Saved to tracked staples' : 'Track staple for price drops'}
             aria-label={isTracked ? 'Untrack staple' : 'Track staple'}
           >
             <Heart
-              className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isTracked ? 'text-red-500 fill-red-500' : ''}`}
+              className={`w-3.5 h-3.5 ${isTracked ? 'text-[#2189FF] fill-[#2189FF]' : ''}`}
             />
           </button>
 
           <img
             src={product.imageUrl || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=300'}
             alt={product.name}
-            className="w-full h-full object-contain mix-blend-multiply dark:mix-blend-normal transition-transform duration-200 group-hover:scale-[1.03]"
+            className="w-full h-full object-contain transition-transform duration-300 ease-[cubic-bezier(0.35,0,0.36,1)] group-hover:scale-[1.07]"
             loading="lazy"
             referrerPolicy="no-referrer"
             onError={(e) => {
@@ -134,24 +134,24 @@ export const ProductCard = React.memo(function ProductCard({
         </div>
 
         {/* 2. Product Name & Pack Size Metadata */}
-        <div className="mb-1.5">
+        <div className="mb-2">
           <span className="text-[11px] font-sans font-medium text-[var(--text-secondary)] block truncate mb-0.5">
             {product.category}
             {product.unit ? ` · ${product.unit}` : ''}
           </span>
           <h4
             onClick={() => onInspect(product)}
-            className="font-semibold text-[var(--text-primary)] text-xs sm:text-[13.5px] leading-snug line-clamp-2 min-h-[2.2rem] cursor-pointer font-sans"
+            className="font-bold text-[var(--text-primary)] text-xs sm:text-[14px] leading-snug line-clamp-2 min-h-[2.3rem] cursor-pointer font-display"
           >
             {product.name}
           </h4>
         </div>
 
         {/* 3. Lowest Price + Always-Visible Calculated Unit Price + Store Badge */}
-        <div className="pt-1.5 border-t border-[var(--border-subtle)] mb-2 space-y-1">
+        <div className="pt-2 border-t border-[var(--border-subtle)] mb-3 space-y-1">
           <div className="flex items-baseline justify-between gap-1.5 flex-wrap">
             <div className="flex items-baseline gap-1.5">
-              <span className="text-base sm:text-lg font-extrabold text-[var(--text-primary)] font-sans tracking-tight tabular-nums">
+              <span className="text-base sm:text-lg font-extrabold text-[var(--text-primary)] font-display tracking-tight tabular-nums">
                 R{cheapest ? cheapest.price.toFixed(2) : '--'}
               </span>
               {strikethroughPrice && strikethroughPrice > (cheapest?.price || 0) && (
@@ -163,20 +163,19 @@ export const ProductCard = React.memo(function ProductCard({
 
             {bestRetailer && (
               <span
-                className={`text-[10px] font-semibold px-2 py-0.5 rounded-md font-sans tracking-tight ${bestRetailer.badgeBg} ${bestRetailer.badgeText}`}
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-full font-sans tracking-tight ${bestRetailer.badgeBg} ${bestRetailer.badgeText}`}
               >
                 {bestRetailer.shortName}
               </span>
             )}
           </div>
 
-          {/* Dedicated Unit Price Row (always visible whenever pack size parses) */}
           {unitPriceInfo && (
             <div className="flex items-center justify-between gap-1 text-[11px] font-sans text-[var(--text-secondary)] tabular-nums">
               <span className="font-medium">{unitPriceInfo.formatted}</span>
               {matchesUserCard && bestRetailer && (
                 <span
-                  className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-1.5 py-0.5 rounded shrink-0"
+                  className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#006BEA] dark:text-[#68AEFF] bg-[#EEF5FF] dark:bg-[#0C2340] px-2 py-0.5 rounded-full shrink-0"
                   title={`Matches your ${bestRetailer.loyaltyProgram} card`}
                 >
                   <CreditCard className="w-2.5 h-2.5" />
@@ -186,12 +185,11 @@ export const ProductCard = React.memo(function ProductCard({
             </div>
           )}
 
-          {/* Store Comparison Count + Next Store Delta */}
           <div className="flex items-center justify-between gap-1 text-[11px] font-sans">
             <button
               type="button"
               onClick={() => onInspect(product)}
-              className="text-emerald-700 dark:text-emerald-400 font-semibold whitespace-nowrap hover:underline cursor-pointer text-left"
+              className="text-[#006BEA] dark:text-[#68AEFF] font-semibold whitespace-nowrap hover:underline cursor-pointer text-left"
               title="Compare prices across supermarkets"
             >
               <span className="sm:hidden tabular-nums">
@@ -208,7 +206,7 @@ export const ProductCard = React.memo(function ProductCard({
               </span>
             ) : !unitPriceInfo && matchesUserCard && bestRetailer ? (
               <span
-                className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-1.5 py-0.5 rounded shrink-0"
+                className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#006BEA] dark:text-[#68AEFF] bg-[#EEF5FF] dark:bg-[#0C2340] px-2 py-0.5 rounded-full shrink-0"
                 title={`Matches your ${bestRetailer.loyaltyProgram} card`}
               >
                 <CreditCard className="w-2.5 h-2.5" />
@@ -219,10 +217,10 @@ export const ProductCard = React.memo(function ProductCard({
         </div>
       </div>
 
-      {/* 4. Single Clear Add / Quantity Stepper */}
-      <div className="pt-1.5 border-t border-[var(--border-subtle)]">
+      {/* 4. Samsung UX26 Contained Capsule Add CTA / Electric Blue Active Stepper */}
+      <div>
         {basketQty > 0 ? (
-          <div className="w-full flex items-center justify-between bg-slate-950 text-white rounded-xl p-0.5 min-h-[40px] sm:min-h-[42px]">
+          <div className="w-full flex items-center justify-between bg-[#2189FF] text-white rounded-full p-0.5 min-h-[40px] shadow-[0_6px_18px_-6px_rgba(33,137,255,0.65)]">
             <button
               type="button"
               onClick={() => {
@@ -233,7 +231,7 @@ export const ProductCard = React.memo(function ProductCard({
                   onUpdateQuantity(product.id, -1);
                 }
               }}
-              className="w-9 h-9 rounded-lg hover:bg-slate-800 active:scale-95 flex items-center justify-center text-[#FFE600] transition-all cursor-pointer"
+              className="w-9 h-9 rounded-full hover:bg-white/15 active:scale-90 flex items-center justify-center text-white transition-all cursor-pointer"
               aria-label={
                 basketQty <= 1
                   ? `Remove ${product.name} from basket`
@@ -241,12 +239,15 @@ export const ProductCard = React.memo(function ProductCard({
               }
             >
               {basketQty <= 1 ? (
-                <Trash2 className="w-4 h-4 text-red-400" />
+                <Trash2 className="w-3.5 h-3.5" />
               ) : (
                 <Minus className="w-4 h-4 stroke-[2.5]" />
               )}
             </button>
-            <span className="font-sans font-bold text-sm text-white px-2 tabular-nums">
+            <span
+              key={basketQty}
+              className="ux-badge-pop font-sans font-extrabold text-sm text-white px-2 tabular-nums"
+            >
               {basketQty}
             </span>
             <button
@@ -255,7 +256,7 @@ export const ProductCard = React.memo(function ProductCard({
                 triggerHaptic('light');
                 onUpdateQuantity(product.id, 1);
               }}
-              className="w-9 h-9 rounded-lg hover:bg-slate-800 active:scale-95 flex items-center justify-center text-[#FFE600] transition-all cursor-pointer"
+              className="w-9 h-9 rounded-full hover:bg-white/15 active:scale-90 flex items-center justify-center text-white transition-all cursor-pointer"
               aria-label={`Increase quantity of ${product.name}`}
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
@@ -268,10 +269,10 @@ export const ProductCard = React.memo(function ProductCard({
               triggerHaptic('light');
               onAdd(product);
             }}
-            className="w-full min-h-[40px] sm:min-h-[42px] px-3 rounded-xl bg-[#FFE600] hover:bg-[#F5DC00] active:scale-[0.98] text-slate-950 font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 font-sans border border-amber-300/80"
+            className="ux-btn-primary w-full min-h-[40px] px-4 text-xs cursor-pointer"
           >
-            <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span>Add</span>
+            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+            <span>Add to basket</span>
           </button>
         )}
       </div>

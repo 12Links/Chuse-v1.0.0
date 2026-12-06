@@ -80,9 +80,12 @@ import {
   Truck,
   Store,
   MessageSquareText,
-  Settings
+  Settings,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { SAMSUNG_EASE, uxPageTransition } from './lib/motion';
 
 type ActiveTab = 'catalog' | 'specials' | 'lists' | 'stats' | 'settings';
 
@@ -116,9 +119,11 @@ const VALID_STORES = new Set<string>([
 interface MainPageProps {
   user: UserProfile | null | undefined;
   setUser: (user: UserProfile | null) => void;
+  resolvedTheme: 'light' | 'dark';
+  onToggleTheme: () => void;
 }
 
-function MainPage({ user, setUser }: MainPageProps) {
+function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -457,42 +462,45 @@ function MainPage({ user, setUser }: MainPageProps) {
   return (
     <div
       id="chuse-container"
-      className="min-h-dvh bg-[var(--surface)] text-[var(--text-primary)] font-sans selection:bg-[#FFE600] selection:text-slate-950 w-full max-w-full overflow-x-clip"
+      className="min-h-dvh bg-[var(--surface)] text-[var(--text-primary)] font-sans selection:bg-[#2189FF] selection:text-white w-full max-w-full overflow-x-clip"
     >
       {/* Screen-reader live region for basket announcements */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {liveAnnouncement}
       </div>
 
-      {/* Sticky Utility Header */}
-      <header className="bg-[var(--surface-elevated)]/95 backdrop-blur-md border-b border-[var(--border-subtle)] sticky top-0 z-30 w-full pt-safe px-safe">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-1.5 sm:py-2">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+      {/* Samsung UX26 Inspired Architectural Header */}
+      <header className="bg-[var(--surface-elevated)]/92 backdrop-blur-xl border-b border-[var(--border-subtle)] sticky top-0 z-30 w-full pt-safe px-safe transition-colors duration-300">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 sm:py-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3.5">
             {/* Brand + Location Trigger + Mobile Right Actions */}
             <div className="flex items-center justify-between w-full sm:w-auto gap-2 shrink-0">
-              <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                 <Link
                   to="/"
                   onClick={() => {
                     setSelectedStoreFilter('all');
                     setSelectedCategoryFilter('All');
                   }}
-                  className="flex items-center min-h-[40px] pr-1 cursor-pointer shrink-0"
+                  className="flex items-center min-h-[40px] pr-1 cursor-pointer shrink-0 group"
                 >
-                  <span className="text-2xl font-black font-display lowercase tracking-tight text-[var(--text-primary)] leading-none">
-                    chuse<span className="text-[#FFE600] text-3xl font-black">.</span>
+                  <span className="text-2xl font-extrabold font-display lowercase tracking-[-0.04em] text-[var(--text-primary)] leading-none">
+                    chuse
+                    <span className="text-[#2189FF] text-3xl font-black transition-transform duration-200 inline-block group-hover:scale-110">
+                      .
+                    </span>
                   </span>
                 </Link>
 
-                {/* Header Location & Animated Pricing Mode Pill */}
+                {/* Header Location & Animated Pricing Mode Capsule */}
                 <button
                   type="button"
                   onClick={() => setIsFulfillmentModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl bg-[var(--surface-muted)] hover:opacity-90 border border-[var(--border-subtle)] text-[var(--text-primary)] text-xs font-semibold transition-colors cursor-pointer max-w-[185px] sm:max-w-[240px]"
+                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-full bg-[var(--surface-muted)] hover:border-[#2189FF] border border-transparent text-[var(--text-primary)] text-xs font-semibold transition-all duration-200 cursor-pointer max-w-[185px] sm:max-w-[245px]"
                   title="Change suburb or delivery vs in-store pricing"
                   aria-label="Select suburb and pricing mode"
                 >
-                  <MapPin className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                  <MapPin className="w-3.5 h-3.5 text-[#2189FF] shrink-0" />
                   <span className="truncate">{fulfillmentSettings.suburb}</span>
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.span
@@ -500,7 +508,7 @@ function MainPage({ user, setUser }: MainPageProps) {
                       initial={{ opacity: 0, y: -4 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 4 }}
-                      transition={{ duration: 0.16 }}
+                      transition={{ duration: 0.2, ease: SAMSUNG_EASE }}
                       className="hidden lg:inline-flex items-center gap-1 text-[var(--text-secondary)] font-medium shrink-0"
                     >
                       ·{' '}
@@ -519,25 +527,38 @@ function MainPage({ user, setUser }: MainPageProps) {
                 </button>
               </div>
 
-              {/* Mobile Right Actions: Basket Helper + Settings (44x44 touch targets) */}
+              {/* Mobile Right Actions: Theme + Planner + Settings */}
               <div className="flex sm:hidden items-center gap-1.5 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setIsAiWizardOpen(true)}
-                  className="w-11 h-11 rounded-xl bg-slate-950 hover:bg-slate-800 active:scale-95 text-[#FFE600] flex items-center justify-center cursor-pointer transition-all"
-                  title="Open Basket Helper"
-                  aria-label="Open Basket Helper"
+                  onClick={onToggleTheme}
+                  className="w-10 h-10 rounded-full bg-[var(--surface-muted)] text-[var(--text-primary)] flex items-center justify-center cursor-pointer transition-transform active:scale-95"
+                  aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
                 >
-                  <MessageSquareText className="w-[18px] h-[18px]" />
+                  {resolvedTheme === 'dark' ? (
+                    <Sun className="w-[17px] h-[17px]" />
+                  ) : (
+                    <Moon className="w-[17px] h-[17px]" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsAiWizardOpen(true)}
+                  className="w-10 h-10 rounded-full bg-black dark:bg-white text-white dark:text-black flex items-center justify-center cursor-pointer transition-transform active:scale-95"
+                  title="Open Meal Planner"
+                  aria-label="Open Meal Planner"
+                >
+                  <MessageSquareText className="w-[17px] h-[17px]" />
                 </button>
 
                 <button
                   type="button"
                   onClick={() => navigateToTab('settings')}
-                  className={`w-11 h-11 rounded-xl border flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
+                  className={`w-10 h-10 rounded-full border flex items-center justify-center transition-all active:scale-95 cursor-pointer ${
                     activeTab === 'settings'
-                      ? 'bg-slate-950 text-[#FFE600] border-slate-950'
-                      : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
+                      ? 'bg-[#2189FF] text-white border-[#2189FF]'
+                      : 'border-[var(--border-subtle)] bg-[var(--surface-muted)] text-[var(--text-primary)]'
                   }`}
                   title="Open Settings"
                   aria-label="Settings"
@@ -546,10 +567,10 @@ function MainPage({ user, setUser }: MainPageProps) {
                     <SafeAvatar
                       src={user.avatarUrl}
                       alt="Account"
-                      className="w-6 h-6 rounded-full bg-slate-200 object-cover"
+                      className="w-6 h-6 rounded-full bg-[var(--surface-muted)] object-cover"
                     />
                   ) : (
-                    <Settings className="w-[18px] h-[18px]" />
+                    <Settings className="w-[17px] h-[17px]" />
                   )}
                 </button>
               </div>
@@ -581,11 +602,25 @@ function MainPage({ user, setUser }: MainPageProps) {
             <div className="hidden sm:flex items-center gap-2 shrink-0">
               <button
                 type="button"
+                onClick={onToggleTheme}
+                className="w-9 h-9 rounded-full bg-[var(--surface-muted)] hover:border-[#2189FF] border border-transparent text-[var(--text-primary)] flex items-center justify-center cursor-pointer transition-all active:scale-95"
+                title={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                aria-label="Toggle color theme"
+              >
+                {resolvedTheme === 'dark' ? (
+                  <Sun className="w-4 h-4" />
+                ) : (
+                  <Moon className="w-4 h-4" />
+                )}
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setIsAiWizardOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl bg-[var(--surface-muted)] hover:opacity-90 active:scale-[0.98] text-[var(--text-primary)] border border-[var(--border-subtle)] font-semibold text-xs cursor-pointer transition-all"
+                className="inline-flex items-center gap-1.5 px-3.5 min-h-[38px] rounded-full bg-[var(--surface-muted)] hover:border-[#2189FF] border border-transparent text-[var(--text-primary)] font-semibold text-xs cursor-pointer transition-all active:scale-[0.98]"
                 title="Open Meal Planner"
               >
-                <MessageSquareText className="w-4 h-4 text-[var(--text-secondary)]" />
+                <MessageSquareText className="w-3.5 h-3.5 text-[#2189FF]" />
                 <span className="hidden lg:inline">Meal Planner</span>
               </button>
 
@@ -593,19 +628,19 @@ function MainPage({ user, setUser }: MainPageProps) {
                 <button
                   type="button"
                   onClick={() => navigateToTab('settings')}
-                  className="inline-flex items-center gap-2 min-h-[40px] px-2 rounded-xl text-xs font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-2 min-h-[38px] px-2 rounded-full text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--surface-muted)] cursor-pointer transition-colors"
                 >
                   <SafeAvatar
                     src={user.avatarUrl}
                     alt="User"
-                    className="w-7 h-7 rounded-full bg-slate-200 border border-slate-200 object-cover"
+                    className="w-7 h-7 rounded-full bg-[var(--surface-muted)] border border-[var(--border-subtle)] object-cover"
                   />
                   <span className="hidden xl:inline max-w-[110px] truncate">{user.displayName}</span>
                 </button>
               ) : (
                 <Link
                   to="/auth"
-                  className="inline-flex items-center min-h-[40px] px-3 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-950 hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="inline-flex items-center min-h-[38px] px-3.5 rounded-full text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--surface-muted)] transition-colors cursor-pointer"
                 >
                   Sign in
                 </Link>
@@ -615,16 +650,19 @@ function MainPage({ user, setUser }: MainPageProps) {
                 id="header-cart-button"
                 type="button"
                 onClick={() => setIsCartOpen(true)}
-                className="flex items-center gap-2 px-3.5 min-h-[40px] rounded-xl bg-[#FFE600] hover:bg-[#F5DC00] active:scale-[0.98] text-slate-950 font-bold text-xs cursor-pointer transition-all border border-amber-300/80"
+                className="ux-btn-primary px-4 min-h-[38px] text-xs cursor-pointer"
               >
-                <ShoppingBag className="w-4 h-4 stroke-[2.2]" />
+                <ShoppingBag className="w-3.5 h-3.5 stroke-[2.2]" />
                 <span className="font-sans font-bold tabular-nums">
                   {basketItemCount === 0
                     ? 'Basket (0)'
                     : `R${basketLowestTotal.toFixed(2)} (${basketItemCount})`}
                 </span>
                 {basketTotalSavings > 0 && (
-                  <span className="hidden xl:inline-flex bg-emerald-700 text-white text-[10.5px] font-sans px-1.5 py-0.5 rounded-md font-bold tracking-tight tabular-nums">
+                  <span
+                    key={Math.round(basketTotalSavings)}
+                    className="ux-badge-pop hidden xl:inline-flex bg-[#2189FF] text-white text-[10.5px] font-sans px-2 py-0.5 rounded-full font-bold tracking-tight tabular-nums"
+                  >
                     Save R{basketTotalSavings.toFixed(0)}
                   </span>
                 )}
@@ -632,10 +670,10 @@ function MainPage({ user, setUser }: MainPageProps) {
             </div>
           </div>
 
-          {/* Desktop/Tablet Navigation Bar (compact for above-the-fold density) */}
+          {/* Desktop/Tablet Navigation Bar with Samsung UX26 Expanding Underlines */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden md:flex items-center gap-1 border-t border-slate-100 mt-1.5 pt-0.5 text-xs font-semibold overflow-x-auto no-scrollbar"
+            className="hidden md:flex items-center gap-2 border-t border-[var(--border-subtle)] mt-2 pt-1 text-xs font-semibold overflow-x-auto no-scrollbar"
           >
             {(
               [
@@ -651,16 +689,13 @@ function MainPage({ user, setUser }: MainPageProps) {
                 type="button"
                 onClick={() => navigateToTab(tab.id)}
                 aria-current={activeTab === tab.id ? 'page' : undefined}
-                className={`relative min-h-[36px] px-3 whitespace-nowrap transition-colors cursor-pointer rounded-lg ${
+                className={`ux-underline-link min-h-[36px] px-3 whitespace-nowrap transition-colors duration-200 cursor-pointer ${
                   activeTab === tab.id
-                    ? 'text-slate-950 font-bold'
-                    : 'text-slate-500 hover:text-slate-950 hover:bg-slate-50'
+                    ? 'text-[var(--text-primary)] font-bold'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {tab.label}
-                {activeTab === tab.id && (
-                  <span className="absolute bottom-0 left-3 right-3 h-0.5 bg-slate-950 rounded-full" />
-                )}
               </button>
             ))}
           </nav>
@@ -668,9 +703,9 @@ function MainPage({ user, setUser }: MainPageProps) {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 pb-32 sm:pb-24">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-4 pb-32 sm:pb-24">
         {(activeTab === 'catalog' || activeTab === 'specials') && (
-          <div className="mb-2">
+          <div className="mb-3.5">
             <HeroPromos
               selectedStore={selectedStoreFilter}
               onSelectStore={(st) => {
@@ -685,10 +720,10 @@ function MainPage({ user, setUser }: MainPageProps) {
         <AnimatePresence mode="wait">
           <motion.div
             key={activeTab}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
+            initial={uxPageTransition.initial}
+            animate={uxPageTransition.animate}
+            exit={uxPageTransition.exit}
+            transition={uxPageTransition.transition}
           >
             {activeTab === 'catalog' && (
               <ProductCatalog
@@ -1012,7 +1047,7 @@ function MainPage({ user, setUser }: MainPageProps) {
 }
 
 export default function App() {
-  const { resolvedTheme } = useTheme();
+  const { resolvedTheme, toggleTheme } = useTheme();
 
   const [user, setUser] = useState<UserProfile | null | undefined>(undefined);
 
@@ -1102,11 +1137,11 @@ export default function App() {
     <Router>
       <Toaster theme={resolvedTheme} position="top-center" richColors closeButton />
       <Routes>
-        <Route path="/" element={<MainPage user={user} setUser={setUser} />} />
-        <Route path="/specials" element={<MainPage user={user} setUser={setUser} />} />
-        <Route path="/lists" element={<MainPage user={user} setUser={setUser} />} />
-        <Route path="/index" element={<MainPage user={user} setUser={setUser} />} />
-        <Route path="/settings" element={<MainPage user={user} setUser={setUser} />} />
+        <Route path="/" element={<MainPage user={user} setUser={setUser} resolvedTheme={resolvedTheme} onToggleTheme={toggleTheme} />} />
+        <Route path="/specials" element={<MainPage user={user} setUser={setUser} resolvedTheme={resolvedTheme} onToggleTheme={toggleTheme} />} />
+        <Route path="/lists" element={<MainPage user={user} setUser={setUser} resolvedTheme={resolvedTheme} onToggleTheme={toggleTheme} />} />
+        <Route path="/index" element={<MainPage user={user} setUser={setUser} resolvedTheme={resolvedTheme} onToggleTheme={toggleTheme} />} />
+        <Route path="/settings" element={<MainPage user={user} setUser={setUser} resolvedTheme={resolvedTheme} onToggleTheme={toggleTheme} />} />
         <Route
           path="/auth"
           element={
@@ -1115,7 +1150,7 @@ export default function App() {
             </Suspense>
           }
         />
-        <Route path="*" element={<MainPage user={user} setUser={setUser} />} />
+        <Route path="*" element={<MainPage user={user} setUser={setUser} resolvedTheme={resolvedTheme} onToggleTheme={toggleTheme} />} />
       </Routes>
     </Router>
   );

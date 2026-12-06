@@ -48,7 +48,7 @@ export function LoyaltyWalletSection({
                 triggerHaptic('light');
                 onOpenTillWallet();
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl bg-[#FFE600] hover:bg-[#F5DC00] text-slate-950 font-bold text-xs border border-amber-300 cursor-pointer transition-all active:scale-[0.98]"
+              className="ux-btn-blue px-4 py-2 min-h-[38px] text-xs cursor-pointer"
             >
               <Wallet className="w-3.5 h-3.5" />
               <span>Till Wallet</span>
@@ -111,7 +111,7 @@ export function LoyaltyWalletSection({
                       triggerHaptic('light');
                       onOpenBarcodeSheet(program);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-950 text-[#FFE600] text-xs font-bold hover:bg-slate-800 cursor-pointer transition-colors"
+                    className="ux-btn-primary px-3.5 py-1.5 text-xs cursor-pointer"
                   >
                     <QrCode className="w-3.5 h-3.5" />
                     <span>Show barcode</span>

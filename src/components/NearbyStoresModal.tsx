@@ -337,10 +337,10 @@ export function NearbyStoresModal({
                       onSelectStoreBranch(branch);
                       onClose();
                     }}
-                    className={`w-full sm:w-auto px-4 min-h-[38px] rounded-lg font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                    className={`w-full sm:w-auto px-4 min-h-[38px] rounded-full font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                       isSelected
-                        ? 'bg-slate-950 text-white'
-                        : 'bg-[#FFE600] hover:bg-[#F5DC00] text-slate-950 border border-amber-300'
+                        ? 'bg-[#2189FF] text-white'
+                        : 'ux-btn-primary'
                     }`}
                   >
                     {isSelected ? <Check className="w-3.5 h-3.5" /> : null}

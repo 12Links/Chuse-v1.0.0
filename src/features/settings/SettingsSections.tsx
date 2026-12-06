@@ -179,10 +179,10 @@ export function ProfileSection({
                 key={id}
                 type="button"
                 onClick={() => onChangeTheme(id)}
-                className={`min-h-[42px] px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                className={`min-h-[42px] px-3 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-all duration-200 ${
                   active
-                    ? 'bg-slate-950 dark:bg-[#FFE600] text-[#FFE600] dark:text-slate-950 border-slate-950 dark:border-[#FFE600]'
-                    : 'bg-[var(--surface)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:bg-[var(--surface-muted)]'
+                    ? 'border-2 border-[#2189FF] bg-[#EEF5FF] dark:bg-[#0C2340] text-black dark:text-white font-bold'
+                    : 'border border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[#2189FF]/60'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -254,7 +254,7 @@ export function LocationPricingSection({
             <button
               type="button"
               onClick={onOpenFulfillmentModal}
-              className="min-h-[40px] px-3.5 rounded-xl bg-[#FFE600] hover:bg-[#F5DC00] text-slate-950 font-bold text-xs border border-amber-300 cursor-pointer"
+              className="ux-btn-blue min-h-[40px] px-4 text-xs cursor-pointer"
             >
               Change location &amp; mode
             </button>

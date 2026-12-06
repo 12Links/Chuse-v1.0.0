@@ -48,17 +48,17 @@ export function AisleStrip({ aisles, selectedCategory, onSelectCategory }: Aisle
                 className="flex flex-col items-center gap-1 shrink-0 group cursor-pointer focus:outline-none active:scale-[0.97] transition-transform"
               >
                 <div
-                  className={`w-16 h-16 md:w-[72px] md:h-[72px] rounded-xl overflow-hidden flex items-center justify-center transition-all relative bg-[var(--surface-muted)] ${
+                  className={`w-16 h-16 md:w-[74px] md:h-[74px] rounded-[20px] overflow-hidden flex items-center justify-center transition-all duration-200 relative bg-[var(--surface-studio)] ${
                     isSelected
-                      ? 'ring-2 ring-[var(--text-primary)] ring-offset-2 ring-offset-[var(--surface)]'
-                      : 'border border-[var(--border-subtle)] group-hover:border-slate-300'
+                      ? 'ring-2 ring-[#2189FF] ring-offset-2 ring-offset-[var(--surface)]'
+                      : 'border border-[var(--border-subtle)] group-hover:border-[#2189FF]/60'
                   }`}
                 >
                   {aisle.thumbnail && !isFailed ? (
                     <img
                       src={aisle.thumbnail}
                       alt={aisle.name}
-                      className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+                      className="w-full h-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.35,0,0.36,1)] group-hover:scale-108"
                       loading="lazy"
                       referrerPolicy="no-referrer"
                       onError={() =>
@@ -66,7 +66,7 @@ export function AisleStrip({ aisles, selectedCategory, onSelectCategory }: Aisle
                       }
                     />
                   ) : (
-                    <div className="w-full h-full bg-amber-50 dark:bg-amber-950/50 flex items-center justify-center text-amber-700">
+                    <div className="w-full h-full bg-[#EEF5FF] dark:bg-[#0C2340] flex items-center justify-center text-[#2189FF]">
                       <ShoppingBag className="w-5 h-5" />
                     </div>
                   )}
@@ -75,7 +75,7 @@ export function AisleStrip({ aisles, selectedCategory, onSelectCategory }: Aisle
                 <span
                   className={`text-[11px] sm:text-xs text-center leading-tight whitespace-nowrap transition-colors font-sans ${
                     isSelected
-                      ? 'font-bold text-[var(--text-primary)]'
+                      ? 'font-bold text-[#006BEA] dark:text-[#68AEFF]'
                       : 'font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]'
                   }`}
                 >
