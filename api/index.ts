@@ -824,6 +824,43 @@ const DEFAULT_USER_PREFERENCES = {
   prioritizeLoyaltySpecials: true,
 };
 
+function sanitizeCardNumber(raw: unknown): string {
+  return String(raw || "")
+    .replace(/[^0-9A-Za-z]/g, "")
+    .slice(0, 24);
+}
+
+function escapeHtml(raw: unknown): string {
+  return String(raw ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function unpackProfileRow(row: any) {
+  const rawLoyalty = row.loyalty_cards || {};
+  const flags: Record<string, boolean> = { ...DEFAULT_LOYALTY_FLAGS };
+  for (const key of Object.keys(DEFAULT_LOYALTY_FLAGS)) {
+    flags[key] = Boolean(rawLoyalty[key]);
+  }
+  return {
+    uid: row.id,
+    email: row.email,
+    displayName: row.display_name,
+    avatarUrl: row.avatar_url,
+    loyaltyCards: flags,
+    loyaltyCardDetails: row.loyalty_card_details || rawLoyalty._details || {},
+    preferences: {
+      ...DEFAULT_USER_PREFERENCES,
+      ...(rawLoyalty._preferences || {}),
+      ...(row.preferences || {}),
+    },
+    preferredStoreLocation: row.preferred_store_location || "Gauteng",
+  };
+}
+
 function packLoyaltyJsonb(profile: any) {
   return {
     ...DEFAULT_LOYALTY_FLAGS,
@@ -833,7 +870,232 @@ function packLoyaltyJsonb(profile: any) {
   };
 }
 
-app.post("/api/v1/users/me/avatar", async (req, res) => {
+app.get("/api/sync/status", (req, res) => {
+  res.json({
+    success: true,
+    lastSyncTime: new Date().toISOString(),
+    syncLogs: [
+      "System bootstrap: Express-based daily pricing engine active on Vercel.",
+      "7 South African supermarkets indexed (Woolworths, Checkers, PnP, Shoprite, SPAR, Food Lover's, Boxer).",
+      supabase
+        ? "Supabase database client connected."
+        : "Running with local JSON database fallback.",
+    ],
+    schedule: "0 2 * * * (Every day at 2am via GitHub Actions)",
+    status: "Healthy",
+    version: "4.2.0-node",
+    backend: supabase ? "Supabase (PostgreSQL)" : "Local In-Memory Cache Engine",
+    supabaseConnected: Boolean(supabase),
+  });
+});
+
+app.post("/api/v1/auth/register", async (req, res) => {
+  const { uid, email, displayName, loyaltyCards, preferredStoreLocation } = req.body || {};
+  if (!uid || !email) {
+    return res.status(400).json({ error: "uid and email are required" });
+  }
+
+  const profile = {
+    uid,
+    email,
+    displayName: displayName || email.split("@")[0],
+    loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS, ...(loyaltyCards || {}) },
+    loyaltyCardDetails: {},
+    preferences: { ...DEFAULT_USER_PREFERENCES },
+    preferredStoreLocation: preferredStoreLocation || "Gauteng",
+  };
+
+  usersDb[uid] = profile;
+  writeJsonFile(USERS_FILE, usersDb);
+
+  if (supabase && uid !== "mock-user-123") {
+    try {
+      await supabase.from("profiles").upsert({
+        id: uid,
+        email,
+        display_name: profile.displayName,
+        loyalty_cards: packLoyaltyJsonb(profile),
+        preferred_store_location: profile.preferredStoreLocation,
+        updated_at: new Date().toISOString(),
+      });
+    } catch (err: any) {
+      console.warn("[Supabase] Failed to persist profile:", err.message);
+    }
+  }
+
+  res.json({ status: "ok", user: profile });
+});
+
+app.post("/api/v1/auth/sync-profile", async (req, res) => {
+  const uid = getUserIdFromRequest(req);
+  let profile = usersDb[uid];
+
+  if (supabase && uid !== "mock-user-123" && (!profile || req.body?.email)) {
+    try {
+      const { data } = await supabase.from("profiles").select("*").eq("id", uid).single();
+      if (data) {
+        profile = unpackProfileRow(data);
+        usersDb[uid] = profile;
+        writeJsonFile(USERS_FILE, usersDb);
+      }
+    } catch {
+      // Fallback to local cache
+    }
+  }
+
+  if (!profile) {
+    profile = {
+      uid,
+      email: req.body?.email || `${uid}@example.com`,
+      displayName: req.body?.displayName || `User-${uid.slice(0, 5)}`,
+      loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS },
+      loyaltyCardDetails: {},
+      preferences: { ...DEFAULT_USER_PREFERENCES },
+      preferredStoreLocation: "Gauteng",
+    };
+    usersDb[uid] = profile;
+    writeJsonFile(USERS_FILE, usersDb);
+  }
+  res.json(profile);
+});
+
+app.get("/api/v1/users/me", async (req, res) => {
+  const uid = getUserIdFromRequest(req);
+  let profile = usersDb[uid];
+
+  if (supabase && uid !== "mock-user-123" && !profile) {
+    try {
+      const { data } = await supabase.from("profiles").select("*").eq("id", uid).single();
+      if (data) {
+        profile = unpackProfileRow(data);
+        usersDb[uid] = profile;
+        writeJsonFile(USERS_FILE, usersDb);
+      }
+    } catch {
+      // Fallback to local cache
+    }
+  }
+
+  if (!profile) {
+    return res.status(404).json({ error: "UserProfile not found" });
+  }
+  res.json(profile);
+});
+
+app.put("/api/v1/users/me", async (req, res) => {
+  const uid = getUserIdFromRequest(req);
+  const profile = usersDb[uid] || {
+    uid,
+    email: `${uid}@example.com`,
+    displayName: "User",
+    loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS },
+    loyaltyCardDetails: {},
+    preferences: { ...DEFAULT_USER_PREFERENCES },
+    preferredStoreLocation: "Gauteng",
+  };
+
+  const {
+    displayName,
+    email,
+    avatarUrl,
+    loyaltyCards,
+    loyaltyCardDetails,
+    preferences,
+    preferredStoreLocation,
+  } = req.body || {};
+
+  if (displayName !== undefined) {
+    profile.displayName = String(displayName).trim() || profile.displayName;
+  }
+  if (email !== undefined && String(email).includes("@")) {
+    profile.email = String(email).trim();
+  }
+  if (avatarUrl !== undefined && typeof avatarUrl === "string") {
+    const trimmed = avatarUrl.trim();
+    const isHttps = /^https:\/\//i.test(trimmed);
+    const isDataImg = /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed);
+    if (isHttps || isDataImg) {
+      profile.avatarUrl = trimmed;
+    }
+  }
+  if (loyaltyCards !== undefined && typeof loyaltyCards === "object") {
+    profile.loyaltyCards = { ...DEFAULT_LOYALTY_FLAGS, ...loyaltyCards };
+  }
+  if (loyaltyCardDetails !== undefined && typeof loyaltyCardDetails === "object") {
+    const cleanedDetails: Record<string, any> = { ...(profile.loyaltyCardDetails || {}) };
+    for (const [key, val] of Object.entries(loyaltyCardDetails)) {
+      if (val && typeof val === "object") {
+        const entry = val as any;
+        const cleanNum = entry.barcodeDigits ? sanitizeCardNumber(entry.barcodeDigits) : undefined;
+        cleanedDetails[key] = {
+          maskedLast4: String(entry.maskedLast4 || "").slice(0, 32),
+          barcodeDigits: cleanNum && cleanNum.length >= 6 ? cleanNum : undefined,
+          credentialType: entry.credentialType === "sa_id" ? "sa_id" : "barcode",
+          nickname: String(entry.nickname || "").slice(0, 40),
+          linkedAt: entry.linkedAt || new Date().toISOString(),
+          verified: Boolean(entry.verified),
+          verificationStatus: entry.verificationStatus || (entry.verified ? "verified" : "pending_otp"),
+        };
+      }
+    }
+    profile.loyaltyCardDetails = cleanedDetails;
+  }
+  if (preferences !== undefined && typeof preferences === "object") {
+    profile.preferences = {
+      ...DEFAULT_USER_PREFERENCES,
+      ...(profile.preferences || {}),
+      ...preferences,
+    };
+  }
+  if (preferredStoreLocation !== undefined) {
+    profile.preferredStoreLocation = String(preferredStoreLocation);
+  }
+
+  usersDb[uid] = profile;
+  writeJsonFile(USERS_FILE, usersDb);
+
+  if (supabase && uid !== "mock-user-123") {
+    try {
+      await supabase.from("profiles").upsert({
+        id: uid,
+        email: profile.email,
+        display_name: profile.displayName,
+        avatar_url: profile.avatarUrl,
+        loyalty_cards: packLoyaltyJsonb(profile),
+        preferred_store_location: profile.preferredStoreLocation,
+        updated_at: new Date().toISOString(),
+      });
+    } catch (err: any) {
+      console.warn("[Supabase] Profile update sync failed:", err.message);
+    }
+  }
+
+  res.json(profile);
+});
+
+const avatarRateLimitMap = new Map<string, { count: number; resetAt: number }>();
+function avatarUploadLimiter(
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction
+) {
+  const ip = String(req.ip || req.socket?.remoteAddress || "unknown");
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const maxRequests = 10;
+  const entry = avatarRateLimitMap.get(ip);
+  if (!entry || now > entry.resetAt) {
+    avatarRateLimitMap.set(ip, { count: 1, resetAt: now + windowMs });
+    return next();
+  }
+  if (entry.count >= maxRequests) {
+    return res.status(429).json({ error: "Too many avatar uploads. Please try again later." });
+  }
+  entry.count += 1;
+  return next();
+}
+
+app.post("/api/v1/users/me/avatar", avatarUploadLimiter, async (req, res) => {
   try {
     const uid = getUserIdFromRequest(req);
     const { imageDataUrl, fileName } = req.body || {};
@@ -1062,14 +1324,19 @@ async function dispatchLoyaltyVerificationOtpEmail(params: {
   const resendApiKey = (process.env.RESEND_API_KEY || "").trim();
   const fromEmail = (process.env.FROM_EMAIL || "chuse. Rewards <onboarding@resend.dev>").trim();
 
+  const safeDisplayName = escapeHtml(displayName || "Shopper");
+  const safeRetailerName = escapeHtml(retailerName);
+  const safeProgramLabel = escapeHtml(programLabel);
+  const safeOtpCode = escapeHtml(otpCode);
+
   const subject = `${otpCode} is your chuse. ${programLabel} verification code`;
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px;">
       <div style="background: #0f172a; color: #FFE600; display: inline-block; padding: 6px 12px; border-radius: 8px; font-weight: 800; font-size: 14px;">chuse.</div>
-      <h2 style="color: #0f172a; margin-top: 16px;">Verify your ${retailerName} (${programLabel})</h2>
-      <p style="color: #475569; font-size: 14px;">Howzit ${displayName || "Shopper"}, enter this 6-digit code in chuse. to activate your member discounts:</p>
+      <h2 style="color: #0f172a; margin-top: 16px;">Verify your ${safeRetailerName} (${safeProgramLabel})</h2>
+      <p style="color: #475569; font-size: 14px;">Howzit ${safeDisplayName}, enter this 6-digit code in chuse. to activate your member discounts:</p>
       <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px; text-align: center; font-family: monospace; font-size: 28px; font-weight: 800; letter-spacing: 0.25em; color: #0f172a; margin: 16px 0;">
-        ${otpCode}
+        ${safeOtpCode}
       </div>
       <p style="color: #94a3b8; font-size: 12px;">Code expires in 10 minutes.</p>
     </div>

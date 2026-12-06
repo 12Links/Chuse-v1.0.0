@@ -1,4 +1,4 @@
-﻿import fs from 'fs';
+import fs from 'fs';
 
 const FILES = ['synced_products.json', 'src/data/initialProducts.json'];
 const CONCURRENCY = 5;

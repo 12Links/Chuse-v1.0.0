@@ -56,7 +56,7 @@ import {
   requestNotificationPermission,
 } from '../lib/notificationService';
 import { StoreBrandLogo, LoyaltyCardMiniArt } from './ui/RetailerLogos';
-import { SafeAvatar } from './ui/SafeAvatar';
+import { SafeAvatar, getSafeHttpsAvatarUrl, isValidatedDataImage } from './ui/SafeAvatar';
 
 interface SettingsPageProps {
   user: UserProfile | null | undefined;
@@ -159,19 +159,14 @@ const DIETARY_OPTIONS = [
 const DEFAULT_GUEST_AVATAR = 'https://api.dicebear.com/7.x/pixel-art/svg?seed=chuse-member';
 
 /**
- * CodeQL-safe URL sanitizer: permits https: URLs and same-origin /uploads/ paths.
+ * CodeQL-safe avatar sanitizer: permits validated base64 image data URLs
+ * (rendered via SafeAvatar canvas) and https: URLs.
  */
 function sanitizeSafeImageUrl(rawUrl: string | undefined | null): string {
-  if (!rawUrl || typeof rawUrl !== 'string') return DEFAULT_GUEST_AVATAR;
-  try {
-    const parsed = new URL(rawUrl.trim());
-    if (parsed.protocol === 'https:') {
-      return parsed.href;
-    }
-  } catch {
-    // Fall through to safe default
+  if (isValidatedDataImage(rawUrl)) {
+    return rawUrl.trim();
   }
-  return DEFAULT_GUEST_AVATAR;
+  return getSafeHttpsAvatarUrl(rawUrl);
 }
 
 function LoyaltyBarcodePreview({
@@ -280,14 +275,14 @@ export default function SettingsPage({
   onManualSyncCart,
 }: SettingsPageProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const avatarCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const scannerVideoRef = useRef<HTMLVideoElement | null>(null);
   const scannerStreamRef = useRef<MediaStream | null>(null);
 
   const [displayName, setDisplayName] = useState(user?.displayName || 'Guest User');
   const [email, setEmail] = useState(user?.email || 'guest@chuse.co.za');
-  const [avatarUrl, setAvatarUrl] = useState<string>(user?.avatarUrl || DEFAULT_GUEST_AVATAR);
-  const [hasCanvasPreview, setHasCanvasPreview] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string>(
+    sanitizeSafeImageUrl(user?.avatarUrl || DEFAULT_GUEST_AVATAR)
+  );
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
   const [preferredStoreLocation, setPreferredStoreLocation] = useState(
@@ -373,7 +368,7 @@ export default function SettingsPage({
     if (user) {
       setDisplayName(user.displayName || 'Member');
       setEmail(user.email || '');
-      if (user.avatarUrl && !hasCanvasPreview) {
+      if (user.avatarUrl) {
         setAvatarUrl(sanitizeSafeImageUrl(user.avatarUrl));
       }
       if (user.preferredStoreLocation) setPreferredStoreLocation(user.preferredStoreLocation);
@@ -403,7 +398,7 @@ export default function SettingsPage({
         }
       }
     }
-  }, [user, hasCanvasPreview]);
+  }, [user]);
 
   useEffect(() => {
     getNotificationStatus().then(status => {
@@ -533,14 +528,12 @@ export default function SettingsPage({
 
     setIsUploadingAvatar(true);
     try {
-      // Draw selected image immediately onto the avatar <canvas> so user sees their real photo
-      setHasCanvasPreview(true);
-      const resizedWebpDataUrl = await processAvatarFileToCanvas(
-        file,
-        avatarCanvasRef.current
-      );
+      const resizedWebpDataUrl = await processAvatarFileToCanvas(file, null);
 
-      let persistedUrl = avatarUrl;
+      // Immediately show and keep the resized WebP image even if cloud storage falls back
+      let persistedUrl = sanitizeSafeImageUrl(resizedWebpDataUrl);
+      setAvatarUrl(persistedUrl);
+
       try {
         const res = await uploadUserAvatar(resizedWebpDataUrl, file.name);
         if (res?.avatarUrl) {
@@ -565,7 +558,6 @@ export default function SettingsPage({
       setSuccessMsg('Profile photo updated!');
       setTimeout(() => setSuccessMsg(''), 4000);
     } catch (err: any) {
-      setHasCanvasPreview(false);
       setSuccessMsg(err.message || 'Failed to process profile image.');
     } finally {
       setIsUploadingAvatar(false);
@@ -859,7 +851,6 @@ export default function SettingsPage({
     ? LOYALTY_PROGRAMS.find(p => p.key === editingCardKey) || null
     : null;
   const activeExistingRecord = editingCardKey ? loyaltyCardDetails[editingCardKey] : undefined;
-  const safeAvatarSrc = sanitizeSafeImageUrl(avatarUrl);
 
   return (
     <div id="settings-view" className="max-w-3xl mx-auto space-y-7">

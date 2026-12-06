@@ -579,7 +579,7 @@ function MainPage({ user, setUser }: MainPageProps) {
                   aria-label="Settings"
                 >
                   {user?.avatarUrl ? (
-                    <img
+                    <SafeAvatar
                       src={user.avatarUrl}
                       alt="Account"
                       className="w-6 h-6 rounded-full bg-slate-200 object-cover"
@@ -631,7 +631,7 @@ function MainPage({ user, setUser }: MainPageProps) {
                   onClick={() => navigateToTab('settings')}
                   className="inline-flex items-center gap-2 min-h-[40px] px-2 rounded-xl text-xs font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer transition-colors"
                 >
-                  <img
+                  <SafeAvatar
                     src={user.avatarUrl}
                     alt="User"
                     className="w-7 h-7 rounded-full bg-slate-200 border border-slate-200 object-cover"
@@ -781,7 +781,12 @@ function MainPage({ user, setUser }: MainPageProps) {
             {activeTab === 'settings' && (
               <SettingsPage
                 user={user}
-                onUpdateUser={(updated) => setUser(updated)}
+                onUpdateUser={(updated) => {
+                  setUser(updated);
+                  try {
+                    localStorage.setItem('sa_user_profile', JSON.stringify(updated));
+                  } catch {}
+                }}
                 onLogout={async () => {
                   try {
                     await supabase.auth.signOut();
@@ -1047,14 +1052,20 @@ export default function App() {
               cachedData?.avatarUrl ||
               meta.avatar_url ||
               `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(currentUser.email || '')}`,
-            loyaltyCards: backendProfile?.loyaltyCards ||
-              cachedData?.loyaltyCards || {
-                checkers: false,
-                pnp: false,
-                woolworths: false,
-                shoprite: false,
-                spar: false
-              },
+            loyaltyCards: {
+              checkers: false,
+              pnp: false,
+              woolworths: false,
+              shoprite: false,
+              spar: false,
+              foodlovers: false,
+              boxer: false,
+              ...(cachedData?.loyaltyCards || {}),
+              ...(backendProfile?.loyaltyCards || {})
+            },
+            loyaltyCardDetails:
+              backendProfile?.loyaltyCardDetails || cachedData?.loyaltyCardDetails || {},
+            preferences: backendProfile?.preferences || cachedData?.preferences,
             preferredStoreLocation:
               backendProfile?.preferredStoreLocation ||
               cachedData?.preferredStoreLocation ||

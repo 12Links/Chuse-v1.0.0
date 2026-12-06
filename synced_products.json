@@ -1100,7 +1100,7 @@
   {
     "id": "prod-pnp-pnp-crumbed-chicken-schnitzel-600g",
     "name": "PnP Crumbed Chicken Schnitzel 600g",
-    "category": "Fresh Produce",
+    "category": "Meat & Poultry",
     "unit": "600g",
     "isPopular": true,
     "isAgeRestricted": false,
@@ -2320,10 +2320,10 @@
   {
     "id": "prod-pnp-president-camembert-125g",
     "name": "President Camembert 125g",
-    "category": "Liquor",
+    "category": "Milk, Dairy & Eggs",
     "unit": "125g",
     "isPopular": true,
-    "isAgeRestricted": true,
+    "isAgeRestricted": false,
     "pnpSection": "wine-club",
     "imageUrl": "https://images.openfoodfacts.org/images/products/322/802/117/0039/front_fr.182.400.jpg",
     "prices": [
@@ -7979,7 +7979,7 @@
   {
     "id": "prod-soda-stoney-2l",
     "name": "Stoney Ginger Beer Extra Kwenza 2L",
-    "category": "Liquor",
+    "category": "Beverages",
     "unit": "2L",
     "isPopular": true,
     "barcode": "6005566778929",
@@ -8035,7 +8035,7 @@
         "inStock": true
       }
     ],
-    "isAgeRestricted": true
+    "isAgeRestricted": false
   },
   {
     "id": "prod-juice-liquifruit-1l",

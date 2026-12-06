@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Product, StoreId, BasketItem, UserProfile } from '../types';
 import {
   Search,
@@ -83,7 +83,10 @@ export const SUPERMARKET_AISLES: Aisle[] = [
   { id: 'Snacks & Treats', name: 'Snacks', thumbnail: 'https://images.unsplash.com/photo-1582293041079-7814c2f12063?w=240&h=240&fit=crop&auto=format&q=80' },
   { id: 'Household & Cleaning', name: 'Home', thumbnail: 'https://images.unsplash.com/photo-1585421514738-01798e348b17?w=240&h=240&fit=crop&auto=format&q=80' },
   { id: 'Personal Care', name: 'Personal', thumbnail: 'https://images.unsplash.com/photo-1556228578-8c89e6adf883?w=240&h=240&fit=crop&auto=format&q=80' },
-  { id: 'Baby Care', name: 'Baby', thumbnail: 'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=240&h=240&fit=crop&auto=format&q=80' }
+  { id: 'Baby Care', name: 'Baby', thumbnail: 'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=240&h=240&fit=crop&auto=format&q=80' },
+  { id: 'Frozen', name: 'Frozen', thumbnail: 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?w=240&h=240&fit=crop&auto=format&q=80' },
+  { id: 'Pet Care', name: 'Pets', thumbnail: 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=240&h=240&fit=crop&auto=format&q=80' },
+  { id: 'Liquor', name: 'Liquor 18+', thumbnail: 'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=240&h=240&fit=crop&auto=format&q=80' }
 ];
 
 type PromoFilter = 'all' | 'specials' | 'multibuys' | 'drops' | 'tracked';
@@ -125,24 +128,43 @@ export function getShortDealBadge(storeId?: string, specialDetail?: string): str
 
 export function normalizeCategory(cat: string): string {
   const c = (cat || '').trim().toLowerCase();
+  if (c.includes('liquor') || c.includes('wine') || c.includes('alcohol')) return 'Liquor';
+  if (c.includes('pet')) return 'Pet Care';
+  if (c.includes('frozen')) return 'Frozen';
   if (c.includes('dairy') || c.includes('milk') || c.includes('egg')) return 'Milk, Dairy & Eggs';
   if (c.includes('breakfast') || c.includes('cereal') || c.includes('oats')) return 'Breakfast & Cereals';
-  if (c.includes('pantry') || c.includes('staple') || c.includes('cupboard') || c.includes('oil') || c.includes('flour') || c.includes('rice') || c.includes('sugar') || c.includes('maize')) return 'Pantry Staples';
+  if (c.includes('pantry') || c.includes('staple') || c.includes('cupboard') || c.includes('oil') || c.includes('flour') || c.includes('rice') || c.includes('sugar') || c.includes('maize') || c.includes('canned') || c.includes('condiment') || c === 'groceries') return 'Pantry Staples';
   if (c.includes('bakery') || c.includes('bread')) return 'Bakery & Bread';
   if (c.includes('meat') || c.includes('poultry') || c.includes('chicken') || c.includes('beef')) return 'Meat & Poultry';
   if (c.includes('produce') || c.includes('fruit') || c.includes('veg')) return 'Fresh Produce';
   if (c.includes('beverage') || c.includes('drink') || c.includes('tea') || c.includes('coffee') || c.includes('juice')) return 'Beverages';
-  if (c.includes('snack') || c.includes('sweet') || c.includes('treat') || c.includes('biscuit') || c.includes('chocolate') || c.includes('chip')) return 'Snacks & Treats';
+  if (c.includes('snack') || c.includes('sweet') || c.includes('treat') || c.includes('biscuit') || c.includes('chocolate') || c.includes('chip') || c.includes('confectionery')) return 'Snacks & Treats';
   if (c.includes('household') || c.includes('cleaning') || c.includes('detergent') || c.includes('paper')) return 'Household & Cleaning';
   if (c.includes('baby')) return 'Baby Care';
   if (c.includes('personal') || c.includes('toilet') || c.includes('beauty') || c.includes('hygiene')) return 'Personal Care';
-  return cat || 'General Groceries';
+  return cat || 'Pantry Staples';
+}
+
+function isProductAgeRestrictedHelper(product: Product): boolean {
+  const text = `${product.category} ${product.name}`.toLowerCase();
+  if (/\b(ginger beer|root beer|non[- ]?alcoholic|alcohol[- ]?free|0\.0%|zero alcohol)\b/i.test(text)) {
+    return false;
+  }
+  if (product.isAgeRestricted) return true;
+  return /\b(liquor|beer|lager|cider|wine|gin|brandy|whisky|whiskey|vodka|champagne|mcc|liqueur|cognac|shiraz|pinotage|merlot|sauvignon|chardonnay|tequila|rum|spirit cooler)\b/i.test(text);
 }
 
 function matchesDietary(product: Product, tag: DietaryFilter): boolean {
   const text = `${product.name} ${product.category}`.toLowerCase();
   if (tag === 'Halaal') {
-    return !text.includes('pork') && !text.includes('bacon') && !text.includes('ham') && !text.includes('wine') && !text.includes('beer');
+    return (
+      !isProductAgeRestrictedHelper(product) &&
+      !text.includes('pork') &&
+      !text.includes('bacon') &&
+      !text.includes('ham') &&
+      !text.includes('wine') &&
+      !text.includes('liquor')
+    );
   }
   if (tag === 'Vegan') {
     return (
@@ -208,13 +230,8 @@ export default function ProductCatalog({
     try { return sessionStorage.getItem('chuse_age_18_verified') === 'true'; } catch { return false; }
   });
   const [pendingAgeProduct, setPendingAgeProduct] = useState<Product | null>(null);
-  const [activePnpSection, setActivePnpSection] = useState<string | null>(null);
 
-  const isProductAgeRestricted = (product: Product): boolean => {
-    if (product.isAgeRestricted) return true;
-    const text = `${product.category} ${product.name}`.toLowerCase();
-    return /\b(liquor|beer|lager|cider|wine|gin|brandy|whisky|whiskey|vodka|champagne|mcc|liqueur|cognac|shiraz|pinotage|merlot|sauvignon|chardonnay|tequila|rum|spirit cooler)\b/i.test(text);
-  };
+  const isProductAgeRestricted = isProductAgeRestrictedHelper;
 
   const handleSafeAddToBasket = (product: Product) => {
     if (isProductAgeRestricted(product) && !ageVerified) {
@@ -243,17 +260,21 @@ export default function ProductCatalog({
     }
   }, [initialInspectProductId, products]);
 
-  // Escape-to-close for Product Comparison Sheet
+  // Escape-to-close for Product Comparison Sheet and 18+ Age Gate Modal
   useEffect(() => {
-    if (!inspectProduct) return;
+    if (!inspectProduct && !pendingAgeProduct) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        openInspectProduct(null);
+        if (pendingAgeProduct) {
+          setPendingAgeProduct(null);
+        } else if (inspectProduct) {
+          openInspectProduct(null);
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [inspectProduct]);
+  }, [inspectProduct, pendingAgeProduct]);
 
   const scrollCategories = (direction: 'left' | 'right') => {
     if (categoryScrollRef.current) {
@@ -345,7 +366,6 @@ export default function ProductCatalog({
           if (!searchTokens.every(token => searchableText.includes(token))) return false;
         }
 
-        if (activePnpSection && (p as Product & { pnpSection?: string }).pnpSection !== activePnpSection) return false;
         if (selectedCategoryFilter !== 'All') {
           const norm = normalizeCategory(p.category);
           if (norm !== selectedCategoryFilter && p.category !== selectedCategoryFilter) return false;
@@ -715,7 +735,7 @@ export default function ProductCatalog({
             <option value="bestTimeToBuy">Sort: Best Time to Buy</option>
             <option value="lowestPrice">Sort: Lowest Price Today</option>
             <option value="biggestSavings">Sort: Biggest Multi-Store Savings</option>
-            <option value="name">Sort: Name (Aâ€“Z)</option>
+            <option value="name">Sort: Name (A–Z)</option>
           </select>
         </div>
       </div>
@@ -1042,6 +1062,12 @@ export default function ProductCatalog({
                   <img
                     src={inspectProduct.imageUrl || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=120'}
                     alt={inspectProduct.name}
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = `https://placehold.co/120x120?text=${encodeURIComponent(
+                        inspectProduct.name.charAt(0)
+                      )}`;
+                    }}
                     className="w-14 h-14 rounded-lg object-contain bg-slate-50 p-2 border border-slate-200 shrink-0"
                   />
                   <div className="min-w-0">
@@ -1160,7 +1186,7 @@ export default function ProductCatalog({
                                 <span className="text-[10px] text-slate-500 font-sans flex items-center gap-1 mt-0.5">
                                   <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
                                   <span>{nearestBranch.distanceFormatted}</span>
-                                  <span className="text-slate-400 truncate">â€¢ {nearestBranch.mallOrCenter}</span>
+                                  <span className="text-slate-400 truncate">• {nearestBranch.mallOrCenter}</span>
                                 </span>
                               )}
                             </div>
@@ -1213,8 +1239,9 @@ export default function ProductCatalog({
                 <button
                   type="button"
                   onClick={() => {
-                    addToBasket(inspectProduct.id);
+                    const prod = inspectProduct;
                     openInspectProduct(null);
+                    handleSafeAddToBasket(prod);
                   }}
                   className="w-full min-h-[44px] py-3 rounded-lg bg-[#FFE600] hover:bg-yellow-400 text-slate-950 font-extrabold text-xs transition-all cursor-pointer flex items-center justify-center gap-2 border border-yellow-400 shadow-xs"
                 >
@@ -1244,8 +1271,17 @@ export default function ProductCatalog({
 
       {/* 18+ Liquor Age Restriction Confirmation Modal */}
       {pendingAgeProduct && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 max-w-sm w-full p-6 shadow-xl space-y-4 text-center">
+        <div
+          className="fixed inset-0 z-[70] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm your age"
+          onClick={() => setPendingAgeProduct(null)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-slate-200 max-w-sm w-full p-6 shadow-xl space-y-4 text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="w-12 h-12 rounded-full border-2 border-red-600 text-red-600 font-black text-base flex items-center justify-center mx-auto bg-red-50">
               18+
             </div>

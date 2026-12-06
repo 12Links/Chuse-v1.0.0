@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """
 chuse. Group 1 — Full-Department & Weekly Specials 7-Retailer SA Grocery Scraper (R0)
 Combines:
@@ -75,7 +75,7 @@ CATEGORY_BASE_ZAR = {
     "Meat & Poultry": 89.99,
     "Fresh Produce": 29.99,
     "Beverages": 36.99,
-    "Pantry Staples": 59.99,
+    "Frozen": 59.99,
     "Snacks & Treats": 27.99,
     "Household & Cleaning": 64.99,
     "Personal Care": 42.99,
@@ -89,7 +89,7 @@ DEPARTMENT_FEEDS: List[Tuple[str, List[str]]] = [
     ("Meat & Poultry", ["chicken breasts", "whole chicken", "beef mince", "boerewors", "bacon", "pork chops", "viennas", "polony"]),
     ("Fresh Produce", ["bananas", "potatoes", "tomatoes", "onions", "apples", "oranges", "avocado", "carrots", "butternut"]),
     ("Beverages", ["rooibos tea", "ceylon tea", "instant coffee", "coca cola", "fruit juice", "sparkling water", "long life milk", "oros"]),
-    ("Pantry Staples", ["frozen chips", "frozen peas", "frozen chicken", "ice cream", "fish fingers", "frozen pizza"]),
+    ("Frozen", ["frozen chips", "frozen peas", "frozen chicken", "ice cream", "fish fingers", "frozen pizza"]),
     ("Snacks & Treats", ["simba chips", "chocolate", "biscuits", "rusks", "peanuts", "biltong"]),
     ("Household & Cleaning", ["washing powder", "dishwashing liquid", "toilet paper", "bleach", "refuse bags", "fabric softener"]),
     ("Personal Care", ["toothpaste", "soap", "body lotion", "deodorant", "shampoo", "nappies"]),
