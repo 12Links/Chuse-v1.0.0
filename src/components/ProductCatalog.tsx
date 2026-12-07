@@ -34,6 +34,12 @@ import {
 import { StapleTimingSection } from './StapleTimingSection';
 import { RETAILER_THEMES, calculateNormalizedUnitPrice } from '../lib/retailerTokens';
 import { StoreBrandLogo } from './ui/StoreBrandLogo';
+import { ProductPackshot } from './ui/ProductPackshot';
+
+const AGE_RESTRICTED_REGEX = /\b(alcohol|liquor|beer|lager|cider|wine|whisky|whiskey|vodka|gin|brandy|rum|tequila|champagne|savanna|hunters|castle|black label|heineken|tobacco|cigarette|vape|nicotine)\b/i;
+export function isAgeRestrictedProduct(name: string, category?: string): boolean {
+  return AGE_RESTRICTED_REGEX.test([name, category].filter(Boolean).join(" "));
+}
 import {
   getNearestBranchForStore,
   getSavedOrFallbackCoordinates
@@ -812,7 +818,7 @@ export default function ProductCatalog({
                   <div className="mb-1.5">
                     <span className="text-[11px] font-sans font-medium text-slate-500 block truncate mb-0.5">
                       {product.category}
-                      {product.unit ? ` Â· ${product.unit}` : ''}
+                      {product.unit ? ` · ${product.unit}` : ''}
                     </span>
                     <h4
                       onClick={() => openInspectProduct(product)}
@@ -1009,7 +1015,7 @@ export default function ProductCatalog({
                   />
                   <div className="min-w-0">
                     <span className="text-xs font-medium text-slate-500 block font-sans">
-                      {inspectProduct.category} Â· {inspectProduct.unit}
+                      {inspectProduct.category} · {inspectProduct.unit}
                     </span>
                     <h3 className="text-base font-bold text-slate-950 leading-tight font-sans">
                       {inspectProduct.name}
@@ -1207,4 +1213,8 @@ export default function ProductCatalog({
     </div>
   );
 }
+
+
+
+
 
