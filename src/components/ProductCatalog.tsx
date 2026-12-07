@@ -1,36 +1,12 @@
-﻿import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { Search, AlertCircle } from 'lucide-react';
 import { Product, StoreId, BasketItem, UserProfile } from '../types';
-import {
-  Search,
-  ShoppingCart,
-  Plus,
-  Minus,
-  Trash2,
-  X,
-  AlertCircle,
-  Bookmark,
-  BookmarkCheck,
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
-  Tag,
-  TrendingDown,
-  Layers,
-  Navigation,
-  MapPin,
-  Leaf,
-  ShieldCheck,
-  CheckCircle2,
-  ShoppingBag,
-  CreditCard
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-import { PriceHistoryChart } from './PriceHistoryChart';
 import {
   analyzePriceTiming,
   getTrackedStapleIds,
-  toggleTrackStaple
+  toggleTrackStaple,
 } from '../lib/priceTiming';
+<<<<<<< HEAD
 import { StapleTimingSection } from './StapleTimingSection';
 import { RETAILER_THEMES, calculateNormalizedUnitPrice } from '../lib/retailerTokens';
 import { StoreBrandLogo } from './ui/StoreBrandLogo';
@@ -40,11 +16,34 @@ const AGE_RESTRICTED_REGEX = /\b(alcohol|liquor|beer|lager|cider|wine|whisky|whi
 export function isAgeRestrictedProduct(name: string, category?: string): boolean {
   return AGE_RESTRICTED_REGEX.test([name, category].filter(Boolean).join(" "));
 }
+=======
+>>>>>>> d07eb7851930b91a0150e7a5aec707bf2ea35787
 import {
-  getNearestBranchForStore,
-  getSavedOrFallbackCoordinates
+  getSavedOrFallbackCoordinates,
+  subscribeToLocationUpdates,
+  UserCoordinates,
 } from '../lib/locationService';
-import { Skeleton } from './ui/skeleton';
+import {
+  SUPERMARKET_AISLES,
+  getShortDealBadge,
+  normalizeCategory,
+  isProductAgeRestricted,
+  matchesDietary,
+  type Aisle,
+  type PromoFilter,
+  type DietaryFilter,
+  type CatalogSortOption,
+} from '../features/catalog/catalogUtils';
+import { AisleStrip } from '../features/catalog/AisleStrip';
+import { CatalogFilterBar } from '../features/catalog/CatalogFilterBar';
+import { CatalogSkeletonGrid } from '../features/catalog/CatalogSkeletonGrid';
+import { ProductCard } from '../features/catalog/ProductCard';
+import { ProductCompareModal } from '../features/catalog/ProductCompareModal';
+import { AgeGateModal } from '../features/catalog/AgeGateModal';
+
+// Re-export helpers to preserve existing import contracts
+export { SUPERMARKET_AISLES, getShortDealBadge, normalizeCategory };
+export type { Aisle };
 
 interface ProductCatalogProps {
   products: Product[];
@@ -53,6 +52,7 @@ interface ProductCatalogProps {
   updateQuantity: (productId: string, delta: number) => void;
   removeFromBasket?: (productId: string) => void;
   onSearchRealTime: (query: string) => Promise<void>;
+  isLoadingCatalog?: boolean;
   isSearchingRealTime: boolean;
   searchError: string | null;
   externalSearchTerm?: string;
@@ -69,117 +69,7 @@ interface ProductCatalogProps {
   onInspectProductChange?: (productId: string | null) => void;
 }
 
-// Canonical South African Supermarket Aisles
-export interface Aisle {
-  id: string;
-  name: string;
-  thumbnail: string;
-}
-
-export const SUPERMARKET_AISLES: Aisle[] = [
-  { id: 'All', name: 'All Aisles', thumbnail: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=240&h=240&fit=crop&auto=format&q=80' },
-  { id: 'Milk, Dairy & Eggs', name: 'Dairy', thumbnail: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=240&h=240&fit=crop&auto=format&q=80' },
-  { id: 'Bakery & Bread', name: 'Bakery', thumbnail: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=240&h=240&fit=crop&auto=format&q=80' },
-  { id: 'Pantry Staples', name: 'Pantry', thumbnail: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=240&h=240&fit=crop&auto=format&q=80' },
-  { id: 'Breakfast & Cereals', name: 'Breakfast', thumbnail: 'https://images.unsplash.com/photo-1521483451569-e33803c0330c?w=240&h=240&fit=crop&auto=format&q=80' },
-  { id: 'Fresh Produce', name: 'Produce', thumbnail: 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=240&h=240&fit=crop&auto=format&q=80' },
-  { id: 'Meat & Poultry', name: 'Meat', thumbnail: 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=240&h=240&fit=crop&auto=format&q=80' },
-  { id: 'Beverages', name: 'Drinks', thumbnail: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=240&h=240&fit=crop&auto=format&q=80' },
-  { id: 'Snacks & Treats', name: 'Snacks', thumbnail: 'https://images.unsplash.com/photo-1582293041079-7814c2f12063?w=240&h=240&fit=crop&auto=format&q=80' },
-  { id: 'Household & Cleaning', name: 'Home', thumbnail: 'https://images.unsplash.com/photo-1585421514738-01798e348b17?w=240&h=240&fit=crop&auto=format&q=80' },
-  { id: 'Personal Care', name: 'Personal', thumbnail: 'https://images.unsplash.com/photo-1556228578-8c89e6adf883?w=240&h=240&fit=crop&auto=format&q=80' },
-  { id: 'Baby Care', name: 'Baby', thumbnail: 'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=240&h=240&fit=crop&auto=format&q=80' }
-];
-
-type PromoFilter = 'all' | 'specials' | 'multibuys' | 'drops' | 'tracked';
-type DietaryFilter = 'Halaal' | 'Vegan' | 'Gluten-Free';
-
 const PAGE_SIZE = 24;
-
-export function getShortDealBadge(storeId?: string, specialDetail?: string): string {
-  const detail = (specialDetail || '').toLowerCase();
-
-  if (
-    detail.includes('buy 2') ||
-    detail.includes('buy 3') ||
-    detail.includes('combo') ||
-    detail.includes('any 2') ||
-    detail.includes('any 3') ||
-    detail.includes('for r') ||
-    detail.includes('bulk')
-  ) {
-    return 'Combo Deal';
-  }
-  if (storeId === 'checkers' || detail.includes('xtra')) {
-    return 'Xtra Savings';
-  }
-  if (storeId === 'pnp' || detail.includes('smart')) {
-    return 'Smart Shopper';
-  }
-  if (storeId === 'woolworths' || detail.includes('wrewards')) {
-    return 'W-Rewards';
-  }
-  if (storeId === 'spar' || detail.includes('spar')) {
-    return 'SPAR Rewards';
-  }
-  if (storeId === 'shoprite') {
-    return 'Xtra Savings';
-  }
-  return 'Combo Deal';
-}
-
-export function normalizeCategory(cat: string): string {
-  const c = (cat || '').trim().toLowerCase();
-  if (c.includes('dairy') || c.includes('milk') || c.includes('egg')) return 'Milk, Dairy & Eggs';
-  if (c.includes('breakfast') || c.includes('cereal') || c.includes('oats')) return 'Breakfast & Cereals';
-  if (c.includes('pantry') || c.includes('staple') || c.includes('cupboard') || c.includes('oil') || c.includes('flour') || c.includes('rice') || c.includes('sugar') || c.includes('maize')) return 'Pantry Staples';
-  if (c.includes('bakery') || c.includes('bread')) return 'Bakery & Bread';
-  if (c.includes('meat') || c.includes('poultry') || c.includes('chicken') || c.includes('beef')) return 'Meat & Poultry';
-  if (c.includes('produce') || c.includes('fruit') || c.includes('veg')) return 'Fresh Produce';
-  if (c.includes('beverage') || c.includes('drink') || c.includes('tea') || c.includes('coffee') || c.includes('juice')) return 'Beverages';
-  if (c.includes('snack') || c.includes('sweet') || c.includes('treat') || c.includes('biscuit') || c.includes('chocolate') || c.includes('chip')) return 'Snacks & Treats';
-  if (c.includes('household') || c.includes('cleaning') || c.includes('detergent') || c.includes('paper')) return 'Household & Cleaning';
-  if (c.includes('baby')) return 'Baby Care';
-  if (c.includes('personal') || c.includes('toilet') || c.includes('beauty') || c.includes('hygiene')) return 'Personal Care';
-  return cat || 'General Groceries';
-}
-
-function matchesDietary(product: Product, tag: DietaryFilter): boolean {
-  const text = `${product.name} ${product.category}`.toLowerCase();
-  if (tag === 'Halaal') {
-    return !text.includes('pork') && !text.includes('bacon') && !text.includes('ham') && !text.includes('wine') && !text.includes('beer');
-  }
-  if (tag === 'Vegan') {
-    return (
-      !text.includes('milk') &&
-      !text.includes('cheese') &&
-      !text.includes('butter') &&
-      !text.includes('dairy') &&
-      !text.includes('meat') &&
-      !text.includes('beef') &&
-      !text.includes('chicken') &&
-      !text.includes('egg') &&
-      !text.includes('yogurt') &&
-      !text.includes('yoghurt') &&
-      !text.includes('bacon') &&
-      !text.includes('polony') &&
-      !text.includes('fish')
-    );
-  }
-  if (tag === 'Gluten-Free') {
-    return (
-      !text.includes('bread') &&
-      !text.includes('flour') &&
-      !text.includes('wheat') &&
-      !text.includes('cereal') &&
-      !text.includes('biscuit') &&
-      !text.includes('pasta') &&
-      !text.includes('oats') &&
-      !text.includes('cake')
-    );
-  }
-  return true;
-}
 
 export default function ProductCatalog({
   products,
@@ -187,6 +77,7 @@ export default function ProductCatalog({
   addToBasket,
   updateQuantity,
   removeFromBasket,
+  isLoadingCatalog = false,
   isSearchingRealTime,
   searchError,
   externalSearchTerm = '',
@@ -199,60 +90,51 @@ export default function ProductCatalog({
   onOpenNearbyStores,
   loyaltyCards,
   initialInspectProductId,
-  onInspectProductChange
+  onInspectProductChange,
 }: ProductCatalogProps) {
   const [internalSearch, setInternalSearch] = useState('');
-  const [sortBy, setSortBy] = useState<'popular' | 'bestTimeToBuy' | 'lowestPrice' | 'biggestSavings' | 'name'>('popular');
+  const [sortBy, setSortBy] = useState<CatalogSortOption>('popular');
   const [activePromoFilter, setActivePromoFilter] = useState<PromoFilter>('all');
   const [activeDietaryFilters, setActiveDietaryFilters] = useState<DietaryFilter[]>([]);
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
   const [trackedIds, setTrackedIds] = useState<string[]>(() => getTrackedStapleIds());
   const [inspectProduct, setInspectProduct] = useState<Product | null>(null);
-  const [failedAisleThumbs, setFailedAisleThumbs] = useState<Record<string, boolean>>({});
-
-  const userCoords = useMemo(() => getSavedOrFallbackCoordinates(), []);
-  const categoryScrollRef = useRef<HTMLDivElement>(null);
-
-  const openInspectProduct = (product: Product | null) => {
-    setInspectProduct(product);
-    onInspectProductChange?.(product ? product.id : null);
-  };
-
-  // Sync deep-linked ?product=<id> modal state
-  useEffect(() => {
-    if (!initialInspectProductId) {
-      return;
+  const [ageVerified, setAgeVerified] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('chuse_age_18_verified') === 'true';
+    } catch {
+      return false;
     }
-    const found = products.find(p => p.id === initialInspectProductId);
+  });
+  const [pendingAgeProduct, setPendingAgeProduct] = useState<Product | null>(null);
+  const [userCoords, setUserCoords] = useState<UserCoordinates>(() =>
+    getSavedOrFallbackCoordinates()
+  );
+
+  useEffect(() => {
+    return subscribeToLocationUpdates((nextCoords) => {
+      setUserCoords(nextCoords);
+    });
+  }, []);
+
+  const openInspectProduct = useCallback(
+    (product: Product | null) => {
+      setInspectProduct(product);
+      onInspectProductChange?.(product ? product.id : null);
+    },
+    [onInspectProductChange]
+  );
+
+  useEffect(() => {
+    if (!initialInspectProductId) return;
+    const found = products.find((p) => p.id === initialInspectProductId);
     if (found && inspectProduct?.id !== found.id) {
       setInspectProduct(found);
     }
   }, [initialInspectProductId, products]);
 
-  // Escape-to-close for Product Comparison Sheet
   useEffect(() => {
-    if (!inspectProduct) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        openInspectProduct(null);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [inspectProduct]);
-
-  const scrollCategories = (direction: 'left' | 'right') => {
-    if (categoryScrollRef.current) {
-      const scrollAmount = direction === 'left' ? -240 : 240;
-      categoryScrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
-    }
-  };
-
-  // Sync tracked staples across tabs
-  useEffect(() => {
-    const handleTrackedUpdated = () => {
-      setTrackedIds(getTrackedStapleIds());
-    };
+    const handleTrackedUpdated = () => setTrackedIds(getTrackedStapleIds());
     window.addEventListener('chuse_tracked_staples_updated', handleTrackedUpdated);
     window.addEventListener('storage', handleTrackedUpdated);
     return () => {
@@ -263,26 +145,50 @@ export default function ProductCatalog({
 
   const activeSearch = externalSearchTerm || internalSearch;
 
-  // Reset pagination whenever filters/search/sort change
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [activeSearch, selectedCategoryFilter, selectedStoreFilter, activePromoFilter, activeDietaryFilters, sortBy]);
+  }, [
+    activeSearch,
+    selectedCategoryFilter,
+    selectedStoreFilter,
+    activePromoFilter,
+    activeDietaryFilters,
+    sortBy,
+  ]);
 
-  const toggleDietaryFilter = (tag: DietaryFilter) => {
-    setActiveDietaryFilters(prev =>
-      prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
+  const handleSafeAddToBasket = useCallback(
+    (product: Product) => {
+      if (isProductAgeRestricted(product) && !ageVerified) {
+        setPendingAgeProduct(product);
+        return;
+      }
+      addToBasket(product.id);
+    },
+    [ageVerified, addToBasket]
+  );
+
+  const toggleDietaryFilter = useCallback((tag: DietaryFilter) => {
+    setActiveDietaryFilters((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
     );
-  };
+  }, []);
 
-  const hasLoyaltyCardForStore = (storeId?: StoreId): boolean => {
-    if (!storeId || !loyaltyCards) return false;
-    return Boolean((loyaltyCards as Record<string, boolean>)[storeId]);
-  };
+  const hasLoyaltyCardForStore = useCallback(
+    (storeId?: StoreId): boolean => {
+      if (!storeId || !loyaltyCards) return false;
+      return Boolean((loyaltyCards as Record<string, boolean>)[storeId]);
+    },
+    [loyaltyCards]
+  );
 
-  // Memoized 30-day Price Timing Analysis
+  const handleToggleTrack = useCallback((productId: string) => {
+    toggleTrackStaple(productId);
+    setTrackedIds(getTrackedStapleIds());
+  }, []);
+
   const timingAnalyses = useMemo(() => {
     const map = new Map<string, ReturnType<typeof analyzePriceTiming>>();
-    products.forEach(p => {
+    products.forEach((p) => {
       map.set(p.id, analyzePriceTiming(p));
     });
     return map;
@@ -293,9 +199,15 @@ export default function ProductCatalog({
     let multibuys = 0;
     let drops = 0;
 
-    products.forEach(p => {
-      if (p.prices.some(pr => pr.inStock && pr.onSpecial)) specials++;
-      if (p.prices.some(pr => pr.inStock && pr.specialDetail && /buy\s*\d|for\s*r/i.test(pr.specialDetail))) multibuys++;
+    products.forEach((p) => {
+      if (p.prices.some((pr) => pr.inStock && pr.onSpecial)) specials++;
+      if (
+        p.prices.some(
+          (pr) => pr.inStock && pr.specialDetail && /buy\s*\d|for\s*r/i.test(pr.specialDetail)
+        )
+      ) {
+        multibuys++;
+      }
       if (timingAnalyses.get(p.id)?.status === 'buy') drops++;
     });
 
@@ -303,85 +215,78 @@ export default function ProductCatalog({
   }, [products, timingAnalyses, trackedIds]);
 
   const activeAisles = useMemo(() => {
-    const productCategories = new Set(products.map(p => normalizeCategory(p.category)));
-    return SUPERMARKET_AISLES.filter(aisle => aisle.id === 'All' || productCategories.has(aisle.id));
+    const productCategories = new Set(products.map((p) => normalizeCategory(p.category)));
+    return SUPERMARKET_AISLES.filter(
+      (aisle) => aisle.id === 'All' || productCategories.has(aisle.id)
+    );
   }, [products]);
 
-  const aisleThumbnails = useMemo(() => {
-    const map: Record<string, string> = {};
-    SUPERMARKET_AISLES.forEach(aisle => {
-      map[aisle.id] = aisle.thumbnail;
-    });
+  const basketQtyMap = useMemo(() => {
+    const map = new Map<string, number>();
+    basket.forEach((item) => map.set(item.productId, item.quantity));
     return map;
-  }, []);
+  }, [basket]);
 
-  const getBasketQty = (productId: string) => {
-    return basket.find(item => item.productId === productId)?.quantity || 0;
-  };
-
-  // Composable filtering and sorting
   const processedProducts = useMemo(() => {
     const query = activeSearch.toLowerCase().trim();
     const searchTokens = query.split(/\s+/).filter(Boolean);
 
     return products
-      .filter(p => {
+      .filter((p) => {
         if (searchTokens.length > 0) {
           const searchableText = `${p.name} ${p.category} ${p.unit || ''} ${p.barcode || ''}`.toLowerCase();
-          if (!searchTokens.every(token => searchableText.includes(token))) return false;
+          if (!searchTokens.every((token) => searchableText.includes(token))) return false;
         }
-
         if (selectedCategoryFilter !== 'All') {
           const norm = normalizeCategory(p.category);
           if (norm !== selectedCategoryFilter && p.category !== selectedCategoryFilter) return false;
         }
-
         if (selectedStoreFilter !== 'all') {
-          if (!p.prices.some(pr => pr.storeId === selectedStoreFilter && pr.inStock && pr.price > 0)) return false;
+          if (!p.prices.some((pr) => pr.storeId === selectedStoreFilter && pr.inStock && pr.price > 0)) {
+            return false;
+          }
         }
-
         if (activePromoFilter === 'specials') {
-          if (!p.prices.some(pr => pr.inStock && pr.onSpecial)) return false;
+          if (!p.prices.some((pr) => pr.inStock && pr.onSpecial)) return false;
         } else if (activePromoFilter === 'multibuys') {
-          if (!p.prices.some(pr => pr.inStock && pr.specialDetail && /buy\s*\d|for\s*r/i.test(pr.specialDetail))) return false;
+          if (
+            !p.prices.some(
+              (pr) => pr.inStock && pr.specialDetail && /buy\s*\d|for\s*r/i.test(pr.specialDetail)
+            )
+          ) {
+            return false;
+          }
         } else if (activePromoFilter === 'drops') {
           if (timingAnalyses.get(p.id)?.status !== 'buy') return false;
         } else if (activePromoFilter === 'tracked') {
           if (!trackedIds.includes(p.id)) return false;
         }
-
         if (activeDietaryFilters.length > 0) {
-          if (!activeDietaryFilters.every(tag => matchesDietary(p, tag))) return false;
+          if (!activeDietaryFilters.every((tag) => matchesDietary(p, tag))) return false;
         }
-
         return true;
       })
       .sort((a, b) => {
         if (sortBy === 'bestTimeToBuy') {
           const tA = timingAnalyses.get(a.id);
           const tB = timingAnalyses.get(b.id);
-          const statusPriority: Record<string, number> = { buy: 3, fair: 2, wait: 1 };
-          const pA = statusPriority[tA?.status || 'fair'] || 0;
-          const pB = statusPriority[tB?.status || 'fair'] || 0;
+          const priority: Record<string, number> = { buy: 3, fair: 2, wait: 1 };
+          const pA = priority[tA?.status || 'fair'] || 0;
+          const pB = priority[tB?.status || 'fair'] || 0;
           if (pA !== pB) return pB - pA;
           return (tA?.diffFromAvgPercent || 0) - (tB?.diffFromAvgPercent || 0);
         }
-
         const getMinPrice = (prod: Product) => {
-          const prices = prod.prices.filter(pr => pr.inStock && pr.price > 0).map(pr => pr.price);
-          return prices.length > 0 ? Math.min(...prices) : 999999;
+          const valid = prod.prices.filter((pr) => pr.inStock && pr.price > 0).map((pr) => pr.price);
+          return valid.length > 0 ? Math.min(...valid) : 999999;
         };
-
         const getMaxSavings = (prod: Product) => {
-          const prices = prod.prices.filter(pr => pr.inStock && pr.price > 0).map(pr => pr.price);
-          if (prices.length < 2) return 0;
-          return Math.max(...prices) - Math.min(...prices);
+          const valid = prod.prices.filter((pr) => pr.inStock && pr.price > 0).map((pr) => pr.price);
+          return valid.length < 2 ? 0 : Math.max(...valid) - Math.min(...valid);
         };
-
         if (sortBy === 'lowestPrice') return getMinPrice(a) - getMinPrice(b);
         if (sortBy === 'biggestSavings') return getMaxSavings(b) - getMaxSavings(a);
         if (sortBy === 'name') return a.name.localeCompare(b.name);
-
         if (a.isPopular && !b.isPopular) return -1;
         if (!a.isPopular && b.isPopular) return 1;
         return 0;
@@ -395,7 +300,7 @@ export default function ProductCatalog({
     activePromoFilter,
     activeDietaryFilters,
     timingAnalyses,
-    trackedIds
+    trackedIds,
   ]);
 
   const displayedProducts = useMemo(
@@ -403,288 +308,58 @@ export default function ProductCatalog({
     [processedProducts, visibleCount]
   );
 
-  const hasAnyActiveFilter = Boolean(
-    activeSearch ||
-      selectedCategoryFilter !== 'All' ||
-      selectedStoreFilter !== 'all' ||
-      activePromoFilter !== 'all' ||
-      activeDietaryFilters.length > 0
-  );
-
-  const resetAllFilters = () => {
+  const resetAllFilters = useCallback(() => {
     onClearSearch?.();
     setInternalSearch('');
     onSelectCategoryFilter?.('All');
     onSelectStoreFilter?.('all');
     setActivePromoFilter('all');
     setActiveDietaryFilters([]);
-  };
+  }, [onClearSearch, onSelectCategoryFilter, onSelectStoreFilter]);
+
+  const showSkeletons = isSearchingRealTime || (isLoadingCatalog && products.length === 0);
 
   return (
     <div id="product-catalog-view" className="space-y-2.5">
-      {/* 1. Compact Visual "Shop by Aisle" Carousel */}
-      <div className="relative flex items-center gap-1.5 w-full max-w-full">
-        <button
-          type="button"
-          onClick={() => scrollCategories('left')}
-          className="hidden md:flex shrink-0 w-8 h-8 rounded-full bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 active:scale-95 items-center justify-center text-slate-600 hover:text-slate-950 transition-all cursor-pointer -mt-4"
-          title="Scroll aisles left"
-          aria-label="Scroll aisles left"
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </button>
+      <AisleStrip
+        aisles={activeAisles}
+        selectedCategory={selectedCategoryFilter}
+        onSelectCategory={(id) => onSelectCategoryFilter?.(id)}
+      />
 
-        <div className="relative flex-1 min-w-0">
-          <div
-            ref={categoryScrollRef}
-            className="flex items-start gap-2.5 sm:gap-3 overflow-x-auto no-scrollbar py-0.5 pr-6 md:pr-0 scroll-smooth select-none w-full"
-            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-          >
-            {activeAisles.map((aisle) => {
-              const isSelected = selectedCategoryFilter === aisle.id;
-              const thumbUrl = aisleThumbnails[aisle.id] || aisle.thumbnail;
-              const isFailed = Boolean(failedAisleThumbs[aisle.id]);
+      <CatalogFilterBar
+        totalProducts={products.length}
+        filterCounts={filterCounts}
+        activePromoFilter={activePromoFilter}
+        onChangePromoFilter={setActivePromoFilter}
+        activeDietaryFilters={activeDietaryFilters}
+        onToggleDietary={toggleDietaryFilter}
+        activeSearch={activeSearch}
+        selectedStoreFilter={selectedStoreFilter}
+        selectedCategoryFilter={selectedCategoryFilter}
+        onClearSearch={() => {
+          onClearSearch?.();
+          setInternalSearch('');
+        }}
+        onClearStore={() => onSelectStoreFilter?.('all')}
+        onClearCategory={() => onSelectCategoryFilter?.('All')}
+        onResetAll={resetAllFilters}
+      />
 
-              return (
-                <button
-                  key={aisle.id}
-                  type="button"
-                  onClick={() => onSelectCategoryFilter?.(aisle.id)}
-                  className="flex flex-col items-center gap-1 shrink-0 group cursor-pointer focus:outline-none active:scale-[0.97] transition-transform"
-                >
-                  <div
-                    className={`w-16 h-16 md:w-[72px] md:h-[72px] rounded-xl overflow-hidden flex items-center justify-center transition-all relative ${
-                      isSelected
-                        ? 'ring-2 ring-slate-950 ring-offset-2 ring-offset-[#F8FAFC]'
-                        : 'border border-slate-200 group-hover:border-slate-300'
-                    } ${isFailed ? 'bg-slate-100' : 'bg-slate-100'}`}
-                  >
-                    {thumbUrl && !isFailed ? (
-                      <img
-                        src={thumbUrl}
-                        alt={aisle.name}
-                        className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
-                        loading="lazy"
-                        onError={() => {
-                          setFailedAisleThumbs(prev => ({ ...prev, [aisle.id]: true }));
-                        }}
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-amber-50 flex items-center justify-center text-amber-700">
-                        <ShoppingBag className="w-5 h-5" />
-                      </div>
-                    )}
-                  </div>
-
-                  <span
-                    className={`text-[11px] sm:text-xs text-center leading-tight whitespace-nowrap transition-colors font-sans ${
-                      isSelected
-                        ? 'font-bold text-slate-950'
-                        : 'font-medium text-slate-600 group-hover:text-slate-950'
-                    }`}
-                  >
-                    {aisle.name}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="md:hidden pointer-events-none absolute right-0 top-0 bottom-0 w-7 bg-gradient-to-l from-[#F8FAFC] to-transparent" />
-        </div>
-
-        <button
-          type="button"
-          onClick={() => scrollCategories('right')}
-          className="hidden md:flex shrink-0 w-8 h-8 rounded-full bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 active:scale-95 items-center justify-center text-slate-600 hover:text-slate-950 transition-all cursor-pointer -mt-4"
-          title="Scroll aisles right"
-          aria-label="Scroll aisles right"
-        >
-          <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
-
-      {/* 2. Compact Promo + Dietary Filter Chips */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-xs font-sans w-full">
-        <button
-          type="button"
-          onClick={() => setActivePromoFilter('all')}
-          className={`min-h-[38px] sm:min-h-[34px] px-3 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer border ${
-            activePromoFilter === 'all'
-              ? 'bg-slate-950 text-white border-slate-950'
-              : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-          }`}
-        >
-          All items ({products.length})
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActivePromoFilter(activePromoFilter === 'specials' ? 'all' : 'specials')}
-          className={`min-h-[38px] sm:min-h-[34px] px-3 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border ${
-            activePromoFilter === 'specials'
-              ? 'bg-[#FFE600] text-slate-950 border-amber-300 font-bold'
-              : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-          }`}
-        >
-          <Tag className="w-3.5 h-3.5 text-amber-600" />
-          <span>Specials ({filterCounts.specials})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActivePromoFilter(activePromoFilter === 'multibuys' ? 'all' : 'multibuys')}
-          className={`min-h-[38px] sm:min-h-[34px] px-3 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border ${
-            activePromoFilter === 'multibuys'
-              ? 'bg-slate-950 text-[#FFE600] border-slate-950 font-bold'
-              : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-          }`}
-        >
-          <Layers className="w-3.5 h-3.5 text-slate-500" />
-          <span>Multi-buys ({filterCounts.multibuys})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActivePromoFilter(activePromoFilter === 'drops' ? 'all' : 'drops')}
-          className={`min-h-[38px] sm:min-h-[34px] px-3 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border ${
-            activePromoFilter === 'drops'
-              ? 'bg-emerald-700 text-white border-emerald-700 font-bold'
-              : 'bg-white text-emerald-800 border-slate-200 hover:border-emerald-300'
-          }`}
-        >
-          <TrendingDown className="w-3.5 h-3.5" />
-          <span>Price drops ({filterCounts.drops})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActivePromoFilter(activePromoFilter === 'tracked' ? 'all' : 'tracked')}
-          className={`min-h-[38px] sm:min-h-[34px] px-3 rounded-full font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border ${
-            activePromoFilter === 'tracked'
-              ? 'bg-slate-950 text-[#FFE600] border-slate-950 font-bold'
-              : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-          }`}
-        >
-          <Bookmark
-            className={`w-3.5 h-3.5 ${
-              activePromoFilter === 'tracked' ? 'fill-[#FFE600] text-[#FFE600]' : 'text-slate-400'
-            }`}
-          />
-          <span>Saved ({filterCounts.tracked})</span>
-        </button>
-
-        <span className="w-px h-4 bg-slate-200 mx-0.5 shrink-0" />
-
-        {/* Composable Dietary Filters */}
-        {(
-          [
-            { tag: 'Halaal' as DietaryFilter, icon: ShieldCheck, activeBg: 'bg-emerald-700 text-white border-emerald-700' },
-            { tag: 'Vegan' as DietaryFilter, icon: Leaf, activeBg: 'bg-emerald-700 text-white border-emerald-700' },
-            { tag: 'Gluten-Free' as DietaryFilter, icon: CheckCircle2, activeBg: 'bg-amber-700 text-white border-amber-700' }
-          ]
-        ).map(({ tag, icon: Icon, activeBg }) => {
-          const isActive = activeDietaryFilters.includes(tag);
-          return (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => toggleDietaryFilter(tag)}
-              aria-pressed={isActive}
-              className={`min-h-[38px] sm:min-h-[34px] px-3 rounded-full text-xs font-semibold whitespace-nowrap transition-all active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border font-sans ${
-                isActive
-                  ? activeBg
-                  : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{tag}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Active Removable Filter Pills */}
-      {hasAnyActiveFilter && (
-        <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-sans">
-          {activeSearch && (
-            <button
-              type="button"
-              onClick={() => {
-                onClearSearch?.();
-                setInternalSearch('');
-              }}
-              className="inline-flex items-center gap-1 bg-[#FFE600] text-slate-950 px-2.5 py-1 rounded-full font-bold cursor-pointer"
-            >
-              <span>Search: "{activeSearch}"</span>
-              <X className="w-3 h-3" />
-            </button>
-          )}
-          {selectedStoreFilter !== 'all' && (
-            <button
-              type="button"
-              onClick={() => onSelectStoreFilter?.('all')}
-              className="inline-flex items-center gap-1 bg-slate-900 text-white px-2.5 py-1 rounded-full font-bold cursor-pointer"
-            >
-              <span>Store: {RETAILER_THEMES[selectedStoreFilter]?.shortName || selectedStoreFilter}</span>
-              <X className="w-3 h-3" />
-            </button>
-          )}
-          {selectedCategoryFilter !== 'All' && (
-            <button
-              type="button"
-              onClick={() => onSelectCategoryFilter?.('All')}
-              className="inline-flex items-center gap-1 bg-slate-200 text-slate-900 px-2.5 py-1 rounded-full font-bold cursor-pointer"
-            >
-              <span>Aisle: {selectedCategoryFilter}</span>
-              <X className="w-3 h-3" />
-            </button>
-          )}
-          {activePromoFilter !== 'all' && (
-            <button
-              type="button"
-              onClick={() => setActivePromoFilter('all')}
-              className="inline-flex items-center gap-1 bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-full font-bold cursor-pointer capitalize"
-            >
-              <span>Filter: {activePromoFilter}</span>
-              <X className="w-3 h-3" />
-            </button>
-          )}
-          {activeDietaryFilters.map(tag => (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => toggleDietaryFilter(tag)}
-              className="inline-flex items-center gap-1 bg-emerald-700 text-white px-2.5 py-1 rounded-full font-bold cursor-pointer"
-            >
-              <span>{tag}</span>
-              <X className="w-3 h-3" />
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={resetAllFilters}
-            className="text-slate-500 hover:text-slate-950 underline font-semibold px-1.5 py-1 cursor-pointer"
-          >
-            Reset all
-          </button>
-        </div>
-      )}
-
-      {/* Search error callout if present */}
       {searchError && (
-        <div className="bg-amber-50 border border-amber-200 text-amber-900 text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2 font-semibold">
+        <div className="bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-2 font-semibold">
           <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
           <span>{searchError}</span>
         </div>
       )}
 
-      {/* 3. Compact Heading + Inline Sort Row */}
-      <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200/80 font-sans w-full max-w-full">
+      {/* Heading + Inline Sort Row */}
+      <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--border-subtle)] font-sans w-full max-w-full">
         <div className="flex items-baseline gap-2 min-w-0" aria-live="polite">
-          <h3 className="text-sm sm:text-base font-bold text-slate-900 font-sans tracking-tight truncate">
+          <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] font-sans tracking-tight truncate">
             {selectedCategoryFilter === 'All' ? 'All groceries' : selectedCategoryFilter}
           </h3>
-          <span className="text-xs font-medium text-slate-500 font-sans tabular-nums shrink-0">
+          <span className="text-xs font-medium text-[var(--text-secondary)] font-sans tabular-nums shrink-0">
             {processedProducts.length} {processedProducts.length === 1 ? 'item' : 'items'}
           </span>
         </div>
@@ -692,69 +367,31 @@ export default function ProductCatalog({
         <div className="flex items-center gap-1.5 shrink-0">
           <select
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as any)}
-            className="h-9 px-2.5 py-0 leading-9 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-slate-900 cursor-pointer font-sans"
+            onChange={(e) => setSortBy(e.target.value as CatalogSortOption)}
+            className="h-9 px-2.5 py-0 leading-9 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] focus:outline-none focus:border-slate-900 cursor-pointer font-sans"
             aria-label="Sort products"
           >
             <option value="popular">Sort: Most Popular</option>
             <option value="bestTimeToBuy">Sort: Best Time to Buy</option>
             <option value="lowestPrice">Sort: Lowest Price Today</option>
-            <option value="biggestSavings">Sort: Biggest Multi-Store Savings</option>
-            <option value="name">Sort: Name (Aâ€“Z)</option>
+            <option value="biggestSavings">Sort: Biggest Savings</option>
+            <option value="name">Sort: Name (A–Z)</option>
           </select>
         </div>
       </div>
 
-      {/* 4. 2-Column Mobile / 4-Column Desktop Product Grid + Skeleton Loaders */}
-      {isSearchingRealTime ? (
-        <div
-          className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3"
-          aria-label="Loading products"
-        >
-          {Array.from({ length: 8 }).map((_, idx) => (
-            <div
-              key={idx}
-              className="bg-white rounded-xl border border-slate-200 p-2.5 sm:p-3 space-y-2"
-            >
-              <Skeleton className="h-36 sm:h-40 w-full rounded-lg bg-slate-200/70" />
-              <Skeleton className="h-3 w-1/2 bg-slate-200/70" />
-              <Skeleton className="h-4 w-full bg-slate-200/70" />
-              <div className="flex items-center justify-between pt-1">
-                <Skeleton className="h-5 w-20 bg-slate-200/70" />
-                <Skeleton className="h-5 w-14 bg-slate-200/70" />
-              </div>
-              <Skeleton className="h-10 w-full rounded-xl bg-slate-200/70" />
-            </div>
-          ))}
-        </div>
+      {/* Grid or Layout-Matched Skeletons */}
+      {showSkeletons ? (
+        <CatalogSkeletonGrid count={8} />
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
           {displayedProducts.map((product) => {
-            const basketQty = getBasketQty(product.id);
-
-            const validPrices = product.prices.filter(pr => pr.inStock && pr.price > 0);
-            const sortedPrices = [...validPrices].sort((a, b) => a.price - b.price);
-            const cheapest = sortedPrices[0];
-            const secondCheapest = sortedPrices[1];
-            const highest = sortedPrices[sortedPrices.length - 1];
-            const bestRetailer = cheapest ? RETAILER_THEMES[cheapest.storeId] : null;
-            const matchesUserCard = hasLoyaltyCardForStore(cheapest?.storeId);
-
-            const unitPriceInfo = calculateNormalizedUnitPrice(cheapest?.price || 0, product.unit);
-
-            const hasPromo = cheapest?.onSpecial || (highest && highest.price > cheapest.price * 1.08);
-            const strikethroughPrice = cheapest?.onSpecial
-              ? Math.round(cheapest.price * 1.18 * 100) / 100
-              : highest && highest.price > cheapest.price * 1.05
-              ? highest.price
-              : null;
-
-            const promoBadgeText = hasPromo ? getShortDealBadge(cheapest?.storeId, cheapest?.specialDetail) : '';
-            const timing = timingAnalyses.get(product.id);
-
+            const validPrices = product.prices.filter((pr) => pr.inStock && pr.price > 0);
+            const cheapest = [...validPrices].sort((a, b) => a.price - b.price)[0];
             return (
-              <article
+              <ProductCard
                 key={product.id}
+<<<<<<< HEAD
                 className="bg-white rounded-xl border border-slate-200 p-2.5 sm:p-3 flex flex-col justify-between hover:border-slate-300 transition-colors group relative min-w-0"
                 id={`product-card-${product.id}`}
               >
@@ -934,68 +571,78 @@ export default function ProductCatalog({
                   )}
                 </div>
               </article>
+=======
+                product={product}
+                basketQty={basketQtyMap.get(product.id) || 0}
+                isTracked={trackedIds.includes(product.id)}
+                matchesUserCard={hasLoyaltyCardForStore(cheapest?.storeId)}
+                timing={timingAnalyses.get(product.id)}
+                onInspect={openInspectProduct}
+                onToggleTrack={handleToggleTrack}
+                onAdd={handleSafeAddToBasket}
+                onUpdateQuantity={updateQuantity}
+                onRemove={removeFromBasket}
+              />
+>>>>>>> d07eb7851930b91a0150e7a5aec707bf2ea35787
             );
           })}
 
-          {/* Empty Search State */}
           {processedProducts.length === 0 && (
-            <div className="col-span-full py-16 text-center bg-white rounded-xl border border-slate-200 p-8 space-y-3 shadow-2xs">
-              <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mx-auto">
+            <div className="col-span-full py-16 text-center bg-[var(--surface-elevated)] rounded-xl border border-[var(--border-subtle)] p-8 space-y-3 shadow-2xs">
+              <div className="w-12 h-12 rounded-full bg-[var(--surface-muted)] flex items-center justify-center text-[var(--text-secondary)] mx-auto">
                 <Search className="w-6 h-6" />
               </div>
-              <h4 className="font-bold text-slate-900 text-base font-sans">
+              <h4 className="font-bold text-[var(--text-primary)] text-base font-sans">
                 {activeSearch
                   ? `No products found matching "${activeSearch}"`
                   : 'No products match your selected filters'}
               </h4>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto font-sans">
-                Try clearing one of your active filters or searching for staples like Clover milk, Albany bread, Sunfoil oil, or large eggs.
+              <p className="text-xs text-[var(--text-secondary)] max-w-sm mx-auto font-sans">
+                Try clearing a filter or searching for staples like Clover milk, Albany bread,
+                Sunfoil oil, or large eggs.
               </p>
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="mt-2 px-4 py-2.5 rounded-lg bg-[#FFE600] text-slate-950 font-bold text-xs font-sans cursor-pointer shadow-xs"
+                className="ux-btn-primary mt-2 px-5 py-2.5 text-xs font-sans cursor-pointer"
               >
-                View All Products
+                View all products
               </button>
             </div>
           )}
         </div>
       )}
 
-      {/* Smooth Pagination: Load More */}
-      {!isSearchingRealTime && processedProducts.length > visibleCount && (
-        <div className="flex flex-col items-center gap-2 pt-4">
+      {/* Load More Pagination (Samsung UX26 Inverting Outlined Pill) */}
+      {!showSkeletons && processedProducts.length > visibleCount && (
+        <div className="flex flex-col items-center gap-2 pt-5">
           <button
             type="button"
-            onClick={() => setVisibleCount(prev => prev + PAGE_SIZE)}
-            className="min-h-[44px] px-6 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 font-extrabold text-xs cursor-pointer shadow-2xs transition-all active:scale-[0.99]"
+            onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+            className="ux-btn-outline min-h-[44px] px-7 py-2.5 text-xs cursor-pointer tabular-nums"
           >
-            Load More Products ({processedProducts.length - visibleCount} remaining)
+            Load more products ({processedProducts.length - visibleCount} remaining)
           </button>
-          <span className="text-[11px] text-slate-500 font-medium tabular-nums">
+          <span className="text-[11px] text-[var(--text-secondary)] font-medium tabular-nums">
             Showing {displayedProducts.length} of {processedProducts.length} items
           </span>
         </div>
       )}
 
-      {/* 5. Product Deep Comparison Modal / Bottom Sheet */}
-      <AnimatePresence>
-        {inspectProduct && (
-          <div
-            className="fixed inset-0 z-60 flex items-end sm:items-center justify-center p-0 sm:p-4"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Compare prices for ${inspectProduct.name}`}
-          >
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => openInspectProduct(null)}
-              className="fixed inset-0 bg-black/60 backdrop-blur-xs"
-            />
+      <ProductCompareModal
+        product={inspectProduct}
+        onClose={() => openInspectProduct(null)}
+        timing={inspectProduct ? timingAnalyses.get(inspectProduct.id) : undefined}
+        isTracked={inspectProduct ? trackedIds.includes(inspectProduct.id) : false}
+        onToggleTrack={handleToggleTrack}
+        userCoords={userCoords}
+        hasLoyaltyCardForStore={hasLoyaltyCardForStore}
+        onAddToBasket={handleSafeAddToBasket}
+        onReportDiscrepancy={onReportDiscrepancy}
+        onOpenNearbyStores={onOpenNearbyStores}
+      />
 
+<<<<<<< HEAD
             <motion.div
               initial={{ y: '100%', opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
@@ -1218,3 +865,20 @@ export default function ProductCatalog({
 
 
 
+=======
+      <AgeGateModal
+        product={pendingAgeProduct}
+        onCancel={() => setPendingAgeProduct(null)}
+        onConfirm={(prod) => {
+          try {
+            sessionStorage.setItem('chuse_age_18_verified', 'true');
+          } catch {}
+          setAgeVerified(true);
+          addToBasket(prod.id);
+          setPendingAgeProduct(null);
+        }}
+      />
+    </div>
+  );
+}
+>>>>>>> d07eb7851930b91a0150e7a5aec707bf2ea35787

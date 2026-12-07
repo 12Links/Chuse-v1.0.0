@@ -57,7 +57,7 @@ const SLIDES: SlideItem[] = [
     imageUrl:
       'https://images.unsplash.com/photo-1578916171728-46686eac8d58?w=1200&auto=format&fit=crop&q=85',
     fallbackGradient: 'from-slate-800 via-slate-900 to-slate-950',
-    headline: 'Build smarter baskets before you shop',
+    headline: 'Plan your grocery basket before you shop',
     subtitle: 'Compare one-stop totals against split-store savings in one clean view.',
     product: {
       name: 'Tastic Long Grain Rice',
@@ -75,7 +75,7 @@ const SLIDES: SlideItem[] = [
       'https://images.unsplash.com/photo-1610832958506-aa56368176cf?w=1200&auto=format&fit=crop&q=85',
     fallbackGradient: 'from-teal-900 via-slate-900 to-slate-950',
     headline: 'Your loyalty cards, factored in',
-    subtitle: 'Sync Xtra Savings, Smart Shopper, and W-Rewards to unlock member pricing.',
+    subtitle: 'Link Xtra Savings, Smart Shopper, and WRewards to include member prices.',
     product: {
       name: 'Large Eggs Pack',
       unit: '18pk',

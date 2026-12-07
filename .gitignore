@@ -44,3 +44,15 @@ backend/Data/
 *.zip
 android-apk-output/
 android/app/build/
+
+# Local runtime JSON fallback caches
+local_users.json
+local_baskets.json
+local_discrepancies.json
+
+# Repo hygiene — local binaries, debug logs, and IDE caches
+cloud-sql-proxy.exe
+deploy_debug.txt
+.idea/caches/
+**/__pycache__/
+*.pyc

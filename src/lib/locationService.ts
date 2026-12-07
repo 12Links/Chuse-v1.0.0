@@ -6,7 +6,42 @@ export interface UserCoordinates {
   lng: number;
   accuracy?: number;
   suburbName?: string;
+  streetAddress?: string;
+  city?: string;
+  province?: string;
+  postalCode?: string;
+  timestamp?: number;
+  samples?: number;
   source?: 'gps' | 'saved' | 'default';
+}
+
+export interface ReverseGeocodeResult {
+  ok: boolean;
+  suburb: string;
+  street: string;
+  city: string;
+  province: string;
+  postalCode: string;
+  countryCode?: string;
+  displayAddress: string;
+  source?: string;
+}
+
+export interface LocationAccuracyInfo {
+  tier: 'high' | 'medium' | 'low' | 'unknown';
+  label: string;
+  metersText: string;
+}
+
+export interface GPSRequestOptions {
+  /** Target horizontal accuracy in meters to finish early (default: 25m) */
+  desiredAccuracyMeters?: number;
+  /** Maximum refinement window in milliseconds (default: 9000ms) */
+  maxWaitMs?: number;
+  /** Live callback invoked whenever a more accurate GPS sample arrives */
+  onProgress?: (coords: UserCoordinates) => void;
+  /** If true, falls back to coarse network fix when high-accuracy times out with 0 samples */
+  allowCoarseFallback?: boolean;
 }
 
 export interface BranchWithDistance extends SupermarketBranch {
@@ -35,12 +70,14 @@ export interface SuburbWithDistance extends SuburbEntry {
 
 export interface ResolvedLocation {
   suburb: string;
+  streetAddress?: string;
   postalCode: string;
   province: string;
   hub: string;
   branch: BranchWithDistance | null;
   distanceFormatted?: string;
   isRegionalFallback: boolean;
+  reverseGeocoded?: boolean;
 }
 
 export type GeolocationStatus = 'idle' | 'requesting' | 'granted' | 'denied' | 'unavailable' | 'timeout';
@@ -281,57 +318,393 @@ export function getBranchTradingStatus(hours: { open: string; close: string }): 
   }
 }
 
+const LOCATION_EVENT_NAME = 'chuse_location_updated';
+
 /**
- * Persists user coordinates to localStorage so all modals & catalog views stay in sync
+ * Formats decimal coordinates properly with hemisphere (fixes double-negative "-26.10° S")
+ */
+export function formatCoordinates(lat: number, lng: number, precision = 5): string {
+  const latHem = lat < 0 ? 'S' : 'N';
+  const lngHem = lng < 0 ? 'W' : 'E';
+  return `${Math.abs(lat).toFixed(precision)}° ${latHem}, ${Math.abs(lng).toFixed(precision)}° ${lngHem}`;
+}
+
+/**
+ * Classifies GPS horizontal accuracy radius into natural, human-friendly status wording
+ */
+export function getAccuracyBadge(accuracyMeters?: number): LocationAccuracyInfo {
+  if (typeof accuracyMeters !== 'number' || !Number.isFinite(accuracyMeters) || accuracyMeters <= 0) {
+    return { tier: 'unknown', label: 'Saved area', metersText: '' };
+  }
+  const rounded = Math.round(accuracyMeters);
+  const metersText =
+    rounded < 1000 ? `within ${rounded} m` : `within ${(rounded / 1000).toFixed(1)} km`;
+
+  if (rounded <= 40) {
+    return { tier: 'high', label: 'Exact location', metersText };
+  }
+  if (rounded <= 180) {
+    return { tier: 'medium', label: 'Nearby area', metersText };
+  }
+  return { tier: 'low', label: 'Using approximate area', metersText };
+}
+
+/**
+ * Persists user coordinates to localStorage and notifies all active views immediately
  */
 export function saveUserCoordinates(coords: UserCoordinates): void {
+  const stamped: UserCoordinates = {
+    ...coords,
+    timestamp: coords.timestamp ?? Date.now()
+  };
   try {
-    localStorage.setItem('chuse_user_coordinates', JSON.stringify(coords));
+    localStorage.setItem('chuse_user_coordinates', JSON.stringify(stamped));
   } catch (e) {
     console.warn('Could not cache coordinates', e);
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent<UserCoordinates>(LOCATION_EVENT_NAME, { detail: stamped }));
   }
 }
 
 /**
- * Retrieves the user's current GPS location via HTML5 Geolocation API
+ * Subscribes a component to live GPS / suburb coordinate updates across the app
  */
-export function requestUserLocation(): Promise<UserCoordinates> {
+export function subscribeToLocationUpdates(
+  listener: (coords: UserCoordinates) => void
+): () => void {
+  if (typeof window === 'undefined') return () => {};
+
+  const handleCustom = (e: Event) => {
+    const detail = (e as CustomEvent<UserCoordinates>).detail;
+    if (detail && typeof detail.lat === 'number' && typeof detail.lng === 'number') {
+      listener(detail);
+    }
+  };
+  const handleStorage = (e: StorageEvent) => {
+    if (e.key === 'chuse_user_coordinates') {
+      listener(getSavedOrFallbackCoordinates());
+    }
+  };
+
+  window.addEventListener(LOCATION_EVENT_NAME, handleCustom);
+  window.addEventListener('storage', handleStorage);
+  return () => {
+    window.removeEventListener(LOCATION_EVENT_NAME, handleCustom);
+    window.removeEventListener('storage', handleStorage);
+  };
+}
+
+function formatGeolocationError(error: GeolocationPositionError): Error {
+  let msg = 'Unable to retrieve location.';
+  if (error.code === error.PERMISSION_DENIED) {
+    msg = 'Location permission was denied. Please allow precise location access to see supermarkets near you.';
+  } else if (error.code === error.POSITION_UNAVAILABLE) {
+    msg = 'GPS signal is currently unavailable. Try stepping near a window or enabling Location Services.';
+  } else if (error.code === error.TIMEOUT) {
+    msg = 'GPS lock timed out. Please try again.';
+  }
+  return new Error(msg);
+}
+
+/**
+ * Multi-sample High-Accuracy GPS acquisition using watchPosition().
+ * Instead of accepting the first noisy cell-tower reading, it listens briefly
+ * for satellite/GNSS refinement, keeps the tightest accuracy (lowest meters),
+ * streams progress via `onProgress`, and exits early once locked <= desiredAccuracyMeters.
+ */
+export function requestUserLocation(options?: GPSRequestOptions): Promise<UserCoordinates> {
+  const desiredAccuracy = options?.desiredAccuracyMeters ?? 25;
+  const maxWaitMs = options?.maxWaitMs ?? 9000;
+  const allowCoarseFallback = options?.allowCoarseFallback ?? true;
+
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
       reject(new Error('Geolocation is not supported by your browser.'));
       return;
     }
 
-    navigator.geolocation.getCurrentPosition(
+    let settled = false;
+    let watchId: number | null = null;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+    let bestCoords: UserCoordinates | null = null;
+    let sampleCount = 0;
+
+    const cleanup = () => {
+      if (watchId !== null) {
+        try {
+          navigator.geolocation.clearWatch(watchId);
+        } catch {}
+        watchId = null;
+      }
+      if (timerId !== null) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+    };
+
+    const finishSuccess = (finalCoords: UserCoordinates) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      saveUserCoordinates(finalCoords);
+      resolve(finalCoords);
+    };
+
+    const finishError = (err: Error) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(err);
+    };
+
+    const tryCoarseFallback = (originalError: GeolocationPositionError) => {
+      if (!allowCoarseFallback || originalError.code === originalError.PERMISSION_DENIED) {
+        finishError(formatGeolocationError(originalError));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const coarseCoords: UserCoordinates = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: pos.coords.accuracy,
+            timestamp: pos.timestamp || Date.now(),
+            samples: 1,
+            source: 'gps'
+          };
+          finishSuccess(coarseCoords);
+        },
+        (fallbackErr) => {
+          finishError(formatGeolocationError(fallbackErr));
+        },
+        { enableHighAccuracy: false, timeout: 6000, maximumAge: 15000 }
+      );
+    };
+
+    timerId = setTimeout(() => {
+      if (bestCoords) {
+        finishSuccess(bestCoords);
+      } else {
+        cleanup();
+        if (allowCoarseFallback) {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              finishSuccess({
+                lat: pos.coords.latitude,
+                lng: pos.coords.longitude,
+                accuracy: pos.coords.accuracy,
+                timestamp: pos.timestamp || Date.now(),
+                samples: 1,
+                source: 'gps'
+              });
+            },
+            (err) => finishError(formatGeolocationError(err)),
+            { enableHighAccuracy: false, timeout: 5000, maximumAge: 15000 }
+          );
+        } else {
+          finishError(new Error('GPS lock timed out. Please try again.'));
+        }
+      }
+    }, maxWaitMs);
+
+    watchId = navigator.geolocation.watchPosition(
       (position) => {
-        const coords: UserCoordinates = {
+        if (settled) return;
+        sampleCount += 1;
+
+        const candidate: UserCoordinates = {
           lat: position.coords.latitude,
           lng: position.coords.longitude,
           accuracy: position.coords.accuracy,
+          timestamp: position.timestamp || Date.now(),
+          samples: sampleCount,
           source: 'gps'
         };
 
-        saveUserCoordinates(coords);
-        resolve(coords);
+        const candAcc = typeof candidate.accuracy === 'number' ? candidate.accuracy : Infinity;
+        const bestAcc =
+          bestCoords && typeof bestCoords.accuracy === 'number'
+            ? bestCoords.accuracy
+            : Infinity;
+
+        // Keep the most accurate sample (or accept newer reading if already within tight accuracy)
+        if (!bestCoords || candAcc < bestAcc || (candAcc <= desiredAccuracy && candAcc <= bestAcc + 5)) {
+          bestCoords = candidate;
+          saveUserCoordinates(candidate);
+          options?.onProgress?.(candidate);
+        }
+
+        // Stop early as soon as we achieve a crisp satellite lock
+        if (bestCoords && typeof bestCoords.accuracy === 'number') {
+          if (bestCoords.accuracy <= 15 || (bestCoords.accuracy <= desiredAccuracy && sampleCount >= 2)) {
+            finishSuccess(bestCoords);
+          }
+        }
       },
       (error) => {
-        let msg = 'Unable to retrieve location.';
-        if (error.code === error.PERMISSION_DENIED) {
-          msg = 'Location permission was denied. Please allow location access to see supermarkets near you.';
-        } else if (error.code === error.POSITION_UNAVAILABLE) {
-          msg = 'GPS location is currently unavailable.';
-        } else if (error.code === error.TIMEOUT) {
-          msg = 'Location request timed out. Please try again.';
+        if (bestCoords) {
+          finishSuccess(bestCoords);
+        } else {
+          cleanup();
+          tryCoarseFallback(error);
         }
-        reject(new Error(msg));
       },
       {
         enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 60000
+        timeout: maxWaitMs,
+        maximumAge: 0
       }
     );
   });
+}
+
+/**
+ * Continuous live GPS watcher that ignores noisier accuracy spikes unless the user moved.
+ * Returns a stop() cleanup function.
+ */
+export function watchUserLocation(
+  onUpdate: (coords: UserCoordinates) => void,
+  onError?: (err: Error) => void
+): () => void {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) {
+    return () => {};
+  }
+
+  let bestCoords: UserCoordinates | null = null;
+  let samples = 0;
+
+  const watchId = navigator.geolocation.watchPosition(
+    (position) => {
+      samples += 1;
+      const next: UserCoordinates = {
+        lat: position.coords.latitude,
+        lng: position.coords.longitude,
+        accuracy: position.coords.accuracy,
+        timestamp: position.timestamp || Date.now(),
+        samples,
+        source: 'gps'
+      };
+
+      if (!bestCoords) {
+        bestCoords = next;
+        saveUserCoordinates(next);
+        onUpdate(next);
+        return;
+      }
+
+      const movedMeters =
+        calculateDistanceKm(bestCoords.lat, bestCoords.lng, next.lat, next.lng) * 1000;
+      const nextAcc = next.accuracy ?? Infinity;
+      const prevAcc = bestCoords.accuracy ?? Infinity;
+
+      // Accept if tighter accuracy OR user clearly moved beyond accuracy noise
+      if (nextAcc < prevAcc || movedMeters > Math.max(30, nextAcc * 0.75)) {
+        bestCoords = next;
+        saveUserCoordinates(next);
+        onUpdate(next);
+      }
+    },
+    (error) => {
+      onError?.(formatGeolocationError(error));
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 0
+    }
+  );
+
+  return () => {
+    try {
+      navigator.geolocation.clearWatch(watchId);
+    } catch {}
+  };
+}
+
+/**
+ * Reverse-geocodes exact GPS coordinates to real South African street/suburb/postal code
+ * via the Chuse backend (/api/location/reverse) with graceful offline fallback.
+ */
+export async function reverseGeocodeCoordinates(
+  coords: UserCoordinates
+): Promise<ReverseGeocodeResult | null> {
+  const qs = `lat=${encodeURIComponent(coords.lat.toFixed(6))}&lng=${encodeURIComponent(
+    coords.lng.toFixed(6)
+  )}`;
+  const isNativeCapacitor =
+    typeof window !== 'undefined' &&
+    (window.location.protocol === 'capacitor:' ||
+      window.location.protocol === 'file:' ||
+      (window.location.protocol === 'https:' && window.location.hostname === 'localhost'));
+
+  const endpoints = isNativeCapacitor
+    ? [`https://chuse-chi.vercel.app/api/location/reverse?${qs}`]
+    : [
+        `/api/location/reverse?${qs}`,
+        `https://chuse-chi.vercel.app/api/location/reverse?${qs}`
+      ];
+
+  for (const url of endpoints) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(4500) });
+      if (!res.ok || res.headers.get('content-type')?.includes('text/html')) {
+        continue;
+      }
+      const data: ReverseGeocodeResult = await res.json();
+      if (data?.ok && (data.suburb || data.city)) {
+        return data;
+      }
+      return null;
+    } catch {
+      // Try fallback endpoint
+    }
+  }
+  return null;
+}
+
+/**
+ * Resolves GPS coordinates using live reverse geocoding (exact street/suburb/postal code)
+ * paired with the closest supermarket branch, seamlessly falling back offline to local SA_SUBURBS.
+ */
+export async function resolveLocationWithReverseGeocode(
+  coords: UserCoordinates,
+  maxMetroRadiusKm = 35
+): Promise<ResolvedLocation | null> {
+  const localResolved = resolveLocationFromCoordinates(coords, maxMetroRadiusKm);
+  const reverse = await reverseGeocodeCoordinates(coords);
+
+  if (reverse && reverse.ok) {
+    const resolvedSuburb = reverse.suburb || localResolved?.suburb || 'South Africa';
+    const resolvedProvince =
+      reverse.province || localResolved?.province || 'Gauteng';
+    const resolvedHub = reverse.city || localResolved?.hub || resolvedProvince;
+    const resolvedPostal = reverse.postalCode || localResolved?.postalCode || '';
+
+    // Enrich cached coordinates with the verified reverse-geocoded address
+    saveUserCoordinates({
+      ...coords,
+      suburbName: resolvedSuburb,
+      streetAddress: reverse.displayAddress || reverse.street || undefined,
+      city: resolvedHub,
+      province: resolvedProvince,
+      postalCode: resolvedPostal
+    });
+
+    return {
+      suburb: resolvedSuburb,
+      streetAddress: reverse.displayAddress || reverse.street || undefined,
+      postalCode: resolvedPostal,
+      province: resolvedProvince,
+      hub: resolvedHub,
+      branch: localResolved?.branch || null,
+      distanceFormatted: localResolved?.distanceFormatted,
+      isRegionalFallback: localResolved?.isRegionalFallback ?? false,
+      reverseGeocoded: true
+    };
+  }
+
+  return localResolved;
 }
 
 /**
@@ -500,9 +873,17 @@ export function getNearestBranchForStore(
 }
 
 /**
- * Generates a turn-by-turn Google Maps directions URL
+ * Generates an accurate turn-by-turn Google Maps driving directions URL
+ * (anchored to the user's exact GPS coordinates when available).
  */
-export function getGoogleMapsDirectionsUrl(branch: SupermarketBranch): string {
-  const query = encodeURIComponent(`${branch.name}, ${branch.address}`);
-  return `https://www.google.com/maps/dir/?api=1&destination=${branch.coordinates.lat},${branch.coordinates.lng}&destination_place_id=${query}`;
+export function getGoogleMapsDirectionsUrl(
+  branch: SupermarketBranch,
+  originCoords?: UserCoordinates | null
+): string {
+  const dest = `${branch.coordinates.lat},${branch.coordinates.lng}`;
+  const originParam =
+    originCoords && originCoords.source === 'gps'
+      ? `&origin=${originCoords.lat},${originCoords.lng}`
+      : '';
+  return `https://www.google.com/maps/dir/?api=1${originParam}&destination=${dest}&travelmode=driving`;
 }

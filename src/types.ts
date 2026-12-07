@@ -29,6 +29,7 @@ export interface Product {
   prices: StorePrice[]; // Store specific prices
   isPopular?: boolean;
   barcode?: string;
+  isAgeRestricted?: boolean;
 }
 
 export interface BasketItem {

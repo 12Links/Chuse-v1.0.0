@@ -222,12 +222,12 @@ export default function StatsDashboard({
   return (
     <div id="stats-dashboard-view" className="space-y-6 font-sans">
       {/* Header + Quick CTA */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border-subtle)]">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-950 font-display tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-[var(--text-primary)] font-display tracking-tight">
             Grocery Price Index
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
             Basket benchmark across all 7 major South African supermarkets
           </p>
         </div>
@@ -236,7 +236,7 @@ export default function StatsDashboard({
           <button
             type="button"
             onClick={handleAddEssentials}
-            className="min-h-[44px] px-4 rounded-xl bg-[#FFE600] hover:bg-[#F5DC00] text-slate-950 font-bold text-xs border border-amber-300/80 inline-flex items-center gap-2 cursor-pointer self-start sm:self-auto transition-all active:scale-[0.98]"
+            className="ux-btn-accent min-h-[42px] px-5 text-xs cursor-pointer self-start sm:self-auto"
           >
             <ShoppingCart className="w-4 h-4" />
             <span>Add Essential Basket ({essentialItems.length})</span>
@@ -248,19 +248,19 @@ export default function StatsDashboard({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
         <div
           id="metric-cheapest-basket"
-          className="bg-white rounded-xl p-5 border border-slate-200 shadow-2xs flex items-start gap-4"
+          className="ux-studio-card p-5 flex items-start gap-4"
         >
-          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-emerald-700 shrink-0">
+          <div className="bg-[#FFFBE6] dark:bg-[#2A2400] border border-[#E5C800]/50 rounded-2xl p-3 text-[#856800] dark:text-[#FFE600] shrink-0">
             <Award className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-xs font-semibold text-slate-500 block">
+            <span className="text-xs font-semibold text-[var(--text-secondary)] block">
               Cheapest Store Basket
             </span>
-            <span className="text-lg font-black text-slate-950 block mt-1 tabular-nums">
+            <span className="text-lg font-extrabold text-[var(--text-primary)] font-display block mt-1 tabular-nums">
               {cheapestEntry ? `${cheapestEntry.fullName} (R${cheapestEntry.value.toFixed(2)})` : 'N/A'}
             </span>
-            <span className="text-xs text-emerald-700 font-bold block mt-1 tabular-nums">
+            <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold block mt-1 tabular-nums">
               {spreadSavingsPct > 0
                 ? `Save up to ${spreadSavingsPct}% vs highest retailer`
                 : 'Lowest benchmark basket today'}
@@ -270,19 +270,19 @@ export default function StatsDashboard({
 
         <div
           id="metric-average-basket"
-          className="bg-white rounded-xl p-5 border border-slate-200 shadow-2xs flex items-start gap-4"
+          className="ux-studio-card p-5 flex items-start gap-4"
         >
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-700 shrink-0">
+          <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-2xl p-3 text-[#856800] dark:text-[#FFE600] shrink-0">
             <Target className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-xs font-semibold text-slate-500 block">
+            <span className="text-xs font-semibold text-[var(--text-secondary)] block">
               {activeTab === 'myBasket' ? 'My Basket Average' : 'Average Essential Basket'}
             </span>
-            <span className="text-lg font-black text-slate-950 block mt-1 tabular-nums">
+            <span className="text-lg font-extrabold text-[var(--text-primary)] font-display block mt-1 tabular-nums">
               R{averageValue.toFixed(2)}
             </span>
-            <span className="text-xs text-slate-600 font-semibold block mt-1">
+            <span className="text-xs text-[var(--text-secondary)] font-medium block mt-1">
               {activeTab === 'myBasket'
                 ? `Across ${basket.length} items in your cart`
                 : `Tracked across ${essentialItems.length} core SA staples`}
@@ -292,19 +292,19 @@ export default function StatsDashboard({
 
         <div
           id="metric-premium-basket"
-          className="bg-white rounded-xl p-5 border border-slate-200 shadow-2xs flex items-start gap-4"
+          className="ux-studio-card p-5 flex items-start gap-4"
         >
-          <div className="bg-slate-950 rounded-xl p-3 text-[#FFE600] shrink-0">
+          <div className="bg-black dark:bg-[#FFE600] rounded-2xl p-3 text-[#FFE600] dark:text-black shrink-0">
             <TrendingUp className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-xs font-semibold text-slate-500 block">
+            <span className="text-xs font-semibold text-[var(--text-secondary)] block">
               Highest Retailer Index
             </span>
-            <span className="text-lg font-black text-slate-950 block mt-1 tabular-nums">
+            <span className="text-lg font-extrabold text-[var(--text-primary)] font-display block mt-1 tabular-nums">
               {premiumEntry ? `${premiumEntry.fullName} (R${premiumEntry.value.toFixed(2)})` : 'N/A'}
             </span>
-            <span className="text-xs text-rose-600 font-bold block mt-1 tabular-nums">
+            <span className="text-xs text-rose-600 dark:text-rose-400 font-bold block mt-1 tabular-nums">
               {cheapestEntry && premiumEntry
                 ? `+R${(premiumEntry.value - cheapestEntry.value).toFixed(2)} spread vs cheapest`
                 : 'No spread data'}
@@ -317,19 +317,19 @@ export default function StatsDashboard({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div
           id="chart-comparison-container"
-          className="lg:col-span-2 bg-white rounded-xl p-5 sm:p-6 border border-slate-200 shadow-2xs space-y-5"
+          className="lg:col-span-2 bg-[var(--surface-elevated)] rounded-[22px] p-5 sm:p-6 border border-[var(--border-subtle)] space-y-5"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="font-extrabold text-slate-950 text-base sm:text-lg flex items-center gap-2 font-display uppercase tracking-tight">
-                <BarChart2 className="w-5 h-5 text-emerald-700 shrink-0" />
+              <h3 className="font-extrabold text-[var(--text-primary)] text-base sm:text-lg flex items-center gap-2 font-display tracking-tight">
+                <BarChart2 className="w-5 h-5 text-[#9A7B00] dark:text-[#FFE600] shrink-0" />
                 {activeTab === 'essentials'
                   ? 'Essential SA Grocery Basket Cost (ZAR)'
                   : activeTab === 'myBasket'
                   ? 'My Current Basket Across 7 Stores'
                   : 'Catalog Average Markup vs Lowest Price (%)'}
               </h3>
-              <p className="text-xs text-slate-500 font-medium mt-0.5">
+              <p className="text-xs text-[var(--text-secondary)] font-medium mt-0.5">
                 {activeTab === 'essentials'
                   ? essentialItems.map(i => i.name.split(' ').slice(0, 2).join(' ')).join(' · ')
                   : activeTab === 'myBasket'
@@ -338,15 +338,15 @@ export default function StatsDashboard({
               </p>
             </div>
 
-            <div className="flex flex-wrap bg-slate-100 p-1 rounded-lg text-xs font-bold gap-1 self-start border border-slate-200">
+            <div className="flex flex-wrap bg-[var(--surface-muted)] p-1 rounded-full text-xs font-bold gap-1 self-start border border-[var(--border-subtle)]">
               <button
                 type="button"
                 id="tab-stat-basket"
                 onClick={() => setActiveTab('essentials')}
-                className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full transition-all cursor-pointer ${
                   activeTab === 'essentials'
-                    ? 'bg-slate-950 text-[#FFE600] shadow-xs'
-                    : 'text-slate-600 hover:text-slate-950'
+                    ? 'bg-[#FFE600] text-black'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 Staples Basket
@@ -354,10 +354,10 @@ export default function StatsDashboard({
               <button
                 type="button"
                 onClick={() => setActiveTab('myBasket')}
-                className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full transition-all cursor-pointer ${
                   activeTab === 'myBasket'
-                    ? 'bg-slate-950 text-[#FFE600] shadow-xs'
-                    : 'text-slate-600 hover:text-slate-950'
+                    ? 'bg-[#FFE600] text-black'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 My Basket ({basket.length})
@@ -366,10 +366,10 @@ export default function StatsDashboard({
                 type="button"
                 id="tab-stat-markup"
                 onClick={() => setActiveTab('markup')}
-                className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full transition-all cursor-pointer ${
                   activeTab === 'markup'
-                    ? 'bg-slate-950 text-[#FFE600] shadow-xs'
-                    : 'text-slate-600 hover:text-slate-950'
+                    ? 'bg-[#FFE600] text-black'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 Avg Markups
@@ -378,11 +378,11 @@ export default function StatsDashboard({
           </div>
 
           {activeTab === 'myBasket' && myBasketStoreData.length === 0 ? (
-            <div className="h-[280px] flex flex-col items-center justify-center text-center bg-slate-50 border border-dashed border-slate-200 rounded-xl p-6 space-y-2">
-              <ShoppingBag className="w-8 h-8 text-slate-300" />
-              <p className="text-sm font-bold text-slate-700">Your basket is currently empty</p>
-              <p className="text-xs text-slate-500 max-w-xs">
-                Add items from Groceries or tap "Add Essential Basket" above to compare your personal cart across all 7 retailers.
+            <div className="h-[280px] flex flex-col items-center justify-center text-center bg-[var(--surface-muted)] border border-dashed border-[var(--border-subtle)] rounded-2xl p-6 space-y-2">
+              <ShoppingBag className="w-8 h-8 text-[var(--text-secondary)] opacity-60" />
+              <p className="text-sm font-bold text-[var(--text-primary)]">Your basket is currently empty</p>
+              <p className="text-xs text-[var(--text-secondary)] max-w-xs">
+                Add items from Groceries or tap &ldquo;Add Essential Basket&rdquo; above to compare your cart across all 7 retailers.
               </p>
             </div>
           ) : (
@@ -392,28 +392,28 @@ export default function StatsDashboard({
                   data={activeTab === 'markup' ? storeMarkups : activeBasketDataset}
                   margin={{ top: 12, right: 12, left: 0, bottom: 8 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-subtle)" />
                   <XAxis
                     dataKey="shortName"
                     tickLine={false}
                     axisLine={false}
-                    tick={{ fontSize: 11, fill: '#475569', fontWeight: 700 }}
+                    tick={{ fontSize: 11, fill: 'var(--text-secondary)', fontWeight: 700 }}
                     dy={6}
                   />
                   <YAxis
                     tickLine={false}
                     axisLine={false}
-                    tick={{ fontSize: 11, fill: '#64748B', fontWeight: 600 }}
+                    tick={{ fontSize: 11, fill: 'var(--text-secondary)', fontWeight: 600 }}
                     tickFormatter={(val) =>
                       activeTab === 'markup' ? `${val}%` : `R${Math.round(Number(val))}`
                     }
                     width={52}
                   />
                   <Tooltip
-                    cursor={{ fill: '#F1F5F9' }}
+                    cursor={{ fill: 'var(--surface-muted)', opacity: 0.5 }}
                     content={<ChartTooltip unit={activeTab === 'markup' ? 'PCT' : 'ZAR'} />}
                   />
-                  <Bar dataKey="value" radius={[8, 8, 0, 0]} maxBarSize={48}>
+                  <Bar dataKey="value" radius={[10, 10, 0, 0]} maxBarSize={48}>
                     {(activeTab === 'markup' ? storeMarkups : activeBasketDataset).map((entry) => (
                       <Cell key={entry.storeId} fill={entry.color} />
                     ))}
@@ -425,14 +425,14 @@ export default function StatsDashboard({
 
           {/* Included Essentials Pill Strip */}
           {activeTab === 'essentials' && essentialItems.length > 0 && (
-            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
-              <span className="text-[10.5px] font-bold text-slate-500 uppercase tracking-wider mr-1">
+            <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-1.5">
+              <span className="text-[10.5px] font-bold text-[var(--text-secondary)] uppercase tracking-wider mr-1">
                 Tracked Staples:
               </span>
               {essentialItems.map(item => (
                 <span
                   key={item.id}
-                  className="text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-0.5 rounded-full"
+                  className="text-[11px] font-semibold bg-[var(--surface-muted)] text-[var(--text-primary)] border border-[var(--border-subtle)] px-2.5 py-0.5 rounded-full"
                 >
                   {item.name}
                 </span>
@@ -443,32 +443,32 @@ export default function StatsDashboard({
 
         {/* Consumer Tips & Analytics Sidebar */}
         <div className="space-y-5">
-          <div className="bg-slate-950 text-white rounded-xl p-5 shadow-xs space-y-4 border border-slate-800">
-            <h4 className="font-extrabold text-base flex items-center gap-1.5 text-[#FFE600] font-display uppercase tracking-tight">
+          <div className="bg-[#0B0D12] text-white rounded-[22px] p-5 space-y-4 border border-white/10">
+            <h4 className="font-extrabold text-base flex items-center gap-1.5 text-[#FFE600] font-display tracking-tight">
               <Info className="w-5 h-5 shrink-0" />
               SA Budgeting Insights
             </h4>
 
-            <div className="space-y-3 text-xs text-slate-300 leading-relaxed font-medium">
-              <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800">
-                <span className="text-white font-extrabold flex items-center gap-1.5 mb-1">
+            <div className="space-y-3 text-xs text-white/75 leading-relaxed font-medium">
+              <div className="bg-white/[0.05] p-3.5 rounded-2xl border border-white/10">
+                <span className="text-white font-bold flex items-center gap-1.5 mb-1">
                   <Lightbulb className="w-4 h-4 text-[#FFE600] shrink-0" />
-                  <span>Smart Shopper & Xtra Savings</span>
+                  <span>Smart Shopper &amp; Xtra Savings</span>
                 </span>
-                Checkers Xtra Savings and Pick n Pay Smart Shopper cards unlock instant shelf markdowns up to 20%. Link your cards in Settings!
+                Checkers Xtra Savings and Pick n Pay Smart Shopper cards apply instant shelf markdowns of up to 20%. Link your cards in Settings to include member pricing.
               </div>
 
-              <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800">
-                <span className="text-white font-extrabold flex items-center gap-1.5 mb-1">
+              <div className="bg-white/[0.05] p-3.5 rounded-2xl border border-white/10">
+                <span className="text-white font-bold flex items-center gap-1.5 mb-1">
                   <ShoppingBag className="w-4 h-4 text-emerald-400 shrink-0" />
                   <span>Fresh Produce Rule</span>
                 </span>
-                Woolworths leads on shelf life while Food Lover's Market regularly undercuts national chains on seasonal produce bundles.
+                Woolworths leads on shelf life while Food Lover&apos;s Market regularly undercuts national chains on seasonal produce bundles.
               </div>
 
-              <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800">
-                <span className="text-white font-extrabold flex items-center gap-1.5 mb-1">
-                  <Package className="w-4 h-4 text-amber-400 shrink-0" />
+              <div className="bg-white/[0.05] p-3.5 rounded-2xl border border-white/10">
+                <span className="text-white font-bold flex items-center gap-1.5 mb-1">
+                  <Package className="w-4 h-4 text-[#FFE600] shrink-0" />
                   <span>Bulk Staples Deals</span>
                 </span>
                 Maize meal, sunflower oil, flour, and sugar consistently track lowest in bulk packs at Boxer and Shoprite.
@@ -478,18 +478,18 @@ export default function StatsDashboard({
 
           <div
             id="bargain-meter-box"
-            className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-5 space-y-3"
+            className="ux-studio-card p-5 space-y-3"
           >
-            <h4 className="font-extrabold text-emerald-950 text-sm flex items-center gap-1.5">
-              <ThumbsUp className="w-4 h-4 text-emerald-700" />
-              Inflation Bargain Meter
+            <h4 className="font-extrabold text-[var(--text-primary)] text-sm flex items-center gap-1.5 font-display">
+              <ThumbsUp className="w-4 h-4 text-[#9A7B00] dark:text-[#FFE600]" />
+              Weekly Price Spread
             </h4>
-            <p className="text-xs text-emerald-900/80 font-medium leading-relaxed">
-              Comparing across all 7 SA retailers unlocks meaningful weekly savings when promo flyers rotate every Thursday.
+            <p className="text-xs text-[var(--text-secondary)] font-medium leading-relaxed">
+              Comparing across all 7 SA retailers lowers weekly spend as promo flyers rotate every Thursday.
             </p>
-            <div className="bg-white rounded-lg p-3 border border-emerald-200 flex items-center justify-between text-xs">
-              <span className="font-bold text-slate-600">Current Spread:</span>
-              <span className="text-emerald-700 font-black tabular-nums">
+            <div className="bg-[var(--surface-elevated)] rounded-2xl p-3 border border-[var(--border-subtle)] flex items-center justify-between text-xs">
+              <span className="font-semibold text-[var(--text-secondary)]">Current Spread:</span>
+              <span className="text-[#856800] dark:text-[#FFE600] font-black tabular-nums">
                 {spreadSavingsPct > 0 ? `Up to ${spreadSavingsPct}% Savings` : 'Live Index Active'}
               </span>
             </div>

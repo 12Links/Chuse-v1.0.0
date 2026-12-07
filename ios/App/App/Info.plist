@@ -47,5 +47,12 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Chuse uses your precise GPS location to find exact distances to nearby South African supermarkets and delivery availability in your suburb.</string>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>NearbyStoresPrecision</key>
+		<string>Precise location allows Chuse to calculate exact meter-level distances to nearby supermarkets.</string>
+	</dict>
 </dict>
 </plist>

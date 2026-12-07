@@ -1,6 +1,27 @@
 import { supabase } from './supabase';
 
-const API_BASE_URL = '';
+export const PRODUCTION_APP_URL = 'https://chuse-chi.vercel.app';
+
+function resolveApiBaseUrl(): string {
+  const envBase = (import.meta as any)?.env?.VITE_API_BASE_URL;
+  if (typeof envBase === 'string' && envBase.trim()) {
+    return envBase.trim().replace(/\/+$/, '');
+  }
+  if (typeof window !== 'undefined') {
+    const { protocol, hostname } = window.location;
+    // Capacitor Android/iOS WebView or file:// builds need the hosted Vercel API origin
+    if (
+      protocol === 'capacitor:' ||
+      protocol === 'file:' ||
+      (protocol === 'https:' && hostname === 'localhost')
+    ) {
+      return PRODUCTION_APP_URL;
+    }
+  }
+  return '';
+}
+
+const API_BASE_URL = resolveApiBaseUrl();
 
 /**
  * Make an authenticated request to the backend API with Supabase access token
@@ -24,10 +45,21 @@ export async function apiRequest(
       ...options.headers,
     };
 
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    let response = await fetch(`${API_BASE_URL}${endpoint}`, {
       ...options,
       headers,
     });
+
+    // If relative request hit a static SPA shell or failed locally, retry against production Vercel API
+    if (
+      !API_BASE_URL &&
+      (!response.ok || response.headers.get('content-type')?.includes('text/html'))
+    ) {
+      response = await fetch(`${PRODUCTION_APP_URL}${endpoint}`, {
+        ...options,
+        headers,
+      });
+    }
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));

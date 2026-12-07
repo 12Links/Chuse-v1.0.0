@@ -20,6 +20,10 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import {
+  DELIVERY_FEES_ZAR as DELIVERY_FEES,
+  LOYALTY_PROGRAM_LABELS as LOYALTY_LABELS,
+} from '../features/basket/basketUtils';
 
 interface BasketOptimizerProps {
   products: Product[];
@@ -52,25 +56,6 @@ interface BackendOptimizationResult {
     allocations: OptimizedSplitAllocation[];
   } | null;
 }
-
-// Standard SA on-demand delivery fees (ZAR)
-const DELIVERY_FEES: Record<string, number> = {
-  checkers: 35.0,   // Sixty60
-  pnp: 35.0,        // Pick n Pay asap!
-  woolworths: 45.0, // Woolies Dash
-  spar: 35.0,       // SPAR2U
-  shoprite: 35.0,   // Sixty60 / Shoprite delivery
-  foodlovers: 40.0,
-  boxer: 35.0
-};
-
-const LOYALTY_LABELS: Record<string, string> = {
-  checkers: 'Checkers Xtra Savings',
-  pnp: 'Smart Shopper',
-  woolworths: 'W-Rewards',
-  spar: 'SPAR Rewards',
-  shoprite: 'Shoprite Xtra Savings'
-};
 
 const STORE_PILL_STYLES: Record<StoreId, string> = {
   checkers: 'bg-[#006A4E] text-white',
@@ -342,7 +327,7 @@ export default function BasketOptimizer({
   // Copy / Share formatted shopping list for WhatsApp
   const handleShareList = async () => {
     if (activeStoreTotals.length === 0) return;
-    const lines: string[] = ['*chuse. Smart Shopping List 🇿🇦*', ''];
+    const lines: string[] = ['*chuse. Shopping List 🇿🇦*', ''];
 
     if (useSplitShopping) {
       lines.push(`*Mode:* Multi-Store Split (${uniqueSplitStores.length} stops)`);
@@ -410,8 +395,8 @@ export default function BasketOptimizer({
           <ShoppingBag className="w-10 h-10" />
         </div>
         <h3 className="text-xl font-black text-slate-800 mb-1">Your Basket is Empty</h3>
-        <p className="text-sm text-slate-500 max-w-sm mb-6 font-semibold">
-          Start browsing the SA Catalog or specials to add items and compare checkout totals across all 7 retailers in real-time.
+        <p className="text-sm text-slate-500 max-w-sm mb-6 font-medium">
+          Browse groceries or specials to add items and compare basket totals across all 7 South African supermarkets.
         </p>
       </div>
     );
@@ -910,7 +895,7 @@ export default function BasketOptimizer({
 
             <div className="bg-white rounded-2xl p-4 divide-y divide-slate-100 shadow-sm border border-amber-200">
               <div className="flex justify-between py-2 text-xs font-bold text-slate-400 uppercase tracking-wider">
-                <span>Smart Split Total:</span>
+                <span>Split Basket Total:</span>
                 <span className="font-sans text-amber-700 text-sm font-extrabold">
                   R {idealSplitTotal.toFixed(2)}
                 </span>
@@ -952,7 +937,7 @@ export default function BasketOptimizer({
               onClick={() => setUseSplitShopping(!useSplitShopping)}
               className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-black text-black bg-[#FFE600] hover:bg-yellow-400 active:scale-[0.98] transition-all py-3.5 rounded-full shadow-xs cursor-pointer"
             >
-              {useSplitShopping ? 'Hide Split Shopping Map' : 'Show Smart Split Shopping Map'}
+              {useSplitShopping ? 'Hide Split Shopping Breakdown' : 'Show Split Shopping Breakdown'}
               <ChevronRight
                 className={`w-4 h-4 transition-transform ${useSplitShopping ? 'rotate-90' : ''}`}
               />

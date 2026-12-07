@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """
 Purges crowdsourced OpenFoodFacts hand/aisle photos and upgrades every SKU
 in synced_products.json & src/data/initialProducts.json to clean studio packshots.

@@ -142,7 +142,7 @@ export function generateReceiptPdf(receipt: ChuseReceipt): jsPDF {
   doc.setFontSize(6.5);
   doc.text('THANK YOU FOR USING CHUSE', centerX, y, { align: 'center' });
   y += 3.5;
-  doc.text('AUDIT SHELF PRICES AT CHUSE-CHI.VERCEL.APP', centerX, y, { align: 'center' });
+  doc.text('COMPARE GROCERY PRICES AT CHUSE-CHI.VERCEL.APP', centerX, y, { align: 'center' });
   y += 5;
 
   // Pseudo Barcode representation

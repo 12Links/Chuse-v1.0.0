@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
   MapPin,
-  X,
   Search,
   Check,
   Truck,
@@ -10,21 +9,27 @@ import {
   Navigation,
   ArrowRight
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import {
   requestUserLocation,
   findNearestBranches,
   getSavedOrFallbackCoordinates,
   saveUserCoordinates,
   resolveLocationFromCoordinates,
+  resolveLocationWithReverseGeocode,
+  subscribeToLocationUpdates,
+  getAccuracyBadge,
   searchSuburbs,
   SA_SUBURBS,
   SA_PROVINCES,
   SuburbEntry,
-  BranchWithDistance
+  BranchWithDistance,
+  UserCoordinates
 } from '../lib/locationService';
 import { RETAILER_THEMES } from '../lib/retailerTokens';
 import { SUPERMARKET_BRANCHES } from '../data/supermarketBranches';
+import { ResponsiveModal } from './ui/responsive-modal';
+import { triggerHaptic } from '../lib/haptics';
 
 export interface FulfillmentSettings {
   suburb: string;
@@ -61,6 +66,10 @@ export function FulfillmentModal({
 
   // GPS State
   const [isLocating, setIsLocating] = useState(false);
+  const [gpsCoords, setGpsCoords] = useState<UserCoordinates>(() =>
+    getSavedOrFallbackCoordinates()
+  );
+  const [gpsStatusText, setGpsStatusText] = useState<string>('');
   const [nearbyBranches, setNearbyBranches] = useState<BranchWithDistance[]>(() => {
     const coords = getSavedOrFallbackCoordinates();
     return findNearestBranches(coords, { maxDistanceKm: 35, limit: 3, fallbackToNearest: true });
@@ -74,9 +83,16 @@ export function FulfillmentModal({
     setSelectedMode(settings.mode);
     setCustomProvince(settings.province || 'KwaZulu-Natal');
     const coords = getSavedOrFallbackCoordinates();
+    setGpsCoords(coords);
     setNearbyBranches(
       findNearestBranches(coords, { maxDistanceKm: 35, limit: 3, fallbackToNearest: true })
     );
+    return subscribeToLocationUpdates((nextCoords) => {
+      setGpsCoords(nextCoords);
+      setNearbyBranches(
+        findNearestBranches(nextCoords, { maxDistanceKm: 35, limit: 3, fallbackToNearest: true })
+      );
+    });
   }, [isOpen, settings]);
 
   useEffect(() => {
@@ -98,17 +114,21 @@ export function FulfillmentModal({
     let final: FulfillmentSettings;
 
     if (branch) {
-      saveUserCoordinates({
-        lat: branch.coordinates.lat,
-        lng: branch.coordinates.lng,
-        suburbName: branch.suburb,
-        source: 'saved'
-      });
+      // Preserve live GPS coordinates if already locked so distances to other stores stay accurate
+      const currentCoords = getSavedOrFallbackCoordinates();
+      if (currentCoords.source !== 'gps') {
+        saveUserCoordinates({
+          lat: branch.coordinates.lat,
+          lng: branch.coordinates.lng,
+          suburbName: branch.suburb,
+          source: 'saved'
+        });
+      }
       final = {
-        suburb: branch.suburb,
-        postalCode: branch.postalCode,
-        province: branch.province,
-        hub: branch.city,
+        suburb: currentCoords.source === 'gps' && currentCoords.suburbName ? currentCoords.suburbName : branch.suburb,
+        postalCode: currentCoords.postalCode || branch.postalCode,
+        province: currentCoords.province || branch.province,
+        hub: currentCoords.city || branch.city,
         mode: selectedMode,
         activeStoreBranchId: branch.id,
         activeStoreBranchName: branch.name,
@@ -169,8 +189,27 @@ export function FulfillmentModal({
   const handleDetectGPS = async () => {
     setIsLocating(true);
     setGpsError(null);
+    setGpsStatusText('Finding area...');
     try {
-      const coords = await requestUserLocation();
+      const coords = await requestUserLocation({
+        desiredAccuracyMeters: 20,
+        maxWaitMs: 10000,
+        allowCoarseFallback: true,
+        onProgress: (liveCoords) => {
+          setGpsCoords(liveCoords);
+          setGpsStatusText('Pinpointing area...');
+          setNearbyBranches(
+            findNearestBranches(liveCoords, {
+              maxDistanceKm: 35,
+              limit: 3,
+              fallbackToNearest: true
+            })
+          );
+        }
+      });
+
+      setGpsStatusText('Checking suburb...');
+      setGpsCoords(coords);
       const branches = findNearestBranches(coords, {
         maxDistanceKm: 35,
         limit: 3,
@@ -178,7 +217,10 @@ export function FulfillmentModal({
       });
       setNearbyBranches(branches);
 
-      const resolved = resolveLocationFromCoordinates(coords, 35);
+      const resolved =
+        (await resolveLocationWithReverseGeocode(coords, 35)) ||
+        resolveLocationFromCoordinates(coords, 35);
+
       if (resolved) {
         const autoApplied: FulfillmentSettings = {
           ...tempSettings,
@@ -193,330 +235,322 @@ export function FulfillmentModal({
         };
         setTempSettings(autoApplied);
         onSave(autoApplied);
-        setTimeout(() => {
-          onClose();
-        }, 500);
+        setGpsCoords(getSavedOrFallbackCoordinates());
       } else {
-        setGpsError('Could not match your GPS coordinates to a South African region. Please search or enter your town below.');
+        setGpsError('Could not match your location to a South African area. Search or type your town below.');
       }
     } catch (err: any) {
-      setGpsError(err.message || 'Could not access GPS location.');
+      setGpsError(err.message || 'Could not access your location.');
     } finally {
       setIsLocating(false);
+      setGpsStatusText('');
     }
   };
 
+  const accuracyInfo = getAccuracyBadge(gpsCoords.accuracy);
+  const resolvedLocationName = gpsCoords.streetAddress || gpsCoords.suburbName;
+
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4">
-        {/* Backdrop */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-          className="fixed inset-0 bg-black/60 backdrop-blur-xs"
-        />
-
-        {/* Modal Window */}
-        <motion.div
-          initial={{ scale: 0.96, opacity: 0, y: 10 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          exit={{ scale: 0.96, opacity: 0, y: 10 }}
-          className="bg-white rounded-2xl max-w-lg w-full max-h-[90dvh] overflow-hidden shadow-xl relative z-10 border border-slate-200 flex flex-col font-sans"
-        >
-          {/* Header */}
-          <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
-            <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-[#FFE600] flex items-center justify-center text-slate-950 font-bold border border-amber-300/60">
-                <MapPin className="w-5 h-5 text-slate-900" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-950 font-display tracking-tight leading-snug">
-                  Choose Fulfillment & Store
-                </h3>
-                <p className="text-xs text-slate-500 font-sans">
-                  Prices adjust to your town and delivery mode
-                </p>
-              </div>
+    <ResponsiveModal
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      maxWidthClass="sm:max-w-lg"
+      title={
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-[var(--surface-muted)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-primary)] shrink-0">
+            <MapPin className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+          </div>
+          <div>
+            <span className="block text-base font-bold text-[var(--text-primary)] font-display leading-snug">
+              Area &amp; Pricing Mode
+            </span>
+            <span className="block text-xs font-normal text-[var(--text-secondary)]">
+              Compare delivery app or in-store shelf prices for your area
+            </span>
+          </div>
+        </div>
+      }
+      bodyClassName="p-4 sm:p-5 space-y-5 font-sans"
+      footer={
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-xs text-[var(--text-secondary)] font-sans truncate">
+            Area: <strong className="text-[var(--text-primary)]">{tempSettings.suburb}</strong>{' '}
+            {tempSettings.distanceFormatted && (
+              <span className="text-emerald-700 dark:text-emerald-400 font-semibold tabular-nums">
+                ({tempSettings.distanceFormatted})
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light');
+              handleApply();
+            }}
+            className="ux-btn-accent min-h-[42px] px-5 text-xs cursor-pointer shrink-0"
+          >
+            Apply Settings
+          </button>
+        </div>
+      }
+    >
+      {/* 1. Calm Location Card (toned down neutral surface, zero alarming red pills) */}
+      <div className="p-3.5 bg-[var(--surface-muted)] border border-[var(--border-subtle)] rounded-xl space-y-3">
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-slate-950 text-[#FFE600] flex items-center justify-center shrink-0 mt-0.5">
+              <Navigation className="w-3.5 h-3.5" />
             </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-11 h-11 rounded-xl bg-white border border-slate-200 hover:border-slate-300 active:scale-95 flex items-center justify-center text-slate-500 hover:text-slate-950 cursor-pointer transition-all shrink-0"
-              aria-label="Close"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <div className="min-w-0">
+              <span className="text-xs font-bold text-[var(--text-primary)] block leading-tight">
+                {gpsCoords.source === 'gps' && resolvedLocationName
+                  ? accuracyInfo.tier === 'low'
+                    ? `Approximate area · ${resolvedLocationName}`
+                    : resolvedLocationName
+                  : 'Find closest supermarkets'}
+              </span>
+              <span className="text-[11px] text-[var(--text-secondary)] block leading-snug mt-0.5">
+                {gpsCoords.source === 'gps'
+                  ? accuracyInfo.tier === 'high'
+                    ? 'Exact location active for nearby branches'
+                    : 'Using approximate area — tap Use exact location to refine'
+                  : 'Use your location for branch distances and delivery availability'}
+              </span>
+            </div>
           </div>
 
-          <div className="p-4 sm:p-5 overflow-y-auto space-y-5">
-            {/* 1. GPS Auto-Locate Hero Card */}
-            <div className="p-3.5 bg-gradient-to-r from-amber-50/80 to-yellow-50 border border-amber-200/80 rounded-xl space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-slate-950 text-[#FFE600] flex items-center justify-center shadow-xs">
-                    <Navigation className="w-3.5 h-3.5" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-black text-slate-950 block leading-tight">
-                      Find Closest Supermarkets
-                    </span>
-                    <span className="text-[10px] text-slate-500 font-sans">
-                      Uses browser GPS to calculate exact store distances across SA
-                    </span>
-                  </div>
-                </div>
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light');
+              handleDetectGPS();
+            }}
+            disabled={isLocating}
+            className="ux-btn-primary px-3.5 min-h-[36px] text-xs cursor-pointer disabled:opacity-50 shrink-0"
+          >
+            <Navigation className={`w-3 h-3 text-[#FFE600] ${isLocating ? 'animate-spin' : ''}`} />
+            <span>{isLocating ? (gpsStatusText || 'Locating...') : 'Use exact location'}</span>
+          </button>
+        </div>
 
-                <button
-                  type="button"
-                  onClick={handleDetectGPS}
-                  disabled={isLocating}
-                  className="px-3 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-900 text-[#FFE600] font-black text-xs font-sans flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
-                >
-                  <Navigation className={`w-3 h-3 ${isLocating ? 'animate-spin' : ''}`} />
-                  <span>{isLocating ? 'Locating...' : 'Use My GPS'}</span>
-                </button>
-              </div>
+        {gpsError && (
+          <div className="text-[11px] text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 p-2.5 rounded-lg border border-amber-200 dark:border-amber-800">
+            {gpsError}
+          </div>
+        )}
 
-              {gpsError && (
-                <div className="text-[11px] text-rose-700 bg-rose-50 p-2 rounded border border-rose-200">
-                  {gpsError}
-                </div>
-              )}
-
-              {/* Closest Supermarket Quick List */}
-              {nearbyBranches.length > 0 && (
-                <div className="space-y-1.5 pt-1 border-t border-amber-200/60">
-                  <span className="text-xs font-bold text-slate-600 font-sans block">
-                    {isShowingRegionalFallback
-                      ? 'Closest Regional Supermarkets (Outside 35 km Metro Radius):'
-                      : 'Closest Supermarkets Around You:'}
-                  </span>
-                  <div className="grid grid-cols-1 gap-1.5">
-                    {nearbyBranches.map((br) => {
-                      const theme = RETAILER_THEMES[br.storeId];
-                      return (
-                        <div
-                          key={br.id}
-                          onClick={() => handleApply(undefined, br)}
-                          className="p-2 bg-white rounded-lg border border-slate-200 hover:border-slate-400 flex items-center justify-between gap-2 cursor-pointer transition-all hover:bg-slate-50 shadow-2xs group"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className={`text-[9px] font-sans font-bold uppercase px-1.5 py-0.2 rounded shrink-0 ${theme?.badgeBg || 'bg-slate-950'} ${theme?.badgeText || 'text-white'}`}>
-                              {theme?.shortName || br.storeId}
-                            </span>
-                            <div className="min-w-0">
-                              <span className="text-xs font-bold text-slate-900 truncate block group-hover:text-black font-sans">
-                                {br.name}
-                              </span>
-                              <span className="text-[10px] text-slate-500 font-sans flex items-center gap-1">
-                                <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                                <span>{br.distanceFormatted} away • {br.suburb}, {br.province}</span>
-                              </span>
-                            </div>
-                          </div>
-
-                          <span className="text-[11px] font-sans font-bold text-slate-700 group-hover:text-black shrink-0 flex items-center gap-1">
-                            Select <ArrowRight className="w-3 h-3" />
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {onOpenNearbyStores && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onOpenNearbyStores();
-                      }}
-                      className="text-xs font-semibold text-slate-800 hover:text-black hover:underline flex items-center gap-1 pt-1 cursor-pointer font-sans"
-                    >
-                      <span>Explore all {SUPERMARKET_BRANCHES.length} supermarkets on live radar</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* 2. Mode Toggle: Delivery App vs In-Store */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700 font-sans block">
-                1. Select Pricing Model
-              </label>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                {/* Delivery App Card */}
-                <button
-                  type="button"
-                  onClick={() => setSelectedMode('deliveryApp')}
-                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer relative ${
-                    selectedMode === 'deliveryApp'
-                      ? 'border-[#004D40] bg-[#004D40]/5 ring-2 ring-[#004D40]/20'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-1.5">
-                      <Truck className="w-4 h-4 text-[#008374]" />
-                      <span className="text-xs font-black text-slate-950">
-                        Delivery Apps
+        {/* Closest Supermarket Quick List */}
+        {nearbyBranches.length > 0 && (
+          <div className="space-y-1.5 pt-2 border-t border-[var(--border-subtle)]">
+            <span className="text-[11px] font-semibold text-[var(--text-secondary)] block">
+              {isShowingRegionalFallback
+                ? 'Closest regional supermarkets (outside 35 km radius):'
+                : 'Closest supermarkets near you:'}
+            </span>
+            <div className="grid grid-cols-1 gap-1.5">
+              {nearbyBranches.map((br) => {
+                const theme = RETAILER_THEMES[br.storeId];
+                return (
+                  <button
+                    type="button"
+                    key={br.id}
+                    onClick={() => handleApply(undefined, br)}
+                    className="w-full text-left p-2.5 bg-[var(--surface-elevated)] rounded-xl border border-[var(--border-subtle)] hover:border-slate-400 flex items-center justify-between gap-2 cursor-pointer transition-all group"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded shrink-0 ${theme?.badgeBg || 'bg-slate-950'} ${theme?.badgeText || 'text-white'}`}
+                      >
+                        {theme?.shortName || br.storeId}
                       </span>
-                    </div>
-                    {selectedMode === 'deliveryApp' && (
-                      <Check className="w-3.5 h-3.5 text-[#004D40] stroke-[3]" />
-                    )}
-                  </div>
-                  <p className="text-[11px] text-slate-600 leading-tight font-sans">
-                    Checkers Sixty60 & PnP ASAP! prices & live app promos
-                  </p>
-                  <span className="inline-block mt-2 px-1.5 py-0.5 rounded text-[10px] font-sans font-bold bg-[#FFE600] text-black">
-                    60-Min Ready
-                  </span>
-                </button>
-
-                {/* In-Store Card */}
-                <button
-                  type="button"
-                  onClick={() => setSelectedMode('inStore')}
-                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer relative ${
-                    selectedMode === 'inStore'
-                      ? 'border-slate-950 bg-slate-950/5 ring-2 ring-slate-950/20'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-1.5">
-                      <Store className="w-4 h-4 text-slate-700" />
-                      <span className="text-xs font-black text-slate-950 font-sans">
-                        In-Store Shelf
-                      </span>
-                    </div>
-                    {selectedMode === 'inStore' && (
-                      <Check className="w-3.5 h-3.5 text-slate-950 stroke-[3]" />
-                    )}
-                  </div>
-                  <p className="text-[11px] text-slate-600 leading-tight font-sans">
-                    Hypermarket & Supermarket physical aisle prices
-                  </p>
-                  <span className="inline-block mt-2 px-1.5 py-0.5 rounded text-[10px] font-sans font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                    Walk-in Shelf
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            {/* 3. Suburb & Regional Town Search */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700 font-sans block">
-                2. Suburb, Town or Delivery Destination
-              </label>
-
-              <div className="relative">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search town, suburb, or postal code (e.g. Ladysmith, KZN, 3370)..."
-                  className="w-full min-h-[44px] pl-10 pr-3 py-2 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 focus:bg-white transition-colors"
-                />
-              </div>
-
-              {/* Suburb list */}
-              <div className="max-h-44 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl bg-white mt-2">
-                {filteredSuburbs.map((item) => {
-                  const isCurrent = tempSettings.suburb === item.suburb;
-                  return (
-                    <div
-                      key={`${item.suburb}-${item.postalCode}`}
-                      onClick={() => handleApply(item)}
-                      className={`p-2.5 sm:p-3 flex items-center justify-between hover:bg-slate-50 cursor-pointer transition-colors ${
-                        isCurrent ? 'bg-slate-50 font-bold' : ''
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <MapPin className={`w-3.5 h-3.5 shrink-0 ${isCurrent ? 'text-rose-600' : 'text-slate-400'}`} />
-                        <div>
-                          <div className="text-xs font-bold text-slate-900 font-sans">
-                            {item.suburb}{' '}
-                            <span className="text-[10px] font-sans font-medium text-slate-500">
-                              ({item.postalCode})
-                            </span>
-                          </div>
-                          <div className="text-[10px] text-slate-500 font-sans">
-                            {item.hub} • {item.province}
-                          </div>
-                        </div>
-                      </div>
-
-                      {isCurrent ? (
-                        <span className="text-xs font-sans font-bold text-[#004D40] flex items-center gap-1">
-                          <Check className="w-3.5 h-3.5" />
-                          Selected
+                      <div className="min-w-0">
+                        <span className="text-xs font-bold text-[var(--text-primary)] truncate block">
+                          {br.name}
                         </span>
-                      ) : (
-                        <ChevronRight className="w-3.5 h-3.5 text-slate-300" />
-                      )}
+                        <span className="text-[10.5px] text-[var(--text-secondary)] flex items-center gap-1 tabular-nums">
+                          <MapPin className="w-3 h-3 shrink-0 opacity-70" />
+                          <span className="truncate">
+                            {br.distanceFormatted} · {br.suburb}, {br.province}
+                          </span>
+                        </span>
+                      </div>
                     </div>
-                  );
-                })}
 
-                {filteredSuburbs.length === 0 && (
-                  <div className="p-4 text-center space-y-3 bg-slate-50/70">
-                    <p className="text-xs text-slate-600 font-sans">
-                      <span className="font-bold text-slate-900">"{trimmedQuery}"</span> isn't in our quick directory yet — you can still set it as your town below.
-                    </p>
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-2">
-                      <select
-                        value={customProvince}
-                        onChange={(e) => setCustomProvince(e.target.value)}
-                        aria-label="Select province for custom location"
-                        className="w-full sm:w-auto bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-slate-950"
-                      >
-                        {SA_PROVINCES.map((prov) => (
-                          <option key={prov} value={prov}>
-                            {prov}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        onClick={handleApplyCustomTown}
-                        className="w-full sm:w-auto px-3 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 text-[#FFE600] text-xs font-bold cursor-pointer transition-colors"
-                      >
-                        Use "{trimmedQuery}"
-                      </button>
+                    <span className="text-[11px] font-bold text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] shrink-0 flex items-center gap-1">
+                      Select <ArrowRight className="w-3 h-3" />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {onOpenNearbyStores && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenNearbyStores();
+                }}
+                className="text-xs font-semibold text-[var(--text-primary)] hover:underline flex items-center gap-1 pt-1 cursor-pointer"
+              >
+                <span>View all {SUPERMARKET_BRANCHES.length} nearby stores</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* 2. Tactile Animated Toggle: Delivery Apps vs In-Store Shelf */}
+      <div className="space-y-2.5">
+        <label className="text-xs font-bold text-[var(--text-primary)] block">
+          1. Pricing mode
+        </label>
+
+        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[var(--surface-muted)] border border-[var(--border-subtle)] relative">
+          {(
+            [
+              {
+                id: 'deliveryApp' as const,
+                title: 'Delivery Apps',
+                sub: 'Checkers Sixty60, PnP ASAP! & Dash',
+                icon: Truck,
+              },
+              {
+                id: 'inStore' as const,
+                title: 'In-Store Shelf',
+                sub: 'Walk-in shelf & loyalty specials',
+                icon: Store,
+              },
+            ] as const
+          ).map(({ id, title, sub, icon: Icon }) => {
+            const active = selectedMode === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  triggerHaptic('light');
+                  setSelectedMode(id);
+                }}
+                className="relative p-3 rounded-lg text-left cursor-pointer transition-colors"
+              >
+                {active && (
+                  <motion.div
+                    layoutId="pricing-mode-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-subtle)] shadow-xs"
+                  />
+                )}
+                <div className="relative z-10 space-y-1">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-primary)]">
+                      <Icon className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+                      <span>{title}</span>
+                    </span>
+                    {active && <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 stroke-[3]" />}
+                  </div>
+                  <p className="text-[11px] text-[var(--text-secondary)] leading-snug">{sub}</p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 3. Suburb & Regional Town Search */}
+      <div className="space-y-2">
+        <label className="text-xs font-bold text-[var(--text-primary)] block">
+          2. Suburb, town or postal code
+        </label>
+
+        <div className="relative">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-secondary)]" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search suburb, town or postal code (e.g. Sandton, Centurion, 0157)..."
+            className="w-full min-h-[44px] pl-10 pr-3 py-2 text-base sm:text-sm bg-[var(--surface)] border border-[var(--border-subtle)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-slate-900 transition-colors"
+          />
+        </div>
+
+        <div className="max-h-44 overflow-y-auto divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-xl bg-[var(--surface-elevated)] mt-2">
+          {filteredSuburbs.map((item) => {
+            const isCurrent = tempSettings.suburb === item.suburb;
+            return (
+              <button
+                type="button"
+                key={`${item.suburb}-${item.postalCode}`}
+                onClick={() => handleApply(item)}
+                className={`w-full text-left p-2.5 sm:p-3 flex items-center justify-between hover:bg-[var(--surface-muted)] cursor-pointer transition-colors ${
+                  isCurrent ? 'bg-[var(--surface-muted)]/70' : ''
+                }`}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <MapPin
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      isCurrent ? 'text-emerald-700 dark:text-emerald-400' : 'text-[var(--text-secondary)]'
+                    }`}
+                  />
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-[var(--text-primary)] truncate">
+                      {item.suburb}{' '}
+                      <span className="text-[10.5px] font-medium text-[var(--text-secondary)] tabular-nums">
+                        ({item.postalCode})
+                      </span>
+                    </div>
+                    <div className="text-[10.5px] text-[var(--text-secondary)]">
+                      {item.hub} · {item.province}
                     </div>
                   </div>
+                </div>
+
+                {isCurrent ? (
+                  <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1 shrink-0">
+                    <Check className="w-3.5 h-3.5" />
+                    Selected
+                  </span>
+                ) : (
+                  <ChevronRight className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />
                 )}
+              </button>
+            );
+          })}
+
+          {filteredSuburbs.length === 0 && (
+            <div className="p-4 text-center space-y-3 bg-[var(--surface-muted)]/50">
+              <p className="text-xs text-[var(--text-secondary)]">
+                <span className="font-bold text-[var(--text-primary)]">&ldquo;{trimmedQuery}&rdquo;</span>{' '}
+                isn&apos;t in our quick list yet—you can still set it as your town below.
+              </p>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-2">
+                <select
+                  value={customProvince}
+                  onChange={(e) => setCustomProvince(e.target.value)}
+                  aria-label="Select province for custom location"
+                  className="w-full sm:w-auto bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-lg px-2.5 py-2 text-xs font-semibold text-[var(--text-primary)]"
+                >
+                  {SA_PROVINCES.map((prov) => (
+                    <option key={prov} value={prov}>
+                      {prov}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleApplyCustomTown}
+                  className="w-full sm:w-auto px-3.5 py-2 rounded-lg bg-slate-950 hover:bg-slate-800 text-[#FFE600] text-xs font-bold cursor-pointer"
+                >
+                  Use &ldquo;{trimmedQuery}&rdquo;
+                </button>
               </div>
             </div>
-          </div>
-
-          {/* Footer */}
-          <div className="p-4 pb-safe border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
-            <div className="text-xs text-slate-600 font-sans truncate">
-              Currently: <strong className="text-slate-900">{tempSettings.suburb}</strong>{' '}
-              {tempSettings.distanceFormatted && (
-                <span className="text-emerald-700 font-sans font-semibold tabular-nums">
-                  ({tempSettings.distanceFormatted})
-                </span>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => handleApply()}
-              className="min-h-[44px] px-4 bg-[#FFE600] hover:bg-[#F5DC00] active:scale-[0.98] text-slate-950 font-bold text-xs rounded-xl transition-all cursor-pointer border border-amber-300/80 shrink-0"
-            >
-              Apply Settings
-            </button>
-          </div>
-        </motion.div>
+          )}
+        </div>
       </div>
-    </AnimatePresence>
+    </ResponsiveModal>
   );
 }

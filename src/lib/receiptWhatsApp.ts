@@ -33,7 +33,7 @@ Items: ${receipt.totalItemCount} products across ${receipt.storeGroups.length} s
 ${receipt.totalSavings > 0 ? `*YOU SAVE: R${receipt.totalSavings.toFixed(2)} (${receipt.savingsPercentage}%)* vs single store` : ''}
 ─────────────────────────
 PDF receipt saved to local device storage.
-Audit shelf prices live: https://chuse-chi.vercel.app/`;
+Compare grocery prices: https://chuse-chi.vercel.app/`;
 }
 
 // Generate the WhatsApp URL

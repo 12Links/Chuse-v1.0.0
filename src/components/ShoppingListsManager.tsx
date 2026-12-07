@@ -27,59 +27,17 @@ import {
   AlertDialogTitle
 } from './ui/alert-dialog';
 
-interface SavedList {
-  id: string;
-  name: string;
-  budget: number;
-  items: BasketItem[];
-  createdAt: string;
-}
+import {
+  CHECKED_ITEMS_STORAGE_KEY,
+  STARTER_TEMPLATES,
+  type SavedList,
+} from '../features/lists/templates';
 
 interface ShoppingListsManagerProps {
   products: Product[];
   onAddToBasket: (productId: string) => void;
   currentBasket: BasketItem[];
 }
-
-const CHECKED_ITEMS_STORAGE_KEY = 'chuse_checked_list_items';
-
-const STARTER_TEMPLATES = [
-  {
-    name: 'Monthly Staples',
-    budget: 650,
-    description: 'Maize meal, rice, sunflower oil, sugar, cake flour & fresh milk',
-    itemIds: [
-      'prod-maize-iwisa-5kg',
-      'prod-rice-tastic-2kg',
-      'prod-oil-sunfoil-2l',
-      'prod-sugar-huletts-25kg',
-      'prod-flour-snowflake-25kg',
-      'prod-milk-clover-2l'
-    ]
-  },
-  {
-    name: 'Weekend Braai',
-    budget: 450,
-    description: 'Traditional boerewors, mixed chicken, Sasko bread & Coca-Cola',
-    itemIds: [
-      'prod-meat-boerewors-championship',
-      'prod-meat-chicken-rainbow-2kg',
-      'prod-bread-sasko-white',
-      'prod-soda-coke-nosugar-2l'
-    ]
-  },
-  {
-    name: 'Quick Dairy & Bread Run',
-    budget: 220,
-    description: 'Clover milk 2L, Albany bread, 18 extra large eggs & butter',
-    itemIds: [
-      'prod-milk-clover-2l',
-      'prod-bread-albany-white',
-      'prod-eggs-nulaid-18',
-      'prod-butter-kerrygold'
-    ]
-  }
-];
 
 export default function ShoppingListsManager({
   products,
@@ -442,12 +400,12 @@ export default function ShoppingListsManager({
 
   return (
     <div className="space-y-6 text-left font-sans">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-5 border-b border-slate-200">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-5 border-b border-[var(--border-subtle)]">
         <div>
-          <h2 className="text-2xl font-black text-slate-950 font-display uppercase tracking-tight">
+          <h2 className="text-2xl font-black text-[var(--text-primary)] font-display uppercase tracking-tight">
             My Shopping Lists
           </h2>
-          <p className="text-xs text-slate-600 font-medium mt-1">
+          <p className="text-xs text-[var(--text-secondary)] font-medium mt-1">
             Plan staple lists, monitor budgets in real time, and check off items in-store
           </p>
         </div>
@@ -459,8 +417,8 @@ export default function ShoppingListsManager({
             disabled={currentBasket.length === 0}
             className={`min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-xs ${
               currentBasket.length === 0
-                ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
-                : 'bg-[#FFE600] border border-yellow-400 text-slate-950 hover:bg-yellow-400 cursor-pointer active:scale-95'
+                ? 'bg-[var(--surface-muted)] text-[var(--text-secondary)] border border-[var(--border-subtle)] cursor-not-allowed'
+                : 'bg-[#FFE600] border border-yellow-400 text-black hover:bg-yellow-400 cursor-pointer active:scale-95'
             }`}
           >
             <ListPlus className="w-4 h-4" />
@@ -472,8 +430,8 @@ export default function ShoppingListsManager({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Sidebar */}
         <div className="lg:col-span-4 space-y-5">
-          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3.5 shadow-2xs">
-            <span className="text-xs font-extrabold text-slate-800 uppercase tracking-wider block">
+          <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-xl p-4 sm:p-5 space-y-3.5 shadow-2xs">
+            <span className="text-xs font-extrabold text-[var(--text-primary)] uppercase tracking-wider block">
               Saved Shopping Lists ({lists.length})
             </span>
 
@@ -487,16 +445,16 @@ export default function ShoppingListsManager({
                     className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between group ${
                       isActive
                         ? 'bg-[#FFE600]/20 border-yellow-400 ring-1 ring-yellow-400/40'
-                        : 'bg-slate-50 hover:bg-slate-100 border-slate-200'
+                        : 'bg-[var(--surface-studio)] hover:bg-[var(--surface-muted)] border-[var(--border-subtle)]'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <ClipboardList className={`w-4 h-4 shrink-0 ${isActive ? 'text-slate-950' : 'text-slate-500'}`} />
+                      <ClipboardList className={`w-4 h-4 shrink-0 ${isActive ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'}`} />
                       <div className="text-left leading-none min-w-0">
-                        <span className="text-xs font-bold text-slate-900 block truncate">
+                        <span className="text-xs font-bold text-[var(--text-primary)] block truncate">
                           {list.name}
                         </span>
-                        <span className="text-[10.5px] text-slate-500 font-semibold block mt-1 tabular-nums">
+                        <span className="text-[10.5px] text-[var(--text-secondary)] font-semibold block mt-1 tabular-nums">
                           {list.items.length} items • Budget: R{list.budget}
                         </span>
                       </div>
@@ -508,7 +466,7 @@ export default function ShoppingListsManager({
                         e.stopPropagation();
                         setListToDelete({ id: list.id, name: list.name });
                       }}
-                      className="p-2 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
+                      className="p-2 rounded-md text-[var(--text-secondary)] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
                       aria-label={`Delete ${list.name}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -518,8 +476,8 @@ export default function ShoppingListsManager({
               })}
 
               {lists.length === 0 && (
-                <div className="text-center py-6 border border-dashed border-slate-300 rounded-lg bg-slate-50">
-                  <span className="text-xs text-slate-600 font-semibold">
+                <div className="text-center py-6 border border-dashed border-[var(--border-strong)] rounded-lg bg-[var(--surface-studio)]">
+                  <span className="text-xs text-[var(--text-secondary)] font-semibold">
                     No saved lists yet. Create one or pick a starter template!
                   </span>
                 </div>
@@ -528,8 +486,8 @@ export default function ShoppingListsManager({
           </div>
 
           {/* Starter Templates */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5 shadow-2xs">
-            <span className="text-xs font-extrabold text-slate-800 uppercase tracking-wider block">
+          <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-xl p-4 space-y-2.5 shadow-2xs">
+            <span className="text-xs font-extrabold text-[var(--text-primary)] uppercase tracking-wider block">
               Starter Templates
             </span>
             <div className="space-y-1.5">
@@ -538,43 +496,43 @@ export default function ShoppingListsManager({
                   key={tpl.name}
                   type="button"
                   onClick={() => handleCreateFromTemplate(tpl)}
-                  className="w-full min-h-[44px] text-left px-3 py-2 rounded-lg border border-slate-200 hover:border-slate-300 bg-slate-50 hover:bg-slate-100 flex items-center justify-between transition-colors group cursor-pointer"
+                  className="w-full min-h-[44px] text-left px-3 py-2 rounded-lg border border-[var(--border-subtle)] hover:border-[var(--border-strong)] bg-[var(--surface-studio)] hover:bg-[var(--surface-muted)] flex items-center justify-between transition-colors group cursor-pointer"
                 >
                   <div className="min-w-0 pr-2">
-                    <span className="text-xs font-bold text-slate-800 block group-hover:text-black truncate">
+                    <span className="text-xs font-bold text-[var(--text-primary)] block group-hover:text-black truncate">
                       {tpl.name}
                     </span>
-                    <span className="text-[10px] text-slate-500 block tabular-nums">
+                    <span className="text-[10px] text-[var(--text-secondary)] block tabular-nums">
                       Budget: R{tpl.budget}
                     </span>
                   </div>
-                  <Plus className="w-4 h-4 text-slate-500 group-hover:text-black shrink-0" />
+                  <Plus className="w-4 h-4 text-[var(--text-secondary)] group-hover:text-black shrink-0" />
                 </button>
               ))}
             </div>
           </div>
 
           {/* Create New List */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4 shadow-2xs">
-            <span className="text-xs font-extrabold text-slate-800 uppercase tracking-wider block">
+          <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-xl p-4 sm:p-5 space-y-4 shadow-2xs">
+            <span className="text-xs font-extrabold text-[var(--text-primary)] uppercase tracking-wider block">
               New Shopping List
             </span>
 
             <form onSubmit={handleCreateList} className="space-y-3.5">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-600 block">List Name</label>
+                <label className="text-xs font-semibold text-[var(--text-secondary)] block">List Name</label>
                 <input
                   type="text"
                   placeholder="e.g. Monthly Pantry Staples"
                   value={newListName}
                   onChange={e => setNewListName(e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2 bg-white rounded-xl border border-slate-300 focus:outline-none focus:border-slate-900 text-base sm:text-sm font-medium text-slate-900"
+                  className="w-full min-h-[44px] px-3 py-2 bg-[var(--surface-elevated)] rounded-xl border border-[var(--border-strong)] focus:outline-none focus:border-slate-900 text-base sm:text-sm font-medium text-[var(--text-primary)]"
                   required
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-600 block">
+                <label className="text-xs font-semibold text-[var(--text-secondary)] block">
                   Allocated Budget (ZAR)
                 </label>
                 <input
@@ -582,7 +540,7 @@ export default function ShoppingListsManager({
                   placeholder="e.g. 500"
                   value={newListBudget}
                   onChange={e => setNewListBudget(Number(e.target.value))}
-                  className="w-full min-h-[44px] px-3 py-2 bg-white rounded-xl border border-slate-300 focus:outline-none focus:border-slate-900 text-base sm:text-sm font-medium text-slate-900 tabular-nums"
+                  className="w-full min-h-[44px] px-3 py-2 bg-[var(--surface-elevated)] rounded-xl border border-[var(--border-strong)] focus:outline-none focus:border-slate-900 text-base sm:text-sm font-medium text-[var(--text-primary)] tabular-nums"
                   min="50"
                   max="20000"
                   required
@@ -594,8 +552,8 @@ export default function ShoppingListsManager({
                 disabled={!newListName.trim()}
                 className={`w-full min-h-[44px] py-2.5 transition-all active:scale-[0.99] rounded-xl text-xs font-bold ${
                   !newListName.trim()
-                    ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
-                    : 'bg-slate-950 text-white hover:bg-[#FFE600] hover:text-slate-950 cursor-pointer'
+                    ? 'bg-[var(--surface-muted)] text-[var(--text-secondary)] border border-[var(--border-subtle)] cursor-not-allowed'
+                    : 'bg-slate-950 text-white hover:bg-[#FFE600] hover:text-black cursor-pointer'
                 }`}
               >
                 Create New List
@@ -616,11 +574,11 @@ export default function ShoppingListsManager({
                       <h3 className="text-xl font-black font-display uppercase tracking-tight text-white">
                         {activeList.name}
                       </h3>
-                      <span className="bg-[#FFE600] text-slate-950 text-[9.5px] font-black px-2 py-0.5 rounded uppercase tracking-wider">
+                      <span className="bg-[#FFE600] text-black text-[9.5px] font-black px-2 py-0.5 rounded uppercase tracking-wider">
                         Active
                       </span>
                     </div>
-                    <span className="text-xs text-slate-400 font-medium block">
+                    <span className="text-xs text-[var(--text-secondary)] font-medium block">
                       Created on {activeList.createdAt}
                     </span>
                   </div>
@@ -629,7 +587,7 @@ export default function ShoppingListsManager({
                     type="button"
                     onClick={handleLoadListIntoBasket}
                     disabled={activeList.items.length === 0}
-                    className="min-h-[40px] px-4 py-2 bg-[#FFE600] hover:bg-yellow-400 text-slate-950 text-xs font-black rounded-lg transition-all cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
+                    className="min-h-[40px] px-4 py-2 bg-[#FFE600] hover:bg-yellow-400 text-black text-xs font-black rounded-lg transition-all cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
                   >
                     <ShoppingBag className="w-3.5 h-3.5" />
                     <span>Load List into Basket</span>
@@ -639,7 +597,7 @@ export default function ShoppingListsManager({
                 {/* Color-Coded Budget Progress Bar */}
                 <div className="space-y-1.5 pt-2 border-t border-slate-800">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-400 font-semibold">Budget Utilization</span>
+                    <span className="text-[var(--text-secondary)] font-semibold">Budget Utilization</span>
                     <span className={`font-black tabular-nums ${budgetTextColor}`}>
                       R{cheapestStore ? cheapestStore.total.toFixed(2) : '0.00'} / R{activeList.budget}{' '}
                       ({Math.round(budgetUsedPct)}%)
@@ -651,7 +609,7 @@ export default function ShoppingListsManager({
                       style={{ width: `${Math.min(100, Math.max(0, budgetUsedPct))}%` }}
                     />
                   </div>
-                  <div className="flex items-center justify-between text-[10px] text-slate-400 font-medium">
+                  <div className="flex items-center justify-between text-[10px] text-[var(--text-secondary)] font-medium">
                     <span>Emerald &lt;80% · Amber 80–100% · Rose &gt;100%</span>
                     {cheapestStore && cheapestStore.total <= activeList.budget && (
                       <span className="text-emerald-400 font-bold tabular-nums">
@@ -664,7 +622,7 @@ export default function ShoppingListsManager({
                 {/* KPI Metrics */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                   <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
-                    <span className="text-[9.5px] text-slate-400 font-bold block uppercase tracking-wider">
+                    <span className="text-[9.5px] text-[var(--text-secondary)] font-bold block uppercase tracking-wider">
                       Budget Limit
                     </span>
                     <span className="text-sm font-black text-slate-100 block mt-1 tabular-nums">
@@ -673,7 +631,7 @@ export default function ShoppingListsManager({
                   </div>
 
                   <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
-                    <span className="text-[9.5px] text-slate-400 font-bold block uppercase tracking-wider">
+                    <span className="text-[9.5px] text-[var(--text-secondary)] font-bold block uppercase tracking-wider">
                       Cheapest Store
                     </span>
                     <span className="text-sm font-black text-[#FFE600] block mt-1 truncate">
@@ -682,7 +640,7 @@ export default function ShoppingListsManager({
                   </div>
 
                   <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
-                    <span className="text-[9.5px] text-slate-400 font-bold block uppercase tracking-wider">
+                    <span className="text-[9.5px] text-[var(--text-secondary)] font-bold block uppercase tracking-wider">
                       Estimated Total
                     </span>
                     <span className="text-sm font-black text-slate-100 block mt-1 tabular-nums">
@@ -691,7 +649,7 @@ export default function ShoppingListsManager({
                   </div>
 
                   <div className="bg-slate-900 border border-slate-800 rounded-xl p-3">
-                    <span className="text-[9.5px] text-slate-400 font-bold block uppercase tracking-wider">
+                    <span className="text-[9.5px] text-[var(--text-secondary)] font-bold block uppercase tracking-wider">
                       Max Spread
                     </span>
                     <span className="text-sm font-black text-emerald-400 block mt-1 tabular-nums">
@@ -712,13 +670,13 @@ export default function ShoppingListsManager({
               </div>
 
               {/* In-Store Checkoff Items Panel */}
-              <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-xl p-5 shadow-2xs space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
                   <div>
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-slate-800 block">
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-primary)] block">
                       List Items ({activeList.items.length})
                     </span>
-                    <span className="text-[11px] text-slate-500 font-medium tabular-nums">
+                    <span className="text-[11px] text-[var(--text-secondary)] font-medium tabular-nums">
                       {checkedCount} of {activeList.items.length} collected in-store
                     </span>
                   </div>
@@ -730,7 +688,7 @@ export default function ShoppingListsManager({
                       className={`min-h-[34px] px-3 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
                         inStoreMode
                           ? 'bg-emerald-700 text-white border-emerald-700'
-                          : 'bg-slate-50 text-slate-600 border-slate-200'
+                          : 'bg-[var(--surface-studio)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
                       }`}
                     >
                       {inStoreMode ? 'In-Store Sort: Checked Bottom' : 'Default Order'}
@@ -740,7 +698,7 @@ export default function ShoppingListsManager({
                       <button
                         type="button"
                         onClick={resetCheckedForActiveList}
-                        className="min-h-[34px] px-2.5 py-1 rounded-full text-[11px] font-bold text-slate-600 hover:text-slate-950 bg-slate-100 hover:bg-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                        className="min-h-[34px] px-2.5 py-1 rounded-full text-[11px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--surface-muted)] hover:bg-[var(--border-subtle)] inline-flex items-center gap-1 cursor-pointer"
                       >
                         <RotateCcw className="w-3 h-3" />
                         <span>Reset</span>
@@ -760,15 +718,15 @@ export default function ShoppingListsManager({
                         key={item.productId}
                         className={`flex items-center justify-between gap-3 border rounded-xl transition-all ${
                           isChecked
-                            ? 'px-3 py-2 bg-slate-50 border-slate-200/70 opacity-65'
-                            : 'p-3 bg-white border-slate-200 hover:border-slate-300'
+                            ? 'px-3 py-2 bg-[var(--surface-studio)] border-[var(--border-subtle)] opacity-65'
+                            : 'p-3 bg-[var(--surface-elevated)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <button
                             type="button"
                             onClick={() => toggleCheckItem(item.productId)}
-                            className="p-1 text-slate-400 hover:text-slate-950 transition-colors cursor-pointer shrink-0"
+                            className="p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer shrink-0"
                             aria-label={isChecked ? `Uncheck ${prod.name}` : `Check off ${prod.name}`}
                           >
                             {isChecked ? (
@@ -782,20 +740,20 @@ export default function ShoppingListsManager({
                             <img
                               src={prod.imageUrl}
                               alt={prod.name}
-                              className="w-10 h-10 object-contain rounded-lg bg-slate-50 border border-slate-100 p-1 shrink-0"
+                              className="w-10 h-10 object-contain rounded-lg bg-[var(--surface-studio)] border border-[var(--border-subtle)] p-1 shrink-0"
                             />
                           )}
 
                           <div className="text-left min-w-0">
                             <span
                               className={`text-xs font-bold block truncate ${
-                                isChecked ? 'line-through text-slate-400' : 'text-slate-900'
+                                isChecked ? 'line-through text-[var(--text-secondary)]' : 'text-[var(--text-primary)]'
                               }`}
                             >
                               {prod.name}
                             </span>
                             {!isChecked && (
-                              <span className="text-[10px] text-slate-500 font-semibold">
+                              <span className="text-[10px] text-[var(--text-secondary)] font-semibold">
                                 {prod.unit} • {prod.category}
                               </span>
                             )}
@@ -803,22 +761,22 @@ export default function ShoppingListsManager({
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          <div className="flex items-center gap-1 bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+                          <div className="flex items-center gap-1 bg-[var(--surface-muted)] rounded-lg p-0.5 border border-[var(--border-subtle)]">
                             <button
                               type="button"
                               onClick={() => handleUpdateQuantityInList(item.productId, -1)}
-                              className="w-7 h-7 rounded-md bg-white flex items-center justify-center text-xs font-black shadow-2xs hover:bg-slate-50 cursor-pointer"
+                              className="w-7 h-7 rounded-md bg-[var(--surface-elevated)] flex items-center justify-center text-xs font-black shadow-2xs hover:bg-[var(--surface-studio)] cursor-pointer"
                               aria-label="Decrease quantity"
                             >
                               -
                             </button>
-                            <span className="w-6 text-center text-xs font-black text-slate-800 tabular-nums">
+                            <span className="w-6 text-center text-xs font-black text-[var(--text-primary)] tabular-nums">
                               {item.quantity}
                             </span>
                             <button
                               type="button"
                               onClick={() => handleUpdateQuantityInList(item.productId, 1)}
-                              className="w-7 h-7 rounded-md bg-white flex items-center justify-center text-xs font-black shadow-2xs hover:bg-slate-50 cursor-pointer"
+                              className="w-7 h-7 rounded-md bg-[var(--surface-elevated)] flex items-center justify-center text-xs font-black shadow-2xs hover:bg-[var(--surface-studio)] cursor-pointer"
                               aria-label="Increase quantity"
                             >
                               +
@@ -828,7 +786,7 @@ export default function ShoppingListsManager({
                           <button
                             type="button"
                             onClick={() => handleRemoveProductFromList(item.productId)}
-                            className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                            className="p-2 text-[var(--text-secondary)] hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
                             aria-label={`Remove ${prod.name}`}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -839,12 +797,12 @@ export default function ShoppingListsManager({
                   })}
 
                   {activeList.items.length === 0 && (
-                    <div className="text-center py-10 border-2 border-dashed border-slate-200 rounded-xl space-y-2">
+                    <div className="text-center py-10 border-2 border-dashed border-[var(--border-subtle)] rounded-xl space-y-2">
                       <ClipboardList className="w-8 h-8 text-slate-300 mx-auto" />
-                      <div className="text-xs text-slate-500 font-bold uppercase tracking-wider">
+                      <div className="text-xs text-[var(--text-secondary)] font-bold uppercase tracking-wider">
                         Your list is empty
                       </div>
-                      <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
+                      <p className="text-[11px] text-[var(--text-secondary)] max-w-sm mx-auto">
                         Add items quickly below to compare supermarket totals.
                       </p>
                     </div>
@@ -853,8 +811,8 @@ export default function ShoppingListsManager({
               </div>
 
               {/* Quick Item Search and Compiler */}
-              <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs space-y-3.5">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-800 block">
+              <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-xl p-5 shadow-2xs space-y-3.5">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-primary)] block">
                   Quick Add to List
                 </span>
 
@@ -863,7 +821,7 @@ export default function ShoppingListsManager({
                   placeholder="Search SA grocery catalog (e.g. coffee, milk, sugar)..."
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-950 focus:bg-white text-xs font-semibold"
+                  className="w-full px-3.5 py-2.5 bg-[var(--surface-studio)] border border-[var(--border-subtle)] rounded-lg focus:outline-none focus:border-slate-950 focus:bg-[var(--surface-elevated)] text-xs font-semibold"
                 />
 
                 <div className="space-y-1.5">
@@ -872,19 +830,19 @@ export default function ShoppingListsManager({
                     return (
                       <div
                         key={prod.id}
-                        className="flex items-center justify-between p-2.5 border border-slate-100 hover:border-slate-200 rounded-xl transition-all gap-2"
+                        className="flex items-center justify-between p-2.5 border border-[var(--border-subtle)] hover:border-[var(--border-subtle)] rounded-xl transition-all gap-2"
                       >
                         <div className="flex items-center gap-2.5 text-left min-w-0">
                           <img
                             src={prod.imageUrl}
                             alt={prod.name}
-                            className="w-8 h-8 object-contain rounded bg-slate-50 border border-slate-100 p-0.5 shrink-0"
+                            className="w-8 h-8 object-contain rounded bg-[var(--surface-studio)] border border-[var(--border-subtle)] p-0.5 shrink-0"
                           />
                           <div className="min-w-0">
-                            <span className="text-xs font-bold text-slate-800 block leading-tight truncate">
+                            <span className="text-xs font-bold text-[var(--text-primary)] block leading-tight truncate">
                               {prod.name}
                             </span>
-                            <span className="text-[10px] text-slate-400 font-semibold block mt-0.5">
+                            <span className="text-[10px] text-[var(--text-secondary)] font-semibold block mt-0.5">
                               {prod.unit} • {prod.category}
                             </span>
                           </div>
@@ -896,7 +854,7 @@ export default function ShoppingListsManager({
                             handleAddProductToList(prod.id);
                             toast.success(`Added ${prod.name} to "${activeList.name}"`);
                           }}
-                          className="min-h-[34px] flex items-center gap-1 text-[10.5px] font-black uppercase bg-[#FFE600] hover:bg-yellow-400 text-slate-950 px-3 py-1.5 rounded-lg border border-yellow-400 transition-all cursor-pointer shrink-0"
+                          className="min-h-[34px] flex items-center gap-1 text-[10.5px] font-black uppercase bg-[#FFE600] hover:bg-yellow-400 text-black px-3 py-1.5 rounded-lg border border-yellow-400 transition-all cursor-pointer shrink-0"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>{isAlreadyIn ? 'Add +1' : 'Add'}</span>
@@ -909,8 +867,8 @@ export default function ShoppingListsManager({
 
               {/* Comparative Multi-Store Totals */}
               {activeList.items.length > 0 && (
-                <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs space-y-3.5">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-slate-800 block">
+                <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-xl p-5 shadow-2xs space-y-3.5">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--text-primary)] block">
                     7-Supermarket List Comparison
                   </span>
 
@@ -929,7 +887,7 @@ export default function ShoppingListsManager({
                           className={`flex items-center justify-between p-3 border rounded-xl transition-all ${
                             isCheapest
                               ? 'bg-emerald-50/60 border-emerald-300'
-                              : 'bg-white border-slate-200'
+                              : 'bg-[var(--surface-elevated)] border-[var(--border-subtle)]'
                           }`}
                         >
                           <div className="flex items-center gap-2.5">
@@ -937,7 +895,7 @@ export default function ShoppingListsManager({
                               className={`w-6 h-6 rounded-md flex items-center justify-center font-black text-[11px] ${
                                 isCheapest
                                   ? 'bg-emerald-700 text-white'
-                                  : 'bg-slate-100 text-slate-600'
+                                  : 'bg-[var(--surface-muted)] text-[var(--text-secondary)]'
                               }`}
                             >
                               #{idx + 1}
@@ -956,7 +914,7 @@ export default function ShoppingListsManager({
                                   </span>
                                 )}
                               </div>
-                              <span className="text-[10px] text-slate-500 font-medium block mt-0.5">
+                              <span className="text-[10px] text-[var(--text-secondary)] font-medium block mt-0.5">
                                 {t.missingItemsCount > 0
                                   ? `Estimated (${t.missingItemsCount} OOS)`
                                   : '100% In-Stock'}
@@ -967,7 +925,7 @@ export default function ShoppingListsManager({
                           <div className="text-right">
                             <span
                               className={`text-sm font-black block tabular-nums ${
-                                isCheapest ? 'text-emerald-700' : 'text-slate-900'
+                                isCheapest ? 'text-emerald-700' : 'text-[var(--text-primary)]'
                               }`}
                             >
                               R{t.total.toFixed(2)}
@@ -986,15 +944,15 @@ export default function ShoppingListsManager({
               )}
             </div>
           ) : (
-            <div className="bg-white border border-slate-200 rounded-xl p-8 sm:p-10 text-center space-y-6 shadow-2xs">
-              <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-slate-600">
+            <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-xl p-8 sm:p-10 text-center space-y-6 shadow-2xs">
+              <div className="w-12 h-12 rounded-full bg-[var(--surface-muted)] flex items-center justify-center mx-auto text-[var(--text-secondary)]">
                 <ClipboardList className="w-6 h-6" />
               </div>
               <div className="space-y-1.5">
-                <h3 className="text-base sm:text-lg font-bold text-slate-900">
+                <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
                   Select a list or pick a template below to compare basket prices
                 </h3>
-                <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+                <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
                   Plan your multi-supermarket shop with starter templates or import your live basket.
                 </p>
               </div>
@@ -1005,13 +963,13 @@ export default function ShoppingListsManager({
                     key={tpl.name}
                     type="button"
                     onClick={() => handleCreateFromTemplate(tpl)}
-                    className="p-4 rounded-xl border border-slate-200 hover:border-slate-400 bg-slate-50 hover:bg-white transition-all cursor-pointer flex flex-col justify-between gap-3"
+                    className="p-4 rounded-xl border border-[var(--border-subtle)] hover:border-slate-400 bg-[var(--surface-studio)] hover:bg-[var(--surface-elevated)] transition-all cursor-pointer flex flex-col justify-between gap-3"
                   >
                     <div>
-                      <span className="text-xs font-extrabold text-slate-900 block">
+                      <span className="text-xs font-extrabold text-[var(--text-primary)] block">
                         {tpl.name}
                       </span>
-                      <p className="text-[11px] text-slate-500 mt-1 leading-snug">
+                      <p className="text-[11px] text-[var(--text-secondary)] mt-1 leading-snug">
                         {tpl.description}
                       </p>
                     </div>
@@ -1033,14 +991,14 @@ export default function ShoppingListsManager({
           if (!open) setListToDelete(null);
         }}
       >
-        <AlertDialogContent className="bg-white border-slate-200 text-slate-900">
+        <AlertDialogContent className="bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-[var(--text-primary)]">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-display font-black uppercase text-slate-950">
+            <AlertDialogTitle className="font-display font-black uppercase text-[var(--text-primary)]">
               Delete Shopping List?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-slate-600 text-xs">
+            <AlertDialogDescription className="text-[var(--text-secondary)] text-xs">
               Are you sure you want to permanently delete{' '}
-              <strong className="text-slate-900">"{listToDelete?.name}"</strong>? This action cannot
+              <strong className="text-[var(--text-primary)]">"{listToDelete?.name}"</strong>? This action cannot
               be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
