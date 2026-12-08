@@ -167,7 +167,7 @@ async function crawlAllPnp() {
             name: item.name,
             category: activeCategory,
             price: Number(priceVal),
-            promoText: String(promoText).replace(/<[^>]*>/g, '').trim(),
+            promoText: String(promoText).replace(/[<>]/g, '').trim(),
             inStock: item.stock?.stockLevelStatus !== 'outOfStock',
             imageUrl: fullImgUrl
           });
@@ -257,3 +257,4 @@ crawlAllPnp().catch((err) => {
   console.error('Fatal crawler error:', err);
   process.exit(1);
 });
+
