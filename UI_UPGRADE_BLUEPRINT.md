@@ -3,7 +3,7 @@
 > **Branch:** `group/3-core-shopping-ui` → `main`  
 > **Maintainer & Lead Reviewer (`main`):** Jacky Mpoka (`@Jackyphuti`)  
 > **Group 3 — Core Shopping UI:** Savuzwa Mpayipheli (`@savuzwampayipheli`) & Jacky Mpoka (`@Jackyphuti`)  
-> **Related Docs:** [TEAM.md](TEAM.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [README.md](README.md)
+> **Related Docs:** [TEAM.md](TEAM.md) · [README.md](README.md)
 
 ---
 
