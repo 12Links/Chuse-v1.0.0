@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+﻿import { useCallback, useEffect, useState } from 'react';
 import type { Product } from '../types';
 import { FALLBACK_PRODUCTS } from '../data/fallbackProducts';
 
 const CACHE_KEY = 'sa_price_compare_products';
 const CACHE_TS_KEY = 'sa_price_compare_products_ts';
-const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes fresh window
 const PROD_API_FALLBACK = 'https://chuse-chi.vercel.app';
 
 async function fetchJsonWithFallback(path: string, init?: RequestInit) {
@@ -21,7 +20,7 @@ export function useCatalogData() {
       const saved = localStorage.getItem(CACHE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed) && parsed.length > 20) {
           return parsed;
         }
       }
@@ -31,19 +30,7 @@ export function useCatalogData() {
     return [];
   });
 
-  const [isLoadingCatalog, setIsLoadingCatalog] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem(CACHE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return false;
-      }
-    } catch {
-      // Ignore
-    }
-    return true;
-  });
-
+  const [isLoadingCatalog, setIsLoadingCatalog] = useState<boolean>(true);
   const [isSearchingRealTime, setIsSearchingRealTime] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
 
@@ -53,7 +40,7 @@ export function useCatalogData() {
       localStorage.setItem(CACHE_KEY, JSON.stringify(updated));
       localStorage.setItem(CACHE_TS_KEY, String(Date.now()));
     } catch {
-      // Quota exceeded on private browsing
+      // Ignore quota exceeded on 9,000+ SKU catalog
     }
   }, []);
 
@@ -61,28 +48,49 @@ export function useCatalogData() {
     let active = true;
 
     const loadCatalog = async () => {
+      let baseCatalog: Product[] = [];
+
+      // 1. Load bundled 9,022-SKU catalog first (instant on Web + Capacitor Android/iOS)
+      try {
+        const localRes = await fetch('/catalog.json');
+        if (localRes.ok && !localRes.headers.get('content-type')?.includes('text/html')) {
+          const data = await localRes.json();
+          if (Array.isArray(data) && data.length > 0) {
+            baseCatalog = data;
+            if (active) {
+              setProducts(baseCatalog);
+              setIsLoadingCatalog(false);
+            }
+          }
+        }
+      } catch {
+        // Continue to API fallback
+      }
+
+      // 2. Fetch live server updates; only replace if server has a full catalog
       try {
         const res = await fetchJsonWithFallback('/api/products');
-        if (res.ok) {
+        if (res.ok && !res.headers.get('content-type')?.includes('text/html')) {
           const payload = await res.json();
           const serverProds: Product[] = Array.isArray(payload)
             ? payload
             : Array.isArray(payload?.items)
               ? payload.items
               : [];
+
           if (active && serverProds.length > 0) {
-            setProducts(serverProds);
-            try {
-              localStorage.setItem(CACHE_KEY, JSON.stringify(serverProds));
-              localStorage.setItem(CACHE_TS_KEY, String(Date.now()));
-            } catch {}
+            if (serverProds.length >= baseCatalog.length) {
+              setProducts(serverProds);
+            } else if (baseCatalog.length > 0) {
+              const serverMap = new Map(serverProds.map((p) => [p.id, p]));
+              setProducts(baseCatalog.map((item) => serverMap.get(item.id) || item));
+            } else {
+              setProducts(serverProds);
+            }
           }
         }
       } catch {
-        // Offline fallback: populate lightweight staples if cache is empty
-        if (active) {
-          setProducts((prev) => (prev.length > 0 ? prev : FALLBACK_PRODUCTS));
-        }
+        // Offline / local preview without backend
       } finally {
         if (active) {
           setIsLoadingCatalog(false);
@@ -91,18 +99,7 @@ export function useCatalogData() {
       }
     };
 
-    // Always hydrate in background; if cache is stale or empty, fetch right away
-    let shouldFetch = true;
-    try {
-      const ts = Number(localStorage.getItem(CACHE_TS_KEY) || 0);
-      if (ts && Date.now() - ts < CACHE_TTL_MS && products.length > 20) {
-        shouldFetch = true; // Still refresh silently in background without flicker
-      }
-    } catch {}
-
-    if (shouldFetch) {
-      loadCatalog();
-    }
+    loadCatalog();
 
     return () => {
       active = false;
@@ -128,11 +125,7 @@ export function useCatalogData() {
         if (Array.isArray(newProducts) && newProducts.length > 0) {
           setProducts((prev) => {
             const newIds = new Set(newProducts.map((p) => p.id));
-            const merged = [...newProducts, ...prev.filter((p) => !newIds.has(p.id))];
-            try {
-              localStorage.setItem(CACHE_KEY, JSON.stringify(merged));
-            } catch {}
-            return merged;
+            return [...newProducts, ...prev.filter((p) => !newIds.has(p.id))];
           });
         } else {
           setSearchError('No matching products found. Try everyday staples like milk, bread, or coffee.');
