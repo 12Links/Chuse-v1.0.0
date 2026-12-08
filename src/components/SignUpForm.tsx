@@ -126,9 +126,7 @@ export function SignUpForm({ onToggleForm }: SignUpFormProps) {
       }
 
       const userCred = data.user;
-      const session = data.session;
-      const idToken = session?.access_token || '';
-
+      const session = data.session;
       let userProfile: UserProfile = {
         displayName: `${formData.firstName} ${formData.lastName}`,
         email: userCred?.email || formData.email,
@@ -155,16 +153,11 @@ export function SignUpForm({ onToggleForm }: SignUpFormProps) {
         } catch (apiError) {
           console.warn('Backend registration failed, continuing with local auth:', apiError);
         }
-      }
-
-      localStorage.setItem('sa_user_profile', JSON.stringify(userProfile));
-      if (!session) {
+      }      if (!session) {
         setAwaitingEmailOtp(true);
         setIsLoading(false);
         return;
-      }
-      if (idToken) localStorage.setItem('supabase_token', idToken);
-      navigate('/');
+      }      navigate('/');
     } catch (err: any) {
       if (
         err.message?.includes('already registered') ||
@@ -198,7 +191,6 @@ export function SignUpForm({ onToggleForm }: SignUpFormProps) {
       });
       if (verifyError) throw verifyError;
       if (data.session?.access_token) {
-        localStorage.setItem('supabase_token', data.session.access_token);
       }
       navigate('/');
     } catch (err: any) {

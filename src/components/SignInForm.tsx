@@ -25,7 +25,6 @@ export function SignInForm({ onToggleForm, setUser }: SignInFormProps) {
   const navigate = useNavigate();
 
   const finalizeSession = (user: any, session: any) => {
-    const token = session?.access_token || '';
     const meta = user?.user_metadata || {};
 
     const fallbackProfile: UserProfile = {
@@ -47,9 +46,6 @@ export function SignInForm({ onToggleForm, setUser }: SignInFormProps) {
       loyaltyCardDetails: meta.loyaltyCardDetails || {},
       preferredStoreLocation: meta.province || 'Gauteng',
     };
-
-    localStorage.setItem('sa_user_profile', JSON.stringify(fallbackProfile));
-    if (token) localStorage.setItem('supabase_token', token);
     if (setUser) setUser(fallbackProfile);
     navigate('/');
   };

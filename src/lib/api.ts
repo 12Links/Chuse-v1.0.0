@@ -169,7 +169,14 @@ export async function uploadUserAvatar(
  * Step 1: Validate South African loyalty card barcode / mobile number / SA ID
  * and trigger 6-digit email OTP verification (or unlink an existing card)
  */
-const PENDING_LOYALTY_KEY = 'chuse_pending_loyalty_otp';
+interface PendingLoyaltyVerification {
+  retailerKey: string;
+  rawIdentifier: string;
+  credentialType: 'barcode' | 'sa_id';
+  nickname: string;
+  email: string;
+}
+const pendingLoyaltyVerifications = new Map<string, PendingLoyaltyVerification>();
 
 export async function submitLoyaltyCardForOtp(payload: {
   retailerKey: string;
@@ -181,7 +188,7 @@ export async function submitLoyaltyCardForOtp(payload: {
   userDisplayName?: string;
 }): Promise<any> {
   if (payload.action === 'unlink') {
-    sessionStorage.removeItem(PENDING_LOYALTY_KEY);
+    pendingLoyaltyVerifications.delete(payload.retailerKey);
     if (isSupabaseConfigured) {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
@@ -214,16 +221,13 @@ export async function submitLoyaltyCardForOtp(payload: {
   }
 
   const digits = (payload.rawIdentifier || '').replace(/[^0-9]/g, '');
-  sessionStorage.setItem(
-    PENDING_LOYALTY_KEY,
-    JSON.stringify({
+  pendingLoyaltyVerifications.set(payload.retailerKey, {
       retailerKey: payload.retailerKey,
       rawIdentifier: digits,
       credentialType: payload.credentialType || 'barcode',
       nickname: payload.nickname || '',
       email: targetEmail,
-    })
-  );
+    });
 
   return {
     emailNotification: {
@@ -236,12 +240,10 @@ export async function verifyLoyaltyCardOtp(
   retailerKey: string,
   otpCode: string
 ): Promise<any> {
-  const rawPending = sessionStorage.getItem(PENDING_LOYALTY_KEY);
-  if (!rawPending) {
+  const pending = pendingLoyaltyVerifications.get(retailerKey);
+  if (!pending) {
     throw new Error('Verification session expired. Please click Send verification code again.');
   }
-
-  const pending = JSON.parse(rawPending);
   const { data, error } = await supabase.auth.verifyOtp({
     email: pending.email,
     token: otpCode.trim(),
@@ -274,7 +276,7 @@ export async function verifyLoyaltyCardOtp(
     },
   });
 
-  sessionStorage.removeItem(PENDING_LOYALTY_KEY);
+  pendingLoyaltyVerifications.delete(retailerKey);
   return {
     loyaltyCards: nextCards,
     loyaltyCardDetails: nextDetails,
