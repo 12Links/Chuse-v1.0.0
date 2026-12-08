@@ -6,6 +6,15 @@ import {
   getTrackedStapleIds,
   toggleTrackStaple,
 } from '../lib/priceTiming';
+import { StapleTimingSection } from './StapleTimingSection';
+import { RETAILER_THEMES, calculateNormalizedUnitPrice } from '../lib/retailerTokens';
+import { StoreBrandLogo } from './ui/StoreBrandLogo';
+import { ProductPackshot } from './ui/ProductPackshot';
+
+const AGE_RESTRICTED_REGEX = /\b(alcohol|liquor|beer|lager|cider|wine|whisky|whiskey|vodka|gin|brandy|rum|tequila|champagne|savanna|hunters|castle|black label|heineken|tobacco|cigarette|vape|nicotine)\b/i;
+export function isAgeRestrictedProduct(name: string, category?: string): boolean {
+  return AGE_RESTRICTED_REGEX.test([name, category].filter(Boolean).join(" "));
+}
 import {
   getSavedOrFallbackCoordinates,
   subscribeToLocationUpdates,
