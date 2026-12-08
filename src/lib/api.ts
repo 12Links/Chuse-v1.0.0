@@ -34,10 +34,7 @@ export async function apiRequest(
     const {
       data: { session },
     } = await supabase.auth.getSession();
-    const token =
-      session?.access_token ||
-      localStorage.getItem('supabase_token') ||
-      localStorage.getItem('sa_access_token');
+    const token = session?.access_token || null;
 
     const headers: HeadersInit = {
       'Content-Type': 'application/json',
@@ -87,18 +84,14 @@ export async function syncUserProfile(uid: string, userProfile: any): Promise<an
  * Register a new user with the backend
  */
 export async function registerUser(
-  uid: string,
+  _uid: string,
   email: string,
   displayName: string,
   province: string
 ): Promise<any> {
-  return fetch(`${API_BASE_URL}/api/v1/auth/register`, {
+  return apiRequest('/api/v1/auth/register', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
     body: JSON.stringify({
-      uid,
       email,
       displayName,
       loyaltyCards: {
@@ -112,9 +105,6 @@ export async function registerUser(
       },
       preferredStoreLocation: province,
     }),
-  }).then(res => {
-    if (!res.ok) throw new Error(`Registration failed: ${res.status}`);
-    return res.json();
   });
 }
 
@@ -202,18 +192,20 @@ export async function submitLoyaltyCardForOtp(payload: {
     return { loyaltyCards: { [payload.retailerKey]: false } };
   }
 
-  const targetEmail = (payload.userEmail || '').trim();
-  if (!targetEmail || !targetEmail.includes('@')) {
-    throw new Error('Add a valid email address in your Profile tab before linking a loyalty card.');
-  }
-
   if (!isSupabaseConfigured) {
     throw new Error('Supabase is not configured. Check VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.');
   }
 
+  // Always bind loyalty OTP verification to the currently signed-in account's verified email
+  const { data: { session } } = await supabase.auth.getSession();
+  const targetEmail = (session?.user?.email || '').trim();
+  if (!targetEmail || !targetEmail.includes('@')) {
+    throw new Error('Please sign in with a verified email account before linking a loyalty card.');
+  }
+
   const { error } = await supabase.auth.signInWithOtp({
     email: targetEmail,
-    options: { shouldCreateUser: true },
+    options: { shouldCreateUser: false },
   });
 
   if (error) {
@@ -259,9 +251,11 @@ export async function verifyLoyaltyCardOtp(
   const record = {
     retailerKey,
     credentialType: pending.credentialType,
-    maskedLast4: `???? ${last4}`,
+    maskedLast4: `•••• ${last4}`,
     barcodeDigits: pending.credentialType === 'barcode' ? digits : undefined,
     nickname: pending.nickname || undefined,
+    verified: true,
+    verificationStatus: 'verified' as const,
     verifiedAt: new Date().toISOString(),
   };
 

@@ -1,4 +1,5 @@
 import express from "express";
+import { geocodeRateLimiter } from "../_lib/security.js";
 
 const reverseGeoCache = new Map<
   string,
@@ -25,7 +26,7 @@ function normalizeSaProvince(raw: string | undefined | null): string {
 }
 
 export function registerStoreRoutes(app: express.Express): void {
-  app.get("/api/location/reverse", async (req, res) => {
+  app.get("/api/location/reverse", geocodeRateLimiter, async (req, res) => {
     const lat = Number(req.query.lat);
     const lng = Number(req.query.lng);
 

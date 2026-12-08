@@ -130,7 +130,7 @@ export function SignUpForm({ onToggleForm }: SignUpFormProps) {
       let userProfile: UserProfile = {
         displayName: `${formData.firstName} ${formData.lastName}`,
         email: userCred?.email || formData.email,
-        avatarUrl: `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(formData.email)}`,
+        avatarUrl: `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(userCred?.id || 'chuse-member')}`,
         loyaltyCards: {
           checkers: false,
           pnp: false,
@@ -141,7 +141,7 @@ export function SignUpForm({ onToggleForm }: SignUpFormProps) {
         preferredStoreLocation: formData.province
       };
 
-      if (userCred?.id) {
+      if (userCred?.id && session?.access_token) {
         try {
           await registerUser(
             userCred.id,

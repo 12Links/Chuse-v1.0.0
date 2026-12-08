@@ -3,10 +3,29 @@ import {
   basketsDb,
   BASKETS_FILE,
   getCatalogList,
-  getUserIdFromRequest,
   supabase,
   writeJsonFile,
 } from "../_lib/context.js";
+import { authRateLimiter, requireAuth, sanitizePlainText } from "../_lib/security.js";
+
+const MAX_BASKET_ITEMS = 200;
+
+function sanitizeBasketItems(raw: unknown): Array<{ productId: string; quantity: number }> | null {
+  if (!Array.isArray(raw)) return null;
+  if (raw.length > MAX_BASKET_ITEMS) return null;
+
+  const cleaned: Array<{ productId: string; quantity: number }> = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") continue;
+    const productId = sanitizePlainText((entry as any).productId, 120);
+    const quantity = Math.floor(Number((entry as any).quantity));
+    if (!productId || !Number.isFinite(quantity) || quantity < 1 || quantity > 99) {
+      continue;
+    }
+    cleaned.push({ productId, quantity });
+  }
+  return cleaned;
+}
 
 export function registerSyncRoutes(app: express.Express): void {
   app.get("/api/sync/status", (_req, res) => {
@@ -29,8 +48,8 @@ export function registerSyncRoutes(app: express.Express): void {
     });
   });
 
-  app.get("/api/v1/basket", async (req, res) => {
-    const uid = getUserIdFromRequest(req);
+  app.get("/api/v1/basket", authRateLimiter, requireAuth, async (req, res) => {
+    const { uid } = req.authUser!;
     if (supabase) {
       try {
         const { data } = await supabase
@@ -51,9 +70,15 @@ export function registerSyncRoutes(app: express.Express): void {
     return res.json({ items });
   });
 
-  app.post("/api/v1/basket/sync", async (req, res) => {
-    const uid = getUserIdFromRequest(req);
-    const items = req.body?.items || [];
+  app.post("/api/v1/basket/sync", authRateLimiter, requireAuth, async (req, res) => {
+    const { uid } = req.authUser!;
+    const items = sanitizeBasketItems(req.body?.items ?? []);
+    if (items === null) {
+      return res.status(400).json({
+        error: `items must be an array of at most ${MAX_BASKET_ITEMS} basket entries.`,
+      });
+    }
+
     basketsDb[uid] = items;
     writeJsonFile(BASKETS_FILE, basketsDb);
 

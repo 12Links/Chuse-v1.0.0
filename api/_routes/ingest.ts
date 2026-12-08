@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import type express from "express";
 import {
   ALL_RETAILERS,
@@ -7,6 +6,12 @@ import {
   supabase,
   upsertCatalogProducts,
 } from "../_lib/context.js";
+import {
+  isSafeHttpsUrl,
+  sanitizePlainText,
+  timingSafeEqualStr,
+  writeRateLimiter,
+} from "../_lib/security.js";
 
 /**
  * Go-Ready Price Ingestion Contract
@@ -43,13 +48,6 @@ export interface IngestBatchPayload {
 const MAX_BATCH_SIZE = 500;
 const VALID_RETAILER_SET = new Set<string>(ALL_RETAILERS);
 
-function timingSafeCompare(provided: string, expected: string): boolean {
-  const a = Buffer.from(provided, "utf8");
-  const b = Buffer.from(expected, "utf8");
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
-}
-
 function verifyIngestApiKey(req: express.Request, res: express.Response): boolean {
   const configuredKey = (process.env.INGEST_API_KEY || "").trim();
   if (!configuredKey) {
@@ -64,7 +62,7 @@ function verifyIngestApiKey(req: express.Request, res: express.Response): boolea
   const bearerKey = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
   const candidate = headerKey || bearerKey;
 
-  if (!candidate || !timingSafeCompare(candidate, configuredKey)) {
+  if (!candidate || !timingSafeEqualStr(candidate, configuredKey)) {
     res.status(401).json({ error: "Invalid or missing ingestion API key." });
     return false;
   }
@@ -104,7 +102,7 @@ export function registerIngestRoutes(app: express.Express): void {
     });
   });
 
-  app.post("/api/internal/ingest-prices", async (req, res) => {
+  app.post("/api/internal/ingest-prices", writeRateLimiter, async (req, res) => {
     if (!verifyIngestApiKey(req, res)) return;
 
     const body = req.body as Partial<IngestBatchPayload>;
@@ -148,8 +146,18 @@ export function registerIngestRoutes(app: express.Express): void {
         return;
       }
 
+      const safeImageUrl =
+        raw.imageUrl && isSafeHttpsUrl(raw.imageUrl, 512) ? raw.imageUrl.trim() : undefined;
+
       accepted.push({
         ...raw,
+        productId: sanitizePlainText(raw.productId, 120),
+        name: raw.name ? sanitizePlainText(raw.name, 160) : undefined,
+        category: raw.category ? sanitizePlainText(raw.category, 80) : undefined,
+        unit: raw.unit ? sanitizePlainText(raw.unit, 40) : undefined,
+        barcode: raw.barcode ? sanitizePlainText(raw.barcode, 32) : undefined,
+        imageUrl: safeImageUrl,
+        specialDetail: raw.specialDetail ? sanitizePlainText(raw.specialDetail, 120) : "",
         priceZar: Number(priceZar.toFixed(2)),
         onSpecial: Boolean(raw.onSpecial),
         inStock: raw.inStock !== false,
@@ -243,7 +251,7 @@ export function registerIngestRoutes(app: express.Express): void {
           on_special: Boolean(rec.onSpecial),
           special_detail: rec.specialDetail || "",
           in_stock: rec.inStock !== false,
-          updated_at: rec.observedAt || batchTimestamp,
+          last_updated: rec.observedAt || batchTimestamp,
         }));
         await supabase.from("prices").upsert(priceRows, { onConflict: "product_id,store_id" });
 

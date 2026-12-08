@@ -9,11 +9,19 @@ import {
   discrepanciesDb,
   formatSupabaseProduct,
   getCatalogList,
-  getUserIdFromRequest,
   loadActiveCatalog,
   supabase,
   writeJsonFile,
 } from "../_lib/context.js";
+import {
+  isSafeHttpsUrl,
+  optionalAuth,
+  sanitizePlainText,
+  sanitizePostgrestTerm,
+  writeRateLimiter,
+} from "../_lib/security.js";
+
+const MAX_LOCAL_DISCREPANCIES = 500;
 
 const VALID_DISCREPANCY_TYPES = new Set([
   "IN_STORE_PROMO",
@@ -97,7 +105,7 @@ export function registerProductRoutes(app: express.Express): void {
     if (!req.body || typeof req.body !== "object") {
       return res.status(400).json({ error: "Invalid JSON request body." });
     }
-    const query = String(req.body.query || "").trim().toLowerCase();
+    const query = sanitizePostgrestTerm(req.body.query, 80).toLowerCase();
     if (!query) {
       return res.json([]);
     }
@@ -107,7 +115,8 @@ export function registerProductRoutes(app: express.Express): void {
         const { data, error } = await supabase
           .from("products")
           .select("*, prices(*)")
-          .or(`name.ilike.%${query}%,category.ilike.%${query}%,barcode.ilike.%${query}%`);
+          .or(`name.ilike.%${query}%,category.ilike.%${query}%,barcode.ilike.%${query}%`)
+          .limit(60);
         if (!error && data && data.length > 0) {
           return res.json(data.map(formatSupabaseProduct));
         }
@@ -116,11 +125,13 @@ export function registerProductRoutes(app: express.Express): void {
       }
     }
 
-    const tokens = query.split(/\s+/).filter(Boolean);
-    const filtered = getCatalogList().filter((p) => {
-      const text = `${p.name} ${p.category} ${p.unit || ""} ${p.barcode || ""}`.toLowerCase();
-      return tokens.every((t) => text.includes(t));
-    });
+    const tokens = query.split(/\s+/).filter(Boolean).slice(0, 8);
+    const filtered = getCatalogList()
+      .filter((p) => {
+        const text = `${p.name} ${p.category} ${p.unit || ""} ${p.barcode || ""}`.toLowerCase();
+        return tokens.every((t) => text.includes(t));
+      })
+      .slice(0, 100);
     return res.json(filtered);
   });
 
@@ -449,14 +460,14 @@ export function registerProductRoutes(app: express.Express): void {
     }
   );
 
-  // Crowd-sourced shelf price discrepancy reporting
+  // Crowd-sourced shelf price discrepancy reporting (public projection omits user UUIDs)
   app.get("/api/discrepancies", async (req, res) => {
-    const productId = String(req.query.productId || "");
+    const productId = sanitizePlainText(req.query.productId, 120);
     if (supabase) {
       try {
         let query = supabase
           .from("price_discrepancies")
-          .select("*")
+          .select("id, product_id, product_name, store_id, reported_price, shelf_photo_url, status, created_at")
           .order("created_at", { ascending: false })
           .limit(50);
         if (productId) query = query.eq("product_id", productId);
@@ -469,95 +480,125 @@ export function registerProductRoutes(app: express.Express): void {
     const filtered = productId
       ? discrepanciesDb.filter((d) => d.productId === productId)
       : discrepanciesDb;
-    return res.json({ items: filtered.slice(0, 50) });
+    const sanitizedPublic = filtered.slice(0, 50).map(({ reportedBy: _omit, ...pub }) => ({
+      ...pub,
+      reportedBy: "SA Shopper",
+    }));
+    return res.json({ items: sanitizedPublic });
   });
 
-  app.post(["/api/discrepancies", "/api/v1/discrepancies"], async (req, res) => {
-    if (!req.body || typeof req.body !== "object") {
-      return res.status(400).json({ error: "Malformed JSON request body." });
-    }
-
-    const {
-      productId,
-      productName,
-      storeId,
-      expectedPrice,
-      reportedPrice,
-      discrepancyType,
-      reasonCode,
-      shelfPhotoUrl,
-    } = req.body;
-
-    if (!productId || typeof productId !== "string") {
-      return res.status(400).json({ error: "productId is required and must be a string." });
-    }
-    if (!storeId || !ALL_RETAILERS.includes(storeId)) {
-      return res.status(400).json({
-        error: `Invalid storeId. Must be one of: ${ALL_RETAILERS.join(", ")}`,
-      });
-    }
-
-    const numericReported = Number(reportedPrice);
-    if (Number.isNaN(numericReported) || numericReported < 0) {
-      return res.status(400).json({ error: "reportedPrice must be a non-negative number." });
-    }
-
-    const resolvedType = String(
-      discrepancyType || reasonCode || "PRICE_INCREASED"
-    ).toUpperCase();
-    if (!VALID_DISCREPANCY_TYPES.has(resolvedType)) {
-      return res.status(400).json({
-        error: `Invalid discrepancyType. Must be one of: ${Array.from(
-          VALID_DISCREPANCY_TYPES
-        ).join(", ")}`,
-      });
-    }
-
-    const reportId = `disc-${crypto.randomUUID().slice(0, 8)}`;
-    const userId = getUserIdFromRequest(req);
-    const numericExpected =
-      expectedPrice !== undefined && expectedPrice !== null
-        ? Number(expectedPrice)
-        : null;
-
-    const record = {
-      reportId,
-      productId,
-      productName: productName || productId,
-      storeId,
-      storeName: STORES_MAP[storeId as RetailerSlug],
-      expectedPrice: numericExpected,
-      reportedPrice: numericReported,
-      discrepancyType: resolvedType,
-      shelfPhotoUrl: shelfPhotoUrl || null,
-      status: "PENDING_VERIFICATION",
-      communityFlagBadge: "Community Verified Flag",
-      reportedBy: userId,
-      createdAt: new Date().toISOString(),
-    };
-
-    discrepanciesDb.unshift(record);
-    writeJsonFile(DISCREPANCIES_FILE, discrepanciesDb);
-
-    let persistedToSupabase = false;
-    if (supabase) {
-      try {
-        const { error } = await supabase.from("price_discrepancies").insert({
-          product_id: productId,
-          store_id: storeId,
-          expected_price: numericExpected,
-          reported_price: numericReported,
-          discrepancy_type: resolvedType,
-          reason_code: resolvedType,
-          shelf_photo_url: shelfPhotoUrl || null,
-          status: "pending",
-        });
-        if (!error) persistedToSupabase = true;
-      } catch (err: any) {
-        console.warn("[Discrepancies] Supabase fallback:", err.message);
+  app.post(
+    ["/api/discrepancies", "/api/v1/discrepancies"],
+    writeRateLimiter,
+    optionalAuth,
+    async (req, res) => {
+      if (!req.body || typeof req.body !== "object") {
+        return res.status(400).json({ error: "Malformed JSON request body." });
       }
-    }
 
-    return res.status(201).json({ ...record, persistedToSupabase });
-  });
+      const {
+        productId,
+        productName,
+        storeId,
+        expectedPrice,
+        reportedPrice,
+        discrepancyType,
+        reasonCode,
+        shelfPhotoUrl,
+      } = req.body;
+
+      const cleanProductId = sanitizePlainText(productId, 120);
+      if (!cleanProductId) {
+        return res.status(400).json({ error: "productId is required and must be a string." });
+      }
+      if (!storeId || !ALL_RETAILERS.includes(storeId)) {
+        return res.status(400).json({
+          error: `Invalid storeId. Must be one of: ${ALL_RETAILERS.join(", ")}`,
+        });
+      }
+
+      const numericReported = Number(reportedPrice);
+      if (!Number.isFinite(numericReported) || numericReported <= 0 || numericReported > 50000) {
+        return res.status(400).json({
+          error: "reportedPrice must be a valid positive amount up to R50,000.",
+        });
+      }
+
+      const resolvedType = sanitizePlainText(
+        discrepancyType || reasonCode || "PRICE_INCREASED",
+        40
+      ).toUpperCase();
+      if (!VALID_DISCREPANCY_TYPES.has(resolvedType)) {
+        return res.status(400).json({
+          error: `Invalid discrepancyType. Must be one of: ${Array.from(
+            VALID_DISCREPANCY_TYPES
+          ).join(", ")}`,
+        });
+      }
+
+      let safePhotoUrl: string | null = null;
+      if (shelfPhotoUrl !== undefined && shelfPhotoUrl !== null && String(shelfPhotoUrl).trim() !== "") {
+        if (!isSafeHttpsUrl(shelfPhotoUrl, 512)) {
+          return res.status(400).json({ error: "shelfPhotoUrl must be a valid HTTPS URL." });
+        }
+        safePhotoUrl = String(shelfPhotoUrl).trim();
+      }
+
+      const reportId = `disc-${crypto.randomUUID().slice(0, 8)}`;
+      const authUid = req.authUser?.uid || null;
+      const numericExpectedRaw =
+        expectedPrice !== undefined && expectedPrice !== null ? Number(expectedPrice) : null;
+      const numericExpected =
+        numericExpectedRaw !== null &&
+        Number.isFinite(numericExpectedRaw) &&
+        numericExpectedRaw >= 0 &&
+        numericExpectedRaw <= 50000
+          ? Number(numericExpectedRaw.toFixed(2))
+          : null;
+
+      const cleanProductName = sanitizePlainText(productName, 160) || cleanProductId;
+
+      const record = {
+        reportId,
+        productId: cleanProductId,
+        productName: cleanProductName,
+        storeId,
+        storeName: STORES_MAP[storeId as RetailerSlug],
+        expectedPrice: numericExpected,
+        reportedPrice: Number(numericReported.toFixed(2)),
+        discrepancyType: resolvedType,
+        shelfPhotoUrl: safePhotoUrl,
+        status: "PENDING_VERIFICATION",
+        communityFlagBadge: "Community Verified Flag",
+        reportedBy: authUid ? "Verified Shopper" : "Community Shopper",
+        createdAt: new Date().toISOString(),
+      };
+
+      discrepanciesDb.unshift(record);
+      if (discrepanciesDb.length > MAX_LOCAL_DISCREPANCIES) {
+        discrepanciesDb.length = MAX_LOCAL_DISCREPANCIES;
+      }
+      writeJsonFile(DISCREPANCIES_FILE, discrepanciesDb);
+
+      let persistedToSupabase = false;
+      if (supabase) {
+        try {
+          const { error } = await supabase.from("price_discrepancies").insert({
+            user_id: authUid,
+            product_id: cleanProductId,
+            product_name: cleanProductName,
+            store_id: storeId,
+            reported_price: Number(numericReported.toFixed(2)),
+            shelf_photo_url: safePhotoUrl,
+            status: "pending",
+          });
+          if (!error) persistedToSupabase = true;
+        } catch (err: any) {
+          console.warn("[Discrepancies] Supabase fallback:", err.message);
+        }
+      }
+
+      return res.status(201).json({ ...record, persistedToSupabase });
+    }
+  );
 }

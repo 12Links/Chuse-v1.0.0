@@ -31,7 +31,8 @@ CREATE POLICY "Users can insert their own profile"
 
 CREATE POLICY "Users can update their own profile"
   ON public.profiles FOR UPDATE
-  USING (auth.uid() = id);
+  USING (auth.uid() = id)
+  WITH CHECK (auth.uid() = id);
 
 -- Trigger to automatically create a profile row when a new user signs up
 CREATE OR REPLACE FUNCTION public.handle_new_user()
@@ -42,13 +43,13 @@ BEGIN
     NEW.id,
     NEW.email,
     COALESCE(NEW.raw_user_meta_data->>'displayName', NEW.raw_user_meta_data->>'full_name', split_part(NEW.email, '@', 1)),
-    COALESCE(NEW.raw_user_meta_data->>'avatar_url', 'https://api.dicebear.com/7.x/pixel-art/svg?seed=' || encode(NEW.email::bytea, 'hex')),
+    COALESCE(NEW.raw_user_meta_data->>'avatar_url', 'https://api.dicebear.com/7.x/pixel-art/svg?seed=' || NEW.id::text),
     COALESCE(NEW.raw_user_meta_data->>'province', 'Gauteng')
   )
   ON CONFLICT (id) DO NOTHING;
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
@@ -168,9 +169,9 @@ CREATE TABLE IF NOT EXISTS public.price_discrepancies (
 
 ALTER TABLE public.price_discrepancies ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Anyone can report a discrepancy"
+CREATE POLICY "Anyone can report a discrepancy without spoofing user_id"
   ON public.price_discrepancies FOR INSERT
-  WITH CHECK (true);
+  WITH CHECK (user_id IS NULL OR auth.uid() = user_id);
 
 CREATE POLICY "Users can view their reports"
   ON public.price_discrepancies FOR SELECT
