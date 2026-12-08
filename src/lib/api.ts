@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { supabase, isSupabaseConfigured } from './supabase';
 
 export const PRODUCTION_APP_URL = 'https://chuse-chi.vercel.app';
 
@@ -169,6 +169,8 @@ export async function uploadUserAvatar(
  * Step 1: Validate South African loyalty card barcode / mobile number / SA ID
  * and trigger 6-digit email OTP verification (or unlink an existing card)
  */
+const PENDING_LOYALTY_KEY = 'chuse_pending_loyalty_otp';
+
 export async function submitLoyaltyCardForOtp(payload: {
   retailerKey: string;
   rawIdentifier?: string;
@@ -178,28 +180,107 @@ export async function submitLoyaltyCardForOtp(payload: {
   userEmail?: string;
   userDisplayName?: string;
 }): Promise<any> {
-  return apiRequest('/api/v1/users/me/loyalty-cards', {
-    method: 'PUT',
-    body: JSON.stringify(payload),
+  if (payload.action === 'unlink') {
+    sessionStorage.removeItem(PENDING_LOYALTY_KEY);
+    if (isSupabaseConfigured) {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const nextCards = { ...(user.user_metadata?.loyaltyCards || {}), [payload.retailerKey]: false };
+        const nextDetails = { ...(user.user_metadata?.loyaltyCardDetails || {}) };
+        delete nextDetails[payload.retailerKey];
+        await supabase.auth.updateUser({ data: { loyaltyCards: nextCards, loyaltyCardDetails: nextDetails } });
+        return { loyaltyCards: nextCards, loyaltyCardDetails: nextDetails };
+      }
+    }
+    return { loyaltyCards: { [payload.retailerKey]: false } };
+  }
+
+  const targetEmail = (payload.userEmail || '').trim();
+  if (!targetEmail || !targetEmail.includes('@')) {
+    throw new Error('Add a valid email address in your Profile tab before linking a loyalty card.');
+  }
+
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase is not configured. Check VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.');
+  }
+
+  const { error } = await supabase.auth.signInWithOtp({
+    email: targetEmail,
+    options: { shouldCreateUser: true },
   });
+
+  if (error) {
+    throw new Error(error.message || 'Could not send verification email via Supabase.');
+  }
+
+  const digits = (payload.rawIdentifier || '').replace(/[^0-9]/g, '');
+  sessionStorage.setItem(
+    PENDING_LOYALTY_KEY,
+    JSON.stringify({
+      retailerKey: payload.retailerKey,
+      rawIdentifier: digits,
+      credentialType: payload.credentialType || 'barcode',
+      nickname: payload.nickname || '',
+      email: targetEmail,
+    })
+  );
+
+  return {
+    emailNotification: {
+      previewMessage: `A 6-digit verification code was sent directly to ${targetEmail}. Check your inbox (and spam folder).`,
+    },
+  };
 }
 
-/**
- * Step 2: Verify the 6-digit email OTP code to activate member-only loyalty discounts
- */
 export async function verifyLoyaltyCardOtp(
   retailerKey: string,
   otpCode: string
 ): Promise<any> {
-  return apiRequest('/api/v1/users/me/loyalty-cards/verify-otp', {
-    method: 'POST',
-    body: JSON.stringify({ retailerKey, otpCode }),
+  const rawPending = sessionStorage.getItem(PENDING_LOYALTY_KEY);
+  if (!rawPending) {
+    throw new Error('Verification session expired. Please click Send verification code again.');
+  }
+
+  const pending = JSON.parse(rawPending);
+  const { data, error } = await supabase.auth.verifyOtp({
+    email: pending.email,
+    token: otpCode.trim(),
+    type: 'email',
   });
+
+  if (error) {
+    throw new Error(error.message || 'Invalid or expired 6-digit code. Please check your email and try again.');
+  }
+
+  const digits: string = pending.rawIdentifier || '';
+  const last4 = digits.slice(-4);
+  const record = {
+    retailerKey,
+    credentialType: pending.credentialType,
+    maskedLast4: `???? ${last4}`,
+    barcodeDigits: pending.credentialType === 'barcode' ? digits : undefined,
+    nickname: pending.nickname || undefined,
+    verifiedAt: new Date().toISOString(),
+  };
+
+  const existingMeta = data?.user?.user_metadata || {};
+  const nextCards = { ...(existingMeta.loyaltyCards || {}), [retailerKey]: true };
+  const nextDetails = { ...(existingMeta.loyaltyCardDetails || {}), [retailerKey]: record };
+
+  await supabase.auth.updateUser({
+    data: {
+      loyaltyCards: nextCards,
+      loyaltyCardDetails: nextDetails,
+    },
+  });
+
+  sessionStorage.removeItem(PENDING_LOYALTY_KEY);
+  return {
+    loyaltyCards: nextCards,
+    loyaltyCardDetails: nextDetails,
+  };
 }
 
-/**
- * Dispatch a live backend-grounded price drop alert
- */
 export async function sendBackendTestAlert(
   province: string,
   loyaltyCards: Record<string, boolean>

@@ -14,7 +14,8 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  Loader2
+  Loader2,
+  KeyRound
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
@@ -68,6 +69,8 @@ export function SignUpForm({ onToggleForm }: SignUpFormProps) {
   });
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [awaitingEmailOtp, setAwaitingEmailOtp] = useState(false);
+  const [signupOtpCode, setSignupOtpCode] = useState('');
   const navigate = useNavigate();
 
   const updateFormData = (field: keyof FormData, value: string | boolean) => {
@@ -155,6 +158,11 @@ export function SignUpForm({ onToggleForm }: SignUpFormProps) {
       }
 
       localStorage.setItem('sa_user_profile', JSON.stringify(userProfile));
+      if (!session) {
+        setAwaitingEmailOtp(true);
+        setIsLoading(false);
+        return;
+      }
       if (idToken) localStorage.setItem('supabase_token', idToken);
       navigate('/');
     } catch (err: any) {
@@ -167,6 +175,34 @@ export function SignUpForm({ onToggleForm }: SignUpFormProps) {
         setError(err.message || 'An error occurred during sign-up.');
       }
       console.error(err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  
+  const handleVerifySignupOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanToken = signupOtpCode.replace(/[^0-9]/g, '');
+    if (cleanToken.length !== 6) {
+      setError('Enter the 6-digit confirmation code sent to your email.');
+      return;
+    }
+    setError('');
+    setIsLoading(true);
+    try {
+      const { data, error: verifyError } = await supabase.auth.verifyOtp({
+        email: formData.email.trim(),
+        token: cleanToken,
+        type: 'signup',
+      });
+      if (verifyError) throw verifyError;
+      if (data.session?.access_token) {
+        localStorage.setItem('supabase_token', data.session.access_token);
+      }
+      navigate('/');
+    } catch (err: any) {
+      setError(err.message || 'Invalid or expired 6-digit code.');
     } finally {
       setIsLoading(false);
     }
@@ -263,6 +299,47 @@ export function SignUpForm({ onToggleForm }: SignUpFormProps) {
           </div>
         )}
 
+        {awaitingEmailOtp ? (
+          <form onSubmit={handleVerifySignupOtp} className="space-y-4">
+            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs leading-relaxed">
+              We sent a 6-digit confirmation code to <strong>{formData.email}</strong>. Enter it below to activate your account.
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="signup-otp" className="text-xs font-semibold text-slate-700">
+                6-digit confirmation code
+              </Label>
+              <Input
+                id="signup-otp"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                placeholder="123456"
+                value={signupOtpCode}
+                onChange={(e) => setSignupOtpCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
+                className="h-12 bg-white border border-slate-200 text-center font-mono text-xl font-bold tracking-[0.35em] text-slate-900 rounded-xl"
+                required
+              />
+            </div>
+            <Button
+              type="submit"
+              disabled={isLoading}
+              className="w-full h-12 bg-slate-950 text-white hover:bg-slate-800 text-sm font-semibold rounded-xl cursor-pointer"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Verifying account...
+                </>
+              ) : (
+                <>
+                  <KeyRound className="w-4 h-4 mr-2" />
+                  Verify &amp; finish setup
+                </>
+              )}
+            </Button>
+          </form>
+        ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           {currentStep === 1 && (
             <>
@@ -572,6 +649,7 @@ export function SignUpForm({ onToggleForm }: SignUpFormProps) {
             )}
           </div>
         </form>
+        )}
 
         <div className="mt-6 pt-5 border-t border-slate-200/80 space-y-3 text-center">
           <p className="text-sm text-slate-500">
