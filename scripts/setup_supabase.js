@@ -22,9 +22,7 @@ async function run() {
     console.log('🔄 Connecting to Supabase PostgreSQL database...');
     const client = new Client({
       connectionString: dbUrl,
-      ssl: process.env.PGSSL_REJECT_UNAUTHORIZED === 'false'
-        ? { rejectUnauthorized: false }
-        : { rejectUnauthorized: true }
+      ssl: { rejectUnauthorized: true }
     });
 
     try {

@@ -1,6 +1,9 @@
 import crypto from "crypto";
 import type express from "express";
+import rateLimit from "express-rate-limit";
 import { ALL_RETAILERS, DEFAULT_LOYALTY_FLAGS, DEFAULT_USER_PREFERENCES, supabase } from "./context.js";
+
+const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 export interface AuthenticatedUser {
   uid: string;
@@ -93,7 +96,7 @@ function verifyHs256JwtLocally(token: string, secret: string): AuthenticatedUser
     }
 
     const uid = String(payload.sub || "").trim();
-    if (!uid || uid.length > 128) return null;
+    if (!uid || uid.length > 128 || FORBIDDEN_KEYS.has(uid)) return null;
 
     return {
       uid,
@@ -129,9 +132,10 @@ export async function verifyBearerToken(
   if (supabase) {
     try {
       const { data, error } = await supabase.auth.getUser(token);
-      if (!error && data?.user?.id) {
+      const rawUid = data?.user?.id ? String(data.user.id).trim() : "";
+      if (!error && rawUid && !FORBIDDEN_KEYS.has(rawUid)) {
         const verified: AuthenticatedUser = {
-          uid: String(data.user.id),
+          uid: rawUid,
           email: String(data.user.email || "").trim(),
         };
         cacheVerifiedToken(tokenHash, verified, 60 * 1000);
@@ -275,118 +279,75 @@ export function securityHeadersMiddleware(
 }
 
 // ---------------------------------------------------------------------------
-// Bounded In-Memory Rate Limiter (OOM-safe)
+// Rate Limiting via express-rate-limit (CodeQL-recognized & proxy-safe)
 // ---------------------------------------------------------------------------
-export function getClientIp(req: express.Request): string {
-  const forwarded = req.headers["x-forwarded-for"];
-  if (typeof forwarded === "string" && forwarded.trim()) {
-    // Use the leftmost client IP provided by Vercel/reverse proxy
-    return forwarded.split(",")[0].trim().slice(0, 64);
-  }
-  return String(req.ip || req.socket?.remoteAddress || "unknown").slice(0, 64);
-}
-
 export function createRateLimiter(options: {
   windowMs: number;
   maxRequests: number;
   message?: string;
-  keyPrefix?: string;
 }) {
   const {
     windowMs,
     maxRequests,
     message = "Too many requests. Please try again later.",
-    keyPrefix = "rl",
   } = options;
 
-  const store = new Map<string, { count: number; resetAt: number }>();
-  const MAX_ENTRIES = 2000;
-
-  return function rateLimitMiddleware(
-    req: express.Request,
-    res: express.Response,
-    next: express.NextFunction
-  ): void {
-    const now = Date.now();
-    const key = `${keyPrefix}:${req.authUser?.uid || getClientIp(req)}`;
-
-    // Periodic eviction when map nears capacity
-    if (store.size >= MAX_ENTRIES) {
-      for (const [k, v] of store.entries()) {
-        if (now > v.resetAt) store.delete(k);
-        if (store.size < MAX_ENTRIES * 0.8) break;
-      }
-      if (store.size >= MAX_ENTRIES) {
-        const oldest = store.keys().next().value;
-        if (oldest) store.delete(oldest);
-      }
-    }
-
-    const entry = store.get(key);
-    if (!entry || now > entry.resetAt) {
-      store.set(key, { count: 1, resetAt: now + windowMs });
-      res.setHeader("X-RateLimit-Limit", String(maxRequests));
-      res.setHeader("X-RateLimit-Remaining", String(Math.max(0, maxRequests - 1)));
-      next();
-      return;
-    }
-
-    if (entry.count >= maxRequests) {
-      const retryAfterSec = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
-      res.setHeader("Retry-After", String(retryAfterSec));
-      res.setHeader("X-RateLimit-Limit", String(maxRequests));
-      res.setHeader("X-RateLimit-Remaining", "0");
-      res.status(429).json({ error: message });
-      return;
-    }
-
-    entry.count += 1;
-    res.setHeader("X-RateLimit-Limit", String(maxRequests));
-    res.setHeader("X-RateLimit-Remaining", String(Math.max(0, maxRequests - entry.count)));
-    next();
-  };
+  return rateLimit({
+    windowMs,
+    limit: maxRequests,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: message },
+    validate: { xForwardedForHeader: false },
+  });
 }
 
 export const authRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   maxRequests: 40,
-  keyPrefix: "auth",
   message: "Too many account requests. Please wait a few minutes.",
 });
 
 export const otpRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   maxRequests: 8,
-  keyPrefix: "otp",
   message: "Too many verification attempts. Please wait 15 minutes.",
 });
 
 export const avatarRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   maxRequests: 10,
-  keyPrefix: "avatar",
   message: "Too many avatar uploads. Please try again later.",
 });
 
 export const aiRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   maxRequests: 25,
-  keyPrefix: "ai",
   message: "AI planner rate limit reached. Please wait a few minutes before asking again.",
 });
 
 export const writeRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   maxRequests: 30,
-  keyPrefix: "write",
   message: "Too many submissions. Please slow down and try again shortly.",
 });
 
 export const geocodeRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   maxRequests: 45,
-  keyPrefix: "geo",
   message: "Location lookup rate limit exceeded. Please try again shortly.",
+});
+
+export const readRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 300,
+  message: "Too many catalog requests. Please slow down briefly.",
+});
+
+export const spaRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 300,
+  message: "Too many page requests. Please try again shortly.",
 });
 
 // ---------------------------------------------------------------------------

@@ -1,6 +1,10 @@
 import express from "express";
 import { getCatalogList, supabase } from "./_lib/context.js";
-import { corsMiddleware, securityHeadersMiddleware } from "./_lib/security.js";
+import {
+  corsMiddleware,
+  readRateLimiter,
+  securityHeadersMiddleware,
+} from "./_lib/security.js";
 import { registerProductRoutes } from "./_routes/products.js";
 import { registerStoreRoutes } from "./_routes/stores.js";
 import { registerAuthRoutes } from "./_routes/auth.js";
@@ -19,6 +23,7 @@ app.set("trust proxy", 1);
 // Defense-in-depth HTTP security headers and strict CORS allowlist
 app.use(securityHeadersMiddleware);
 app.use(corsMiddleware);
+app.use("/api/", readRateLimiter);
 app.use(express.json({ limit: "1mb", strict: true }));
 
 app.get("/api/health", (_req, res) => {

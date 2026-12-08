@@ -1,6 +1,7 @@
 import express from "express";
 import crypto from "crypto";
 import {
+  ALL_RETAILERS,
   DEFAULT_LOYALTY_FLAGS,
   DEFAULT_USER_PREFERENCES,
   LOYALTY_LABELS,
@@ -21,6 +22,8 @@ import {
   sanitizePlainText,
   timingSafeEqualStr,
 } from "../_lib/security.js";
+
+const VALID_RETAILER_SET = new Set<string>(ALL_RETAILERS);
 
 const MAX_OTP_ATTEMPTS = 5;
 const MAX_PENDING_OTPS = 1000;
@@ -229,7 +232,7 @@ async function dispatchLoyaltyVerificationOtpEmail(params: {
     }
   }
 
-  // Never leak OTP codes in HTTP responses in production
+  // Never leak OTP codes in HTTP responses or logs
   if (isProductionEnv()) {
     return {
       sent: false,
@@ -238,12 +241,10 @@ async function dispatchLoyaltyVerificationOtpEmail(params: {
     };
   }
 
-  // Local development only: log OTP to server console, never expose in JSON response
-  console.info(`[Dev Email OTP] Code for ${toEmail} (${retailerName}): ${otpCode}`);
   return {
-    sent: true,
-    provider: "dev_console",
-    previewMessage: `Development mode: check the local server console for your verification code.`,
+    sent: false,
+    provider: "unconfigured",
+    previewMessage: "Configure RESEND_API_KEY in .env to send email verification codes.",
   };
 }
 
@@ -273,7 +274,7 @@ export function registerLoyaltyRoutes(app: express.Express): void {
       existing.email = verifiedEmail;
     }
 
-    if (!retailerKey || typeof retailerKey !== "string" || !(retailerKey in DEFAULT_LOYALTY_FLAGS)) {
+    if (!retailerKey || typeof retailerKey !== "string" || !VALID_RETAILER_SET.has(retailerKey)) {
       return res.status(400).json({ error: "Invalid supermarket retailerKey." });
     }
 
@@ -390,7 +391,7 @@ export function registerLoyaltyRoutes(app: express.Express): void {
       if (
         !retailerKey ||
         typeof retailerKey !== "string" ||
-        !(retailerKey in DEFAULT_LOYALTY_FLAGS)
+        !VALID_RETAILER_SET.has(retailerKey)
       ) {
         return res.status(400).json({ error: "Invalid supermarket retailerKey." });
       }

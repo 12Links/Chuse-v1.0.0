@@ -82,9 +82,15 @@ function getBrandTheme(name: string): BrandTheme {
   };
 }
 
+function stripBrandLabel(name: string, brandLabel: string): string {
+  if (!brandLabel) return name;
+  const idx = name.toLowerCase().indexOf(brandLabel.toLowerCase());
+  if (idx === -1) return name;
+  return `${name.slice(0, idx)} ${name.slice(idx + brandLabel.length)}`;
+}
+
 function getShortDescriptor(name: string, brandLabel: string): string {
-  const cleaned = name
-    .replace(new RegExp(brandLabel, 'i'), '')
+  const cleaned = stripBrandLabel(name, brandLabel)
     .replace(/\b\d+(\.\d+)?\s*(kg|g|ml|l|pk|s|pack|tray)\b/gi, '')
     .replace(/\b\d+\s*x\s*\d+\s*(g|ml|l)?\b/gi, '')
     .replace(/\s+/g, ' ')
