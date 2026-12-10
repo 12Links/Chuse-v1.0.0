@@ -22,23 +22,23 @@
   --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
-  /* Samsung UX26 Light Palette — Pure Gallery White, Cool Studio Gray, Obsidian & Electric Blue */
-  --surface: #FFFFFF;
+  /* 2026 Calm Consumer Fintech / Retail Light Palette */
+  --surface: #F8F9FA;
   --surface-elevated: #FFFFFF;
-  --surface-muted: #F4F4F4;
-  --surface-studio: #F7F7F7;
-  --border-subtle: #E7E7E7;
-  --border-strong: #DDDDDD;
-  --text-primary: #000000;
-  --text-secondary: #555555;
-  --text-tertiary: #757575;
+  --surface-muted: #F1F3F5;
+  --surface-studio: #F1F3F5;
+  --border-subtle: #E5E7EB;
+  --border-strong: #D1D5DB;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --text-tertiary: #9CA3AF;
 
-  /* Chuse Signal Yellow + Deep Gold Accent */
+  /* Natural Chuse Yellow — matched to official Chuse logo */
   --accent: #FFE600;
-  --accent-hover: #F5DC00;
-  --accent-deep: #856800;
-  --accent-soft: #FFFBE6;
-  --accent-foreground: #000000;
+  --accent-hover: #F2DA00;
+  --accent-deep: #9A7B00;
+  --accent-soft: #FEFCE8;
+  --accent-foreground: #0A0A0A;
 
   /* Mapped Shadcn / Semantic Foundation */
   --background: var(--surface);
@@ -49,11 +49,11 @@
   --popover: var(--surface-elevated);
   --popover-foreground: var(--text-primary);
 
-  /* Contained Primary CTA — Obsidian Black Pill (#000000 -> #313131) */
-  --primary: #000000;
-  --primary-hover: #313131;
+  /* Contained Primary Action — Natural Black (#0A0A0A) */
+  --primary: #0A0A0A;
+  --primary-hover: #222222;
   --primary-foreground: #FFFFFF;
-  --brand-ink: #000000;
+  --brand-ink: #0A0A0A;
 
   /* Secondary / Muted Neutrals */
   --secondary: var(--surface-muted);
@@ -61,62 +61,62 @@
   --muted: var(--surface-muted);
   --muted-foreground: var(--text-secondary);
 
-  /* Semantic Status Tokens */
-  --savings: #856800;
-  --savings-bg: #FFFBE6;
-  --savings-border: #F5DC00;
+  /* Semantic Status Tokens — Savings Emerald #059669 */
+  --savings: #059669;
+  --savings-bg: #ECFDF5;
+  --savings-border: #A7F3D0;
   --warning: #B45309;
   --warning-bg: #FFFBEB;
   --warning-border: #FDE68A;
-  --destructive: #D62E2E;
+  --destructive: #DC2626;
   --destructive-bg: #FEF2F2;
   --destructive-foreground: #FFFFFF;
 
-  /* Crisp Structural Borders & Inputs */
-  --border: #E7E7E7;
-  --input: #DDDDDD;
-  --input-background: #F7F7F7;
-  --switch-background: #DDDDDD;
-  --ring: #FFE600;
+  /* Crisp 1px Hairline Borders & Inputs */
+  --border: #E5E7EB;
+  --input: #E5E7EB;
+  --input-background: #F8F9FA;
+  --switch-background: #D1D5DB;
+  --ring: #FFD600;
 
-  /* Samsung UX26 Generous Architectural Radii */
-  --radius: 1.25rem;
+  /* Radii Scale: 16px cards, 12px inputs/buttons, 999px pills */
+  --radius: 1rem;
 
   /* Chart Series Tokens */
-  --chart-1: #E5C800;
-  --chart-2: #856800;
-  --chart-3: #000000;
-  --chart-4: #D62E2E;
-  --chart-5: #008374;
+  --chart-1: #FFD600;
+  --chart-2: #059669;
+  --chart-3: #111827;
+  --chart-4: #DC2626;
+  --chart-5: #6B7280;
 
   /* Sidebar Tokens */
   --sidebar: #FFFFFF;
-  --sidebar-foreground: #000000;
-  --sidebar-primary: #000000;
+  --sidebar-foreground: #111827;
+  --sidebar-primary: #111827;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #F4F4F4;
-  --sidebar-accent-foreground: #000000;
-  --sidebar-border: #E7E7E7;
-  --sidebar-ring: #FFE600;
+  --sidebar-accent: #F1F3F5;
+  --sidebar-accent-foreground: #111827;
+  --sidebar-border: #E5E7EB;
+  --sidebar-ring: #FFD600;
 }
 
 .dark {
-  /* Pure OLED Dark Palette + Chuse Signal Yellow */
-  --surface: #000000;
+  /* Natural Neutral Black Dark Palette */
+  --surface: #0A0A0A;
   --surface-elevated: #141414;
-  --surface-muted: #1F1F1F;
-  --surface-studio: #1A1A1A;
-  --border-subtle: #2B2B2B;
-  --border-strong: #3A3A3A;
-  --text-primary: #FFFFFF;
-  --text-secondary: #A8A8A8;
-  --text-tertiary: #7A7A7A;
+  --surface-muted: #1E1E1E;
+  --surface-studio: #171717;
+  --border-subtle: #262626;
+  --border-strong: #383838;
+  --text-primary: #FAFAFA;
+  --text-secondary: #A3A3A3;
+  --text-tertiary: #737373;
 
   --accent: #FFE600;
-  --accent-hover: #F5DC00;
+  --accent-hover: #F2DA00;
   --accent-deep: #FFE600;
-  --accent-soft: #2A2400;
-  --accent-foreground: #000000;
+  --accent-soft: #242108;
+  --accent-foreground: #0A0A0A;
 
   --background: var(--surface);
   --foreground: var(--text-primary);
@@ -126,40 +126,40 @@
   --popover: var(--surface-elevated);
   --popover-foreground: var(--text-primary);
 
-  --primary: #FFFFFF;
-  --primary-hover: #E5E5E5;
-  --primary-foreground: #000000;
-  --brand-ink: #FFFFFF;
+  --primary: #F9FAFB;
+  --primary-hover: #E5E7EB;
+  --primary-foreground: #0D0F12;
+  --brand-ink: #F9FAFB;
 
   --secondary: var(--surface-muted);
   --secondary-foreground: var(--text-primary);
   --muted: var(--surface-muted);
   --muted-foreground: var(--text-secondary);
 
-  --savings: #FFE600;
-  --savings-bg: #2A2400;
-  --savings-border: #6B5B00;
+  --savings: #10B981;
+  --savings-bg: rgba(6, 78, 59, 0.35);
+  --savings-border: #065F46;
   --warning: #FBBF24;
   --warning-bg: #3B1A06;
   --warning-border: #78350F;
-  --destructive: #F36E6E;
+  --destructive: #F87171;
   --destructive-bg: #3D1010;
-  --destructive-foreground: #000000;
+  --destructive-foreground: #0D0F12;
 
-  --border: #2B2B2B;
-  --input: #3A3A3A;
-  --input-background: #1A1A1A;
-  --switch-background: #3A3A3A;
-  --ring: #FFE600;
+  --border: #262B34;
+  --input: #262B34;
+  --input-background: #0D0F12;
+  --switch-background: #363C49;
+  --ring: #FFD600;
 
-  --sidebar: #141414;
-  --sidebar-foreground: #FFFFFF;
-  --sidebar-primary: #FFFFFF;
-  --sidebar-primary-foreground: #000000;
-  --sidebar-accent: #1F1F1F;
-  --sidebar-accent-foreground: #FFFFFF;
-  --sidebar-border: #2B2B2B;
-  --sidebar-ring: #FFE600;
+  --sidebar: #16191F;
+  --sidebar-foreground: #F9FAFB;
+  --sidebar-primary: #F9FAFB;
+  --sidebar-primary-foreground: #0D0F12;
+  --sidebar-accent: #1E222B;
+  --sidebar-accent-foreground: #F9FAFB;
+  --sidebar-border: #262B34;
+  --sidebar-ring: #FFD600;
 }
 
 @theme inline {
@@ -305,9 +305,10 @@
   justify-content: center;
   gap: 0.45rem;
   border-radius: 9999px;
-  background-color: var(--primary);
+  background: linear-gradient(180deg, #222224 0%, #0A0A0A 100%);
   color: var(--primary-foreground);
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 12px -4px rgba(0, 0, 0, 0.35);
   font-weight: 700;
   transition:
     background-color var(--dur-ux-fast) var(--ease-ux),
@@ -316,8 +317,18 @@
     box-shadow var(--dur-ux-fast) var(--ease-ux);
 }
 
+.dark .ux-btn-primary {
+  background: var(--primary);
+  border-color: transparent;
+  box-shadow: none;
+}
+
 .ux-btn-primary:hover {
-  background-color: var(--primary-hover);
+  background: linear-gradient(180deg, #2D2D30 0%, #141416 100%);
+}
+
+.dark .ux-btn-primary:hover {
+  background: var(--primary-hover);
 }
 
 .ux-btn-primary:active {
@@ -332,7 +343,7 @@
   gap: 0.45rem;
   border-radius: 9999px;
   background-color: #FFE600;
-  color: #000000;
+  color: #0A0A0A;
   border: 1px solid #E5CE00;
   font-weight: 700;
   transition:
@@ -342,8 +353,8 @@
 }
 
 .ux-btn-accent:hover {
-  background-color: #F5DC00;
-  box-shadow: 0 6px 20px -6px rgba(255, 230, 0, 0.55);
+  background-color: #F2DA00;
+  box-shadow: 0 6px 18px -6px rgba(255, 230, 0, 0.45);
 }
 
 .ux-btn-accent:active {
@@ -399,9 +410,10 @@
 }
 
 .ux-studio-card {
-  background-color: var(--surface-studio);
-  border: 1px solid transparent;
-  border-radius: 20px;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  transform-style: preserve-3d;
   transition:
     transform var(--dur-ux-base) var(--ease-ux),
     box-shadow var(--dur-ux-base) var(--ease-ux),
@@ -410,13 +422,84 @@
 }
 
 .ux-studio-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--border-subtle);
-  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.12);
+  border-color: var(--border-strong);
+  transform: perspective(900px) translateY(-2px) rotateX(1.5deg);
+  box-shadow: 0 12px 28px -12px rgba(17, 24, 39, 0.14);
 }
 
 .dark .ux-studio-card:hover {
-  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.6);
+}
+
+/* 3D Perspective Stage, Wallet Card Depth & Apple Smoked Black Glass */
+.chuse-3d-viewport {
+  perspective: 950px;
+}
+
+.chuse-3d-stage {
+  transform-style: preserve-3d;
+}
+
+.apple-black-glass {
+  position: relative;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 34%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, rgba(30, 30, 32, 0.94) 0%, rgba(14, 14, 16, 0.97) 58%, rgba(8, 8, 10, 0.99) 100%);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+    0 20px 44px -20px rgba(0, 0, 0, 0.65);
+}
+
+.apple-dark-glass-card {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.03) 45%, rgba(255, 255, 255, 0.01) 100%),
+    rgba(24, 24, 26, 0.78);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 16px 32px -10px rgba(0, 0, 0, 0.65);
+}
+
+.apple-dark-glass-pill {
+  background:
+    linear-gradient(180deg, rgba(36, 36, 38, 0.88) 0%, rgba(16, 16, 18, 0.94) 100%);
+  backdrop-filter: blur(24px) saturate(170%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 16px 36px -10px rgba(0, 0, 0, 0.62);
+}
+
+.chuse-wallet-card-3d {
+  transform-style: preserve-3d;
+  transition:
+    transform 320ms var(--ease-ux),
+    box-shadow 320ms var(--ease-ux),
+    border-color 220ms var(--ease-ux);
+  will-change: transform;
+}
+
+.chuse-wallet-card-3d:hover {
+  transform: perspective(1000px) translateY(-4px) rotateX(4deg) rotateY(-3deg);
+  box-shadow: 0 18px 34px -14px rgba(17, 24, 39, 0.22);
+}
+
+.dark .chuse-wallet-card-3d:hover {
+  box-shadow: 0 20px 38px -14px rgba(0, 0, 0, 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ux-studio-card:hover,
+  .chuse-wallet-card-3d:hover {
+    transform: none;
+  }
 }
 
 .ux-badge-pop {

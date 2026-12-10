@@ -567,7 +567,7 @@ export default function ShoppingListsManager({
           {activeList ? (
             <div className="space-y-5">
               {/* Header + Budget Progress Bar */}
-              <div className="bg-slate-950 text-white rounded-2xl p-5 sm:p-6 shadow-sm space-y-4 relative overflow-hidden border border-slate-800">
+              <div className="apple-black-glass text-white rounded-2xl p-5 sm:p-6 space-y-4 overflow-hidden">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -944,7 +944,7 @@ export default function ShoppingListsManager({
               )}
             </div>
           ) : (
-            <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-xl p-8 sm:p-10 text-center space-y-6 shadow-2xs">
+            <div className="h-full bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-2xl p-8 sm:p-10 text-center flex flex-col justify-center space-y-6">
               <div className="w-12 h-12 rounded-full bg-[var(--surface-muted)] flex items-center justify-center mx-auto text-[var(--text-secondary)]">
                 <ClipboardList className="w-6 h-6" />
               </div>

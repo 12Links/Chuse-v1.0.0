@@ -102,31 +102,31 @@ export default function InteractiveSpecialDeals({
     basket.find((item) => item.productId === productId)?.quantity || 0;
 
   const chipIdle =
-    'bg-[var(--surface-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[#E5C800] font-medium';
-  const chipSelectedYellow =
-    'border-2 border-[#E5C800] dark:border-[#FFE600] bg-[#FFFBE6] dark:bg-[#2A2400] text-black dark:text-white font-bold';
+    'bg-[var(--surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] font-medium';
+  const chipSelected =
+    'bg-[#0A0A0A] dark:bg-white text-white dark:text-[#0A0A0A] border border-[#0A0A0A] dark:border-white font-semibold';
 
   return (
     <div id="specials-section" className="space-y-4 font-sans">
-      {/* Header + Quick Filters (exact Groceries OLED dark & light mode parity) */}
-      <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-[22px] p-4 sm:p-5 space-y-3.5">
+      {/* Header + Quick Filters (zero right-edge clipping) */}
+      <div className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] rounded-2xl p-4 sm:p-5 space-y-3.5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 className="text-lg sm:text-xl font-extrabold text-[var(--text-primary)] font-display tracking-tight flex items-center gap-2">
-              <Tag className="w-4 h-4 text-[#9A7B00] dark:text-[#FFE600]" />
+              <Tag className="w-4 h-4 text-[var(--text-primary)]" />
               Weekly Supermarket Specials
             </h2>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">
               Tap any item to check 30-day price history and compare all 7 supermarkets
             </p>
           </div>
-          <span className="text-xs font-bold text-[var(--text-primary)] bg-[var(--surface-muted)] border border-[var(--border-subtle)] px-3 py-1.5 rounded-full self-start sm:self-auto tabular-nums">
+          <span className="text-xs font-semibold text-[var(--text-primary)] bg-[var(--surface-muted)] border border-[var(--border-subtle)] px-3 py-1.5 rounded-full self-start sm:self-auto tabular-nums">
             {filteredSpecials.length} active {filteredSpecials.length === 1 ? 'special' : 'specials'}
           </span>
         </div>
 
-        {/* Action Filter Chips */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 text-xs">
+        {/* Clean Wrapping Filter Rows (Deal Type + Retailer — never clips Boxer) */}
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
           {(
             [
               { id: 'all' as SpecialFilter, label: 'All specials', icon: Tag },
@@ -141,31 +141,23 @@ export default function InteractiveSpecialDeals({
                 key={id}
                 type="button"
                 onClick={() => setQuickFilter(id)}
-                className={`min-h-[36px] px-3.5 rounded-full whitespace-nowrap transition-all duration-200 active:scale-[0.97] cursor-pointer flex items-center gap-1.5 ${
-                  active
-                    ? id === 'all'
-                      ? 'bg-black dark:bg-white text-white dark:text-black border border-black dark:border-white font-bold'
-                      : chipSelectedYellow
-                    : chipIdle
+                className={`min-h-[34px] px-3.5 rounded-full whitespace-nowrap transition-colors active:scale-[0.98] cursor-pointer flex items-center gap-1.5 ${
+                  active ? chipSelected : chipIdle
                 }`}
               >
-                <Icon
-                  className={`w-3.5 h-3.5 ${
-                    active && id !== 'all' ? 'text-[#9A7B00] dark:text-[#FFE600]' : ''
-                  }`}
-                />
+                <Icon className="w-3.5 h-3.5" />
                 <span>{label}</span>
               </button>
             );
           })}
 
-          <span className="w-px h-5 bg-[var(--border-subtle)] mx-1 shrink-0" />
+          <span className="hidden sm:inline-block w-px h-4 bg-[var(--border-subtle)] mx-1 shrink-0" />
 
           <button
             type="button"
             onClick={() => setStoreFilter('all')}
-            className={`min-h-[36px] px-3.5 rounded-full text-xs whitespace-nowrap cursor-pointer active:scale-[0.97] transition-all duration-200 ${
-              storeFilter === 'all' ? chipSelectedYellow : chipIdle
+            className={`min-h-[34px] px-3.5 rounded-full text-xs whitespace-nowrap cursor-pointer active:scale-[0.98] transition-colors ${
+              storeFilter === 'all' ? chipSelected : chipIdle
             }`}
           >
             All stores
@@ -179,8 +171,8 @@ export default function InteractiveSpecialDeals({
                 key={store.id}
                 type="button"
                 onClick={() => setStoreFilter(active ? 'all' : store.id)}
-                className={`min-h-[36px] px-3.5 rounded-full text-xs whitespace-nowrap cursor-pointer active:scale-[0.97] transition-all duration-200 inline-flex items-center gap-1.5 ${
-                  active ? chipSelectedYellow : chipIdle
+                className={`min-h-[34px] px-3.5 rounded-full text-xs whitespace-nowrap cursor-pointer active:scale-[0.98] transition-colors inline-flex items-center gap-1.5 ${
+                  active ? chipSelected : chipIdle
                 }`}
               >
                 <span className={`w-2 h-2 rounded-full ${theme.dotColor}`} />
@@ -260,8 +252,9 @@ export default function InteractiveSpecialDeals({
                 </div>
 
                 {special.priceInfo.specialDetail && (
-                  <div className="bg-[#FFFBE6] dark:bg-[#2A2400] border border-[#E5C800]/50 rounded-full px-2.5 py-1 mb-2 text-[10.5px] font-bold text-[#856800] dark:text-[#FFE600] line-clamp-1">
-                    {special.priceInfo.specialDetail}
+                  <div className="inline-flex items-center gap-1.5 max-w-full bg-[var(--surface-muted)] border border-[var(--border-subtle)] rounded-full px-2.5 py-1 mb-2 text-[10.5px] font-semibold text-[var(--text-primary)]">
+                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${theme.dotColor}`} />
+                    <span className="truncate">{special.priceInfo.specialDetail}</span>
                   </div>
                 )}
 
@@ -445,7 +438,7 @@ export default function InteractiveSpecialDeals({
                     key={pr.storeId}
                     className={`p-3 rounded-2xl flex items-center justify-between border ${
                       isLowest
-                        ? 'bg-[#FFFBE6] dark:bg-[#2A2400] border-[#E5C800]'
+                        ? 'bg-emerald-50/80 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800/70'
                         : 'bg-[var(--surface-studio)] border-transparent'
                     }`}
                   >
@@ -456,7 +449,7 @@ export default function InteractiveSpecialDeals({
                         {r?.shortName || pr.storeId}
                       </span>
                       {pr.onSpecial && (
-                        <span className="text-[10.5px] font-bold text-[#856800] dark:text-[#FFE600]">
+                        <span className="text-[10.5px] font-semibold text-[#059669] dark:text-emerald-400">
                           {pr.specialDetail || 'Special'}
                         </span>
                       )}
@@ -465,7 +458,7 @@ export default function InteractiveSpecialDeals({
                       <span
                         className={`text-sm font-black tabular-nums ${
                           isLowest
-                            ? 'text-[#856800] dark:text-[#FFE600]'
+                            ? 'text-[#059669] dark:text-emerald-400'
                             : 'text-[var(--text-primary)]'
                         }`}
                       >

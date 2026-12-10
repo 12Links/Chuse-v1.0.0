@@ -44,7 +44,7 @@ export function SearchOmnibar({
   onSelectProduct,
   onAddToBasket,
   onOpenBarcodeScanner,
-  placeholder = 'Search groceries...',
+  placeholder = 'Search groceries, brands, or scan barcode',
   isSearchingRealTime = false
 }: SearchOmnibarProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -187,7 +187,7 @@ export function SearchOmnibar({
           }}
           placeholder={placeholder}
           aria-label="Search groceries across supermarkets"
-          className="w-full min-h-[42px] pl-10 pr-28 py-2 rounded-full bg-[var(--surface-muted)] border border-transparent text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-[#E5C800] focus:bg-[var(--surface-elevated)] focus:ring-2 focus:ring-[#FFE600]/30 transition-all duration-200 font-sans"
+          className={`w-full min-h-[42px] pl-10 ${value ? 'pr-24' : 'pr-16'} py-2 rounded-full bg-[var(--surface-muted)] border border-[var(--border-subtle)] text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-[#111827] dark:focus:border-white focus:bg-[var(--surface-elevated)] transition-all duration-200 font-sans`}
         />
 
         {/* Right Action Controls */}
@@ -225,7 +225,7 @@ export function SearchOmnibar({
             <button
               type="button"
               onClick={onOpenBarcodeScanner}
-              className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-primary)] hover:text-[#856800] dark:hover:text-[#FFE600] hover:bg-[var(--border-subtle)]/50 transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--border-subtle)]/50 transition-colors cursor-pointer"
               title="Scan barcode"
               aria-label="Scan barcode with camera"
             >
