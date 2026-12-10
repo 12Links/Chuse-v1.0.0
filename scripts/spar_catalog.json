@@ -1,0 +1,22 @@
+[
+  {
+    "sku": "6001060000113",
+    "name": "Nescafe Ricoffy Tin 750g",
+    "category": "Beverages",
+    "price": 94.99,
+    "ean": "6001060000113",
+    "onSpecial": true,
+    "specialDetail": "SPAR Rewards KZN Deal",
+    "imageUrl": ""
+  },
+  {
+    "sku": "6001087358538",
+    "name": "Clover Full Cream Fresh Milk 2L",
+    "category": "Milk, Dairy & Eggs",
+    "price": 35.99,
+    "ean": "6001087358538",
+    "onSpecial": true,
+    "specialDetail": "SPAR KZN Leaflet",
+    "imageUrl": ""
+  }
+]

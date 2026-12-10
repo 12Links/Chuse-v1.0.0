@@ -18,10 +18,14 @@ const ROOT_DEPARTMENTS = [
   { name: 'Chocolates, Chips & Snacks', url: 'https://www.pnp.co.za/c/chocolates-chips-and-snacks-423144840' },
   { name: 'Liquor', url: 'https://www.pnp.co.za/c/liquor-423144840' },
   { name: 'Baby', url: 'https://www.pnp.co.za/c/baby-423144840' },
+  { name: 'Household & Cleaning', url: 'https://www.pnp.co.za/c/household-cleaning-423144840' },
+  { name: 'Personal Care & Health', url: 'https://www.pnp.co.za/c/personal-care-and-health-423144840' },
+  { name: 'Home, Appliances & Outdoor', url: 'https://www.pnp.co.za/c/home-appliances-and-outdoor-423144840' },
+  { name: 'Pet Care', url: 'https://www.pnp.co.za/c/pets-423144840' },
   { name: 'Household & Cleaning', url: 'https://www.pnp.co.za/c/household-and-cleaning-423144840' },
-  { name: 'Personal Care', url: 'https://www.pnp.co.za/c/personal-care-423144840' },
-  { name: 'Health & Wellness', url: 'https://www.pnp.co.za/c/health-and-wellness-423144840' },
-  { name: 'Pet Care', url: 'https://www.pnp.co.za/c/pet-care-423144840' }
+  { name: 'Personal Care & Hygiene', url: 'https://www.pnp.co.za/c/personal-care-and-hygiene-423144840' },
+  { name: 'Ready Meals & Desserts', url: 'https://www.pnp.co.za/c/ready-meals-and-desserts-423144840' },
+  { name: 'Outdoor & DIY', url: 'https://www.pnp.co.za/c/outdoor-and-diy-423144840' }
 ];
 
 // Stores matching src/data/catalog.ts
@@ -201,28 +205,48 @@ async function crawlAllPnp() {
 
       if (discovered.length > 0) {
         subCategoryUrls = Array.from(new Set([dept.url, ...discovered]));
+        // 2nd-level leaf discovery on top 8 child categories per department
+        for (const childUrl of discovered.slice(0, 35)) {
+          try {
+            await page.goto(childUrl, { waitUntil: 'domcontentloaded', timeout: 25000 });
+            await page.waitForTimeout(900);
+            const grandChildren = await page.evaluate(() => {
+              const links = new Set();
+              document.querySelectorAll('a[href*="/c/"]').forEach((a) => {
+                const href = a.getAttribute('href') || '';
+                if (href.includes('-423144840') && !href.includes('?')) {
+                  links.add(href.startsWith('http') ? href : `https://www.pnp.co.za${href}`);
+                }
+              });
+              return Array.from(links);
+            });
+            for (const gc of grandChildren) subCategoryUrls.push(gc);
+          } catch {}
+        }
+        subCategoryUrls = Array.from(new Set(subCategoryUrls));
       }
-      console.log(`  Discovered ${subCategoryUrls.length} sub-category routes in ${dept.name}`);
+      console.log(`  Discovered ${subCategoryUrls.length} deep sub-category routes in ${dept.name}`);
     } catch (e) {
       console.log(`  [!] Could not expand sub-categories for ${dept.name}, crawling root URL.`);
     }
 
-    // 2. Paginate through every sub-category up to totalPages (cap 45 pages/sub-category)
+    // 2. Paginate through every sub-category up to totalPages (cap 80 pages/sub-category)
     for (const subUrl of subCategoryUrls) {
       if (visitedUrls.has(subUrl)) continue;
       visitedUrls.add(subUrl);
       lastTotalPages = 1;
 
-      for (let pageNum = 0; pageNum < Math.min(lastTotalPages, 45); pageNum++) {
+      let zeroStreak = 0;
+      for (let pageNum = 0; pageNum < Math.min(lastTotalPages, 100); pageNum++) {
         const pagedUrl = pageNum === 0 ? subUrl : `${subUrl}?currentPage=${pageNum}`;
         const beforeCount = catalogMap.size;
 
         try {
-          await page.goto(pagedUrl, { waitUntil: 'networkidle', timeout: 35000 });
-          await page.waitForTimeout(1100);
+          await page.goto(pagedUrl, { waitUntil: 'domcontentloaded', timeout: 35000 });
+          await page.waitForTimeout(1400);
         } catch (_) {
           console.log(`  [!] Timeout at ${pagedUrl}, skipping page...`);
-          break;
+          continue;
         }
 
         const added = catalogMap.size - beforeCount;
@@ -230,8 +254,9 @@ async function crawlAllPnp() {
           `  [${subUrl.split('/c/')[1]?.slice(0, 32)}] p.${pageNum + 1}/${lastTotalPages} (+${added} new | total: ${catalogMap.size})`
         );
 
-        // Stop early if 2 consecutive pages yield 0 new SKUs
-        if (pageNum > 0 && added === 0) break;
+        if (pageNum > 0 && added === 0) zeroStreak++;
+        else zeroStreak = 0;
+        if (zeroStreak >= 30) break;
       }
 
       // Save incremental checkpoint after each sub-category
@@ -246,15 +271,26 @@ async function crawlAllPnp() {
 
   const chuseCatalog = rawList.map((raw, idx) => buildChuseProduct(raw, idx));
   fs.writeFileSync(INITIAL_PATH, JSON.stringify(chuseCatalog, null, 2));
+  const pubCatalog = path.join(process.cwd(), 'public', 'catalog.json');
+  if (fs.existsSync(path.dirname(pubCatalog))) {
+    try { if (fs.existsSync(pubCatalog)) fs.chmodSync(pubCatalog, 0o644); } catch {}
+    fs.copyFileSync(INITIAL_PATH, pubCatalog);
+  }
   if (fs.existsSync(SYNCED_PATH)) {
     fs.writeFileSync(SYNCED_PATH, JSON.stringify(chuseCatalog, null, 2));
   }
 
-  console.log(`✓ Wrote ${chuseCatalog.length} real packshot products to src/data/initialProducts.json`);
+  console.log(`✓ Wrote ${chuseCatalog.length} real packshot products to src/data/initialProducts.json & public/catalog.json`);
+  const { execFileSync } = await import('child_process');
+  execFileSync(process.execPath, [path.join(process.cwd(), 'scripts', 'merge_store_catalogs.mjs')], { stdio: 'inherit' });
 }
 
 crawlAllPnp().catch((err) => {
   console.error('Fatal crawler error:', err);
   process.exit(1);
 });
+
+
+
+
 

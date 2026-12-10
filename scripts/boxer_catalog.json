@@ -1,0 +1,32 @@
+[
+  {
+    "sku": "6001007000103",
+    "name": "Albany Superior White Sliced Bread 700g",
+    "category": "Bakery",
+    "price": 16.99,
+    "ean": "6001007000103",
+    "onSpecial": true,
+    "specialDetail": "KZN Combo Deal",
+    "imageUrl": ""
+  },
+  {
+    "sku": "6001087001618",
+    "name": "Selati White Sugar 2.5kg",
+    "category": "Food Cupboard",
+    "price": 51.99,
+    "ean": "6001087001618",
+    "onSpecial": true,
+    "specialDetail": "Punch Price Special",
+    "imageUrl": ""
+  },
+  {
+    "sku": "6001087358538",
+    "name": "Clover Full Cream Fresh Milk 2L",
+    "category": "Milk, Dairy & Eggs",
+    "price": 33.99,
+    "ean": "6001087358538",
+    "onSpecial": true,
+    "specialDetail": "Boxer KZN Weekly Saver",
+    "imageUrl": ""
+  }
+]
