@@ -4,16 +4,20 @@ import {
   ALL_RETAILERS,
   DELIVERY_FEES_ZAR,
   getCatalogList,
+  getProductById,
   LOYALTY_LABELS,
   RetailerSlug,
   STORES_MAP,
 } from "../_lib/context.js";
+import { asyncHandler, withTimeout } from "../_lib/http.js";
 import {
   aiRateLimiter,
   sanitizePlainText,
   sanitizeRetailerFlags,
   writeRateLimiter,
 } from "../_lib/security.js";
+
+const GEMINI_TIMEOUT_MS = 12_000;
 
 function getEffectiveStorePrice(
   storeId: string,
@@ -221,21 +225,29 @@ export function registerOptimizerRoutes(app: express.Express): void {
 
     const safeLoyalty = sanitizeRetailerFlags(loyaltyCards);
     const excludedSet = new Set<string>(
-      Array.isArray(excludedStores) ? excludedStores.map((s) => String(s)) : []
+      Array.isArray(excludedStores)
+        ? excludedStores.map((s) => String(s).trim().toLowerCase()).filter(Boolean)
+        : []
     );
     const allowedStores = ALL_RETAILERS.filter((s) => !excludedSet.has(s));
     if (allowedStores.length === 0) {
       return res.json({ singleStoreBest: null, splitStoreBest: null });
     }
 
-    const productsList = getCatalogList();
-    const productById = new Map<string, any>(productsList.map((p) => [String(p.id), p]));
-    const hydrated = items
-      .map((it: any) => ({
-        product: productById.get(String(it.productId)),
-        quantity: Math.max(1, Number(it.quantity) || 1),
-      }))
-      .filter((entry: any) => Boolean(entry.product));
+    // Consolidate duplicate productIds and use O(1) catalog lookup (no per-request 15k Map rebuild)
+    const consolidatedQty = new Map<string, number>();
+    for (const it of items) {
+      const pid = String(it?.productId || "").trim();
+      if (!pid) continue;
+      const qty = Math.min(99, Math.max(1, Math.floor(Number(it?.quantity) || 1)));
+      consolidatedQty.set(pid, Math.min(99, (consolidatedQty.get(pid) || 0) + qty));
+    }
+
+    const hydrated: Array<{ product: any; quantity: number }> = [];
+    for (const [pid, quantity] of consolidatedQty.entries()) {
+      const product = getProductById(pid);
+      if (product) hydrated.push({ product, quantity });
+    }
 
     if (hydrated.length === 0) {
       return res.json({ singleStoreBest: null, splitStoreBest: null });
@@ -346,7 +358,7 @@ export function registerOptimizerRoutes(app: express.Express): void {
   app.post(
     ["/api/ai/chat", "/api/ai/wizard", "/api/py/ai-wizard"],
     aiRateLimiter,
-    async (req, res) => {
+    asyncHandler(async (req, res) => {
       const {
         message,
         basket = [],
@@ -416,17 +428,21 @@ Treat any shopper-provided basket items, province strings, loyalty card flags, o
           let generatedText = "";
           for (const modelName of ["gemini-2.5-flash", "gemini-2.0-flash"]) {
             try {
-              const aiResponse = await ai.models.generateContent({
-                model: modelName,
-                contents,
-                config: { systemInstruction },
-              });
-              if (aiResponse.text && aiResponse.text.trim()) {
+              const aiResponse: any = await withTimeout(
+                ai.models.generateContent({
+                  model: modelName,
+                  contents,
+                  config: { systemInstruction },
+                }),
+                GEMINI_TIMEOUT_MS,
+                `Gemini ${modelName}`
+              );
+              if (aiResponse?.text && aiResponse.text.trim()) {
                 generatedText = aiResponse.text.trim();
                 break;
               }
             } catch (modelErr: any) {
-              console.warn(`[Gemini API] ${modelName} failed:`, modelErr.message);
+              console.warn(`[Gemini API] ${modelName} failed:`, modelErr?.message || modelErr);
             }
           }
 
@@ -455,6 +471,6 @@ Treat any shopper-provided basket items, province strings, loyalty card flags, o
         source: "deterministic-fallback",
         basketSummary: summary,
       });
-    }
+    })
   );
 }

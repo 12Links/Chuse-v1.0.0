@@ -14,6 +14,7 @@ import {
   usersDb,
   writeJsonFile,
 } from "../_lib/context.js";
+import { asyncHandler, withTimeout } from "../_lib/http.js";
 import {
   hmacCredentialHash,
   isProductionEnv,
@@ -24,6 +25,7 @@ import {
 } from "../_lib/security.js";
 
 const VALID_RETAILER_SET = new Set<string>(ALL_RETAILERS);
+const SUPABASE_LOYALTY_TIMEOUT_MS = 4000;
 
 const MAX_OTP_ATTEMPTS = 5;
 const MAX_PENDING_OTPS = 1000;
@@ -218,6 +220,7 @@ async function dispatchLoyaltyVerificationOtpEmail(params: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ from: fromEmail, to: [toEmail], subject, html }),
+        signal: AbortSignal.timeout(8000),
       });
       if (resp.ok) {
         return {
@@ -249,7 +252,11 @@ async function dispatchLoyaltyVerificationOtpEmail(params: {
 }
 
 export function registerLoyaltyRoutes(app: express.Express): void {
-  app.put("/api/v1/users/me/loyalty-cards", otpRateLimiter, requireAuth, async (req, res) => {
+  app.put(
+    "/api/v1/users/me/loyalty-cards",
+    otpRateLimiter,
+    requireAuth,
+    asyncHandler(async (req, res) => {
     const { uid, email: verifiedEmail } = req.authUser!;
     const {
       retailerKey,
@@ -289,14 +296,22 @@ export function registerLoyaltyRoutes(app: express.Express): void {
 
       if (supabase) {
         try {
-          await supabase
-            .from("profiles")
-            .update({
-              loyalty_cards: packLoyaltyJsonb(existing),
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", uid);
-        } catch {}
+          const { error }: any = await withTimeout(
+            supabase
+              .from("profiles")
+              .update({
+                loyalty_cards: packLoyaltyJsonb(existing),
+                loyalty_card_details: existing.loyaltyCardDetails || {},
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", uid),
+            SUPABASE_LOYALTY_TIMEOUT_MS,
+            "Supabase loyalty unlink"
+          );
+          if (error) console.warn("[Supabase] Loyalty unlink error:", error.message);
+        } catch (err: any) {
+          console.warn("[Supabase] Loyalty unlink fallback:", err?.message || err);
+        }
       }
 
       return res.json({
@@ -367,24 +382,25 @@ export function registerLoyaltyRoutes(app: express.Express): void {
       attempts: 0,
     });
 
-    return res.json({
-      status: "pending_otp",
-      retailerKey,
-      pendingRecord: {
-        maskedLast4: pendingRecord.maskedLast4,
-        credentialType: pendingRecord.credentialType,
-        nickname: pendingRecord.nickname,
-        verificationStatus: pendingRecord.verificationStatus,
-      },
-      emailNotification: otpEmail,
-    });
-  });
+      return res.json({
+        status: "pending_otp",
+        retailerKey,
+        pendingRecord: {
+          maskedLast4: pendingRecord.maskedLast4,
+          credentialType: pendingRecord.credentialType,
+          nickname: pendingRecord.nickname,
+          verificationStatus: pendingRecord.verificationStatus,
+        },
+        emailNotification: otpEmail,
+      });
+    })
+  );
 
   app.post(
     "/api/v1/users/me/loyalty-cards/verify-otp",
     otpRateLimiter,
     requireAuth,
-    async (req, res) => {
+    asyncHandler(async (req, res) => {
       const { uid, email: verifiedEmail } = req.authUser!;
       const { retailerKey, otpCode } = req.body || {};
 
@@ -451,15 +467,21 @@ export function registerLoyaltyRoutes(app: express.Express): void {
 
       if (supabase) {
         try {
-          await supabase
-            .from("profiles")
-            .update({
-              loyalty_cards: packLoyaltyJsonb(existing),
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", uid);
+          const { error }: any = await withTimeout(
+            supabase
+              .from("profiles")
+              .update({
+                loyalty_cards: packLoyaltyJsonb(existing),
+                loyalty_card_details: existing.loyaltyCardDetails || {},
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", uid),
+            SUPABASE_LOYALTY_TIMEOUT_MS,
+            "Supabase loyalty verify sync"
+          );
+          if (error) console.warn("[Supabase] Verified loyalty sync error:", error.message);
         } catch (err: any) {
-          console.warn("[Supabase] Verified loyalty sync warning:", err.message);
+          console.warn("[Supabase] Verified loyalty sync warning:", err?.message || err);
         }
       }
 
@@ -468,6 +490,6 @@ export function registerLoyaltyRoutes(app: express.Express): void {
         loyaltyCards: existing.loyaltyCards,
         loyaltyCardDetails: existing.loyaltyCardDetails,
       });
-    }
+    })
   );
 }

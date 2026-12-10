@@ -24,11 +24,28 @@ export async function setupApp(isDev = process.env.NODE_ENV !== "production") {
 
 if (!process.env.VERCEL && !process.env.AWS_LAMBDA_FUNCTION_NAME) {
   const PORT = parseInt(process.env.PORT || "3000", 10);
-  setupApp().then(() => {
-    app.listen(PORT, "0.0.0.0", () => {
-      console.log(`Server running on port ${PORT}`);
+  setupApp()
+    .then(() => {
+      const server = app.listen(PORT, "0.0.0.0", () => {
+        console.log(`Server running on port ${PORT}`);
+      });
+
+      const shutdown = (signal: string) => {
+        console.log(`[Server] Received ${signal}, draining connections...`);
+        server.close(() => {
+          console.log("[Server] Shutdown complete.");
+          process.exit(0);
+        });
+        setTimeout(() => process.exit(1), 10_000).unref();
+      };
+
+      process.on("SIGTERM", () => shutdown("SIGTERM"));
+      process.on("SIGINT", () => shutdown("SIGINT"));
+    })
+    .catch((err) => {
+      console.error("[Server] Failed to start:", err);
+      process.exit(1);
     });
-  });
 }
 
 export { app };

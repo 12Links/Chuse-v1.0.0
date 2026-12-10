@@ -1,4 +1,5 @@
 import os
+import secrets
 import time
 from datetime import datetime, timezone
 from typing import Any, Dict, Tuple
@@ -89,6 +90,8 @@ app.add_middleware(
 
 @app.middleware("http")
 async def security_and_rate_limit_middleware(request: Request, call_next):
+    req_id = (request.headers.get("x-request-id") or "").strip()[:64] or f"py_{secrets.token_hex(6)}"
+    request.state.request_id = req_id
     path = request.url.path
     if request.method == "POST":
         ip = _client_ip(request)
@@ -97,17 +100,29 @@ async def security_and_rate_limit_middleware(request: Request, call_next):
             if not allowed:
                 return JSONResponse(
                     status_code=429,
-                    content={"detail": "AI planner rate limit reached. Please try again later."},
+                    content={"detail": "AI planner rate limit reached. Please try again later.", "requestId": req_id},
+                    headers={"X-Request-Id": req_id},
                 )
         else:
             allowed, _ = _check_rate_limit(f"post:{ip}", max_requests=120, window_sec=900)
             if not allowed:
                 return JSONResponse(
                     status_code=429,
-                    content={"detail": "Too many requests. Please try again later."},
+                    content={"detail": "Too many requests. Please try again later.", "requestId": req_id},
+                    headers={"X-Request-Id": req_id},
                 )
 
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception as exc:
+        print(f"[FastAPI Error] {request.method} {path} ({req_id}): {type(exc).__name__}")
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Internal server error. Please try again shortly.", "requestId": req_id},
+            headers={"X-Request-Id": req_id},
+        )
+
+    response.headers["X-Request-Id"] = req_id
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"

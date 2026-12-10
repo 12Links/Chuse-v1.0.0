@@ -1,5 +1,12 @@
 import express from "express";
-import { getCatalogList, supabase } from "./_lib/context.js";
+import { getCatalogCount, supabase } from "./_lib/context.js";
+import {
+  apiNotFoundHandler,
+  asyncHandler,
+  globalErrorHandler,
+  requestIdMiddleware,
+  withTimeout,
+} from "./_lib/http.js";
 import {
   corsMiddleware,
   readRateLimiter,
@@ -20,21 +27,42 @@ export const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
 
-// Defense-in-depth HTTP security headers and strict CORS allowlist
+// Correlation ID, defense-in-depth HTTP security headers, strict CORS, and rate limiting
+app.use(requestIdMiddleware);
 app.use(securityHeadersMiddleware);
 app.use(corsMiddleware);
 app.use("/api/", readRateLimiter);
 app.use(express.json({ limit: "1mb", strict: true }));
 
-app.get("/api/health", (_req, res) => {
-  res.json({
-    status: "ok",
-    service: "chuse-bff-api",
-    timestamp: new Date().toISOString(),
-    catalogCount: getCatalogList().length,
-    supabaseConnected: Boolean(supabase),
-  });
-});
+app.get(
+  "/api/health",
+  asyncHandler(async (req, res) => {
+    let supabaseReachable: boolean | undefined;
+    if (req.query.deep === "1" && supabase) {
+      try {
+        const { error }: any = await withTimeout(
+          supabase.from("stores").select("id", { count: "exact", head: true }),
+          2500,
+          "Supabase health ping"
+        );
+        supabaseReachable = !error;
+      } catch {
+        supabaseReachable = false;
+      }
+    }
+
+    res.json({
+      status: supabaseReachable === false ? "degraded" : "ok",
+      service: "chuse-bff-api",
+      timestamp: new Date().toISOString(),
+      uptimeSec: Math.round(process.uptime()),
+      catalogCount: getCatalogCount(),
+      supabaseConnected: Boolean(supabase),
+      ...(supabaseReachable !== undefined ? { supabaseReachable } : {}),
+      requestId: req.requestId,
+    });
+  })
+);
 
 registerProductRoutes(app);
 registerStoreRoutes(app);
@@ -45,15 +73,10 @@ registerAlertRoutes(app);
 registerOptimizerRoutes(app);
 registerIngestRoutes(app);
 
-// Catch malformed JSON payloads cleanly without leaking stack traces
-app.use((err: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
-  if (err?.type === "entity.parse.failed" || err instanceof SyntaxError) {
-    return res.status(400).json({ error: "Malformed JSON payload." });
-  }
-  if (err?.type === "entity.too.large") {
-    return res.status(413).json({ error: "Request payload exceeds maximum allowed size." });
-  }
-  return next(err);
-});
+// Catch unknown /api/* routes cleanly as JSON (never fall through to HTML)
+app.use("/api", apiNotFoundHandler);
+
+// Global error handler (malformed JSON, oversized payload, unhandled async rejections)
+app.use(globalErrorHandler);
 
 export default app;
