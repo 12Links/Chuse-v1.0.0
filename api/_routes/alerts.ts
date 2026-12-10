@@ -1,9 +1,16 @@
 import type express from "express";
 import { getCatalogList, RetailerSlug, STORES_MAP } from "../_lib/context.js";
+import {
+  sanitizePlainText,
+  sanitizeRetailerFlags,
+  writeRateLimiter,
+} from "../_lib/security.js";
 
 export function registerAlertRoutes(app: express.Express): void {
-  app.post("/api/v1/notifications/test-alert", (req, res) => {
-    const { province = "Gauteng", loyaltyCards = {} } = req.body || {};
+  app.post("/api/v1/notifications/test-alert", writeRateLimiter, (req, res) => {
+    const rawProvince = req.body?.province;
+    const province = sanitizePlainText(rawProvince, 64) || "Gauteng";
+    const loyaltyCards = sanitizeRetailerFlags(req.body?.loyaltyCards);
     const activeStores = Object.entries(loyaltyCards)
       .filter(([, enabled]) => Boolean(enabled))
       .map(([k]) => k);

@@ -1,6 +1,7 @@
 import express from "express";
 import crypto from "crypto";
 import {
+  ALL_RETAILERS,
   DEFAULT_LOYALTY_FLAGS,
   DEFAULT_USER_PREFERENCES,
   LOYALTY_LABELS,
@@ -8,22 +9,49 @@ import {
   STORES_MAP,
   USERS_FILE,
   escapeHtml,
-  getUserIdFromRequest,
   packLoyaltyJsonb,
   supabase,
   usersDb,
   writeJsonFile,
 } from "../_lib/context.js";
+import {
+  hmacCredentialHash,
+  isProductionEnv,
+  otpRateLimiter,
+  requireAuth,
+  sanitizePlainText,
+  timingSafeEqualStr,
+} from "../_lib/security.js";
 
-const pendingLoyaltyOtps: Record<
+const VALID_RETAILER_SET = new Set<string>(ALL_RETAILERS);
+
+const MAX_OTP_ATTEMPTS = 5;
+const MAX_PENDING_OTPS = 1000;
+
+const pendingLoyaltyOtps = new Map<
   string,
   {
     code: string;
     retailerKey: string;
     record: any;
     expiresAt: number;
+    attempts: number;
   }
-> = {};
+>();
+
+function pruneExpiredOtps(): void {
+  const now = Date.now();
+  for (const [key, value] of pendingLoyaltyOtps.entries()) {
+    if (now > value.expiresAt) {
+      pendingLoyaltyOtps.delete(key);
+    }
+  }
+  while (pendingLoyaltyOtps.size >= MAX_PENDING_OTPS) {
+    const oldest = pendingLoyaltyOtps.keys().next().value;
+    if (!oldest) break;
+    pendingLoyaltyOtps.delete(oldest);
+  }
+}
 
 function passesLuhnCheck(digits: string): boolean {
   let sum = 0;
@@ -66,10 +94,7 @@ function validateRetailerLoyaltyCredential(
   credentialType: "barcode" | "sa_id" = "barcode"
 ) {
   const digits = String(rawInput || "").replace(/[^0-9]/g, "");
-  const credentialHash = crypto
-    .createHash("sha256")
-    .update(`${retailerKey}:${digits}`)
-    .digest("hex");
+  const credentialHash = hmacCredentialHash(retailerKey, digits);
 
   if (credentialType === "sa_id") {
     if (!isValidSouthAfricanId(digits)) {
@@ -161,7 +186,7 @@ async function dispatchLoyaltyVerificationOtpEmail(params: {
   retailerName: string;
   programLabel: string;
   otpCode: string;
-}): Promise<{ sent: boolean; provider: string; previewMessage: string; devOtpHint?: string }> {
+}): Promise<{ sent: boolean; provider: string; previewMessage: string }> {
   const { toEmail, displayName, retailerName, programLabel, otpCode } = params;
   const resendApiKey = (process.env.RESEND_API_KEY || "").trim();
   const fromEmail = (process.env.FROM_EMAIL || "chuse. Rewards <onboarding@resend.dev>").trim();
@@ -194,7 +219,6 @@ async function dispatchLoyaltyVerificationOtpEmail(params: {
         },
         body: JSON.stringify({ from: fromEmail, to: [toEmail], subject, html }),
       });
-      const data = await resp.json().catch(() => ({}));
       if (resp.ok) {
         return {
           sent: true,
@@ -202,52 +226,55 @@ async function dispatchLoyaltyVerificationOtpEmail(params: {
           previewMessage: `6-digit verification code sent to ${toEmail}`,
         };
       }
-      return {
-        sent: true,
-        provider: "dev_fallback",
-        previewMessage: `Email delivery sandboxed (${data?.message || resp.status}). Use code: ${otpCode}`,
-        devOtpHint: otpCode,
-      };
+      console.warn(`[Email OTP] Resend rejected email delivery (status ${resp.status}).`);
     } catch (err: any) {
       console.warn("[Email OTP] Resend network error:", err.message);
     }
   }
 
+  // Never leak OTP codes in HTTP responses or logs
+  if (isProductionEnv()) {
+    return {
+      sent: false,
+      provider: "unavailable",
+      previewMessage: "Email verification service is temporarily unavailable. Please try again later.",
+    };
+  }
+
   return {
-    sent: true,
-    provider: "dev_fallback",
-    previewMessage: `Email service not configured — use verification code: ${otpCode}`,
-    devOtpHint: otpCode,
+    sent: false,
+    provider: "unconfigured",
+    previewMessage: "Configure RESEND_API_KEY in .env to send email verification codes.",
   };
 }
 
 export function registerLoyaltyRoutes(app: express.Express): void {
-  app.put("/api/v1/users/me/loyalty-cards", async (req, res) => {
-    const uid = getUserIdFromRequest(req);
+  app.put("/api/v1/users/me/loyalty-cards", otpRateLimiter, requireAuth, async (req, res) => {
+    const { uid, email: verifiedEmail } = req.authUser!;
     const {
       retailerKey,
       rawIdentifier,
       credentialType = "barcode",
       nickname = "",
       action = "link",
-      userEmail,
-      userDisplayName,
     } = req.body || {};
 
     const existing = usersDb[uid] || {
       uid,
-      email: userEmail || `${uid}@example.com`,
-      displayName: userDisplayName || "Member",
+      email: verifiedEmail || "",
+      displayName: "Member",
       loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS },
       loyaltyCardDetails: {},
       preferences: { ...DEFAULT_USER_PREFERENCES },
       preferredStoreLocation: "Gauteng",
     };
 
-    if (userEmail && String(userEmail).includes("@")) existing.email = String(userEmail).trim();
-    if (userDisplayName) existing.displayName = String(userDisplayName).trim();
+    // Always bind to verified account email (never attacker-supplied req.body.userEmail)
+    if (verifiedEmail) {
+      existing.email = verifiedEmail;
+    }
 
-    if (!retailerKey || !(retailerKey in DEFAULT_LOYALTY_FLAGS)) {
+    if (!retailerKey || typeof retailerKey !== "string" || !VALID_RETAILER_SET.has(retailerKey)) {
       return res.status(400).json({ error: "Invalid supermarket retailerKey." });
     }
 
@@ -256,10 +283,11 @@ export function registerLoyaltyRoutes(app: express.Express): void {
       if (existing.loyaltyCardDetails) {
         delete existing.loyaltyCardDetails[retailerKey];
       }
+      pendingLoyaltyOtps.delete(`${uid}:${retailerKey}`);
       usersDb[uid] = existing;
       writeJsonFile(USERS_FILE, usersDb);
 
-      if (supabase && uid !== "mock-user-123") {
+      if (supabase) {
         try {
           await supabase
             .from("profiles")
@@ -275,6 +303,12 @@ export function registerLoyaltyRoutes(app: express.Express): void {
         status: "unlinked",
         loyaltyCards: existing.loyaltyCards,
         loyaltyCardDetails: existing.loyaltyCardDetails,
+      });
+    }
+
+    if (!existing.email || !existing.email.includes("@")) {
+      return res.status(400).json({
+        error: "Your account must have a verified email address before linking loyalty cards.",
       });
     }
 
@@ -300,23 +334,16 @@ export function registerLoyaltyRoutes(app: express.Express): void {
       });
     }
 
-    const otpCode = String(crypto.randomInt(100000, 999999));
+    const otpCode = String(crypto.randomInt(100000, 1000000));
     const pendingRecord = {
       maskedLast4: validation.maskedLast4,
       barcodeDigits: validation.barcodeDigits,
       credentialHash: validation.credentialHash,
       credentialType: validation.credentialType,
-      nickname: String(nickname || "").slice(0, 40),
+      nickname: sanitizePlainText(nickname, 40),
       linkedAt: new Date().toISOString(),
       verified: false,
       verificationStatus: "pending_otp",
-    };
-
-    pendingLoyaltyOtps[`${uid}:${retailerKey}`] = {
-      code: otpCode,
-      retailerKey,
-      record: pendingRecord,
-      expiresAt: Date.now() + 10 * 60 * 1000,
     };
 
     const otpEmail = await dispatchLoyaltyVerificationOtpEmail({
@@ -327,78 +354,120 @@ export function registerLoyaltyRoutes(app: express.Express): void {
       otpCode,
     });
 
+    if (!otpEmail.sent) {
+      return res.status(503).json({ error: otpEmail.previewMessage });
+    }
+
+    pruneExpiredOtps();
+    pendingLoyaltyOtps.set(`${uid}:${retailerKey}`, {
+      code: otpCode,
+      retailerKey,
+      record: pendingRecord,
+      expiresAt: Date.now() + 10 * 60 * 1000,
+      attempts: 0,
+    });
+
     return res.json({
       status: "pending_otp",
       retailerKey,
-      pendingRecord,
+      pendingRecord: {
+        maskedLast4: pendingRecord.maskedLast4,
+        credentialType: pendingRecord.credentialType,
+        nickname: pendingRecord.nickname,
+        verificationStatus: pendingRecord.verificationStatus,
+      },
       emailNotification: otpEmail,
     });
   });
 
-  app.post("/api/v1/users/me/loyalty-cards/verify-otp", async (req, res) => {
-    const uid = getUserIdFromRequest(req);
-    const { retailerKey, otpCode } = req.body || {};
+  app.post(
+    "/api/v1/users/me/loyalty-cards/verify-otp",
+    otpRateLimiter,
+    requireAuth,
+    async (req, res) => {
+      const { uid, email: verifiedEmail } = req.authUser!;
+      const { retailerKey, otpCode } = req.body || {};
 
-    const challengeKey = `${uid}:${retailerKey}`;
-    const challenge = pendingLoyaltyOtps[challengeKey];
-
-    if (!challenge) {
-      return res.status(400).json({ error: "No pending verification found. Please submit your card again." });
-    }
-    if (Date.now() > challenge.expiresAt) {
-      delete pendingLoyaltyOtps[challengeKey];
-      return res.status(400).json({ error: "Verification code expired. Please request a new code." });
-    }
-    if (String(otpCode || "").trim() !== challenge.code) {
-      return res.status(400).json({ error: "Incorrect 6-digit verification code." });
-    }
-
-    delete pendingLoyaltyOtps[challengeKey];
-
-    const existing = usersDb[uid] || {
-      uid,
-      email: `${uid}@example.com`,
-      displayName: "Member",
-      loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS },
-      loyaltyCardDetails: {},
-      preferences: { ...DEFAULT_USER_PREFERENCES },
-      preferredStoreLocation: "Gauteng",
-    };
-
-    const verifiedRecord = {
-      ...challenge.record,
-      verified: true,
-      verificationStatus: "verified",
-      linkedAt: new Date().toISOString(),
-    };
-
-    existing.loyaltyCards[retailerKey] = true;
-    existing.loyaltyCardDetails = {
-      ...(existing.loyaltyCardDetails || {}),
-      [retailerKey]: verifiedRecord,
-    };
-
-    usersDb[uid] = existing;
-    writeJsonFile(USERS_FILE, usersDb);
-
-    if (supabase && uid !== "mock-user-123") {
-      try {
-        await supabase
-          .from("profiles")
-          .update({
-            loyalty_cards: packLoyaltyJsonb(existing),
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", uid);
-      } catch (err: any) {
-        console.warn("[Supabase] Verified loyalty sync warning:", err.message);
+      if (
+        !retailerKey ||
+        typeof retailerKey !== "string" ||
+        !VALID_RETAILER_SET.has(retailerKey)
+      ) {
+        return res.status(400).json({ error: "Invalid supermarket retailerKey." });
       }
-    }
 
-    return res.json({
-      status: "verified",
-      loyaltyCards: existing.loyaltyCards,
-      loyaltyCardDetails: existing.loyaltyCardDetails,
-    });
-  });
+      const challengeKey = `${uid}:${retailerKey}`;
+      const challenge = pendingLoyaltyOtps.get(challengeKey);
+
+      if (!challenge) {
+        return res
+          .status(400)
+          .json({ error: "No pending verification found. Please submit your card again." });
+      }
+      if (Date.now() > challenge.expiresAt) {
+        pendingLoyaltyOtps.delete(challengeKey);
+        return res.status(400).json({ error: "Verification code expired. Please request a new code." });
+      }
+
+      const providedCode = String(otpCode || "").replace(/[^0-9]/g, "").slice(0, 6);
+      if (providedCode.length !== 6 || !timingSafeEqualStr(providedCode, challenge.code)) {
+        challenge.attempts += 1;
+        if (challenge.attempts >= MAX_OTP_ATTEMPTS) {
+          pendingLoyaltyOtps.delete(challengeKey);
+          return res.status(429).json({
+            error: "Too many incorrect verification attempts. Please request a new code.",
+          });
+        }
+        return res.status(400).json({ error: "Incorrect 6-digit verification code." });
+      }
+
+      pendingLoyaltyOtps.delete(challengeKey);
+
+      const existing = usersDb[uid] || {
+        uid,
+        email: verifiedEmail || "",
+        displayName: "Member",
+        loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS },
+        loyaltyCardDetails: {},
+        preferences: { ...DEFAULT_USER_PREFERENCES },
+        preferredStoreLocation: "Gauteng",
+      };
+
+      const verifiedRecord = {
+        ...challenge.record,
+        verified: true,
+        verificationStatus: "verified",
+        linkedAt: new Date().toISOString(),
+      };
+
+      existing.loyaltyCards[retailerKey] = true;
+      existing.loyaltyCardDetails = {
+        ...(existing.loyaltyCardDetails || {}),
+        [retailerKey]: verifiedRecord,
+      };
+
+      usersDb[uid] = existing;
+      writeJsonFile(USERS_FILE, usersDb);
+
+      if (supabase) {
+        try {
+          await supabase
+            .from("profiles")
+            .update({
+              loyalty_cards: packLoyaltyJsonb(existing),
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", uid);
+        } catch (err: any) {
+          console.warn("[Supabase] Verified loyalty sync warning:", err.message);
+        }
+      }
+
+      return res.json({
+        status: "verified",
+        loyaltyCards: existing.loyaltyCards,
+        loyaltyCardDetails: existing.loyaltyCardDetails,
+      });
+    }
+  );
 }

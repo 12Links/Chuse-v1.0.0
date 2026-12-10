@@ -1,5 +1,10 @@
 import express from "express";
 import { getCatalogList, supabase } from "./_lib/context.js";
+import {
+  corsMiddleware,
+  readRateLimiter,
+  securityHeadersMiddleware,
+} from "./_lib/security.js";
 import { registerProductRoutes } from "./_routes/products.js";
 import { registerStoreRoutes } from "./_routes/stores.js";
 import { registerAuthRoutes } from "./_routes/auth.js";
@@ -11,29 +16,15 @@ import { registerIngestRoutes } from "./_routes/ingest.js";
 
 export const app = express();
 
-const ALLOWED_ORIGINS = new Set([
-  "https://chuse-chi.vercel.app",
-  "http://localhost:3000",
-  "http://localhost:5173",
-  "https://localhost",
-  "capacitor://localhost",
-]);
+// Hide framework fingerprint and trust first reverse-proxy hop (Vercel)
+app.disable("x-powered-by");
+app.set("trust proxy", 1);
 
-// CORS configured for Web, Vercel previews, and Capacitor Android/iOS WebViews
-app.use((req, res, next) => {
-  const origin = req.headers.origin;
-  if (!origin || ALLOWED_ORIGINS.has(origin) || origin.endsWith(".vercel.app")) {
-    res.setHeader("Access-Control-Allow-Origin", origin || "*");
-  }
-  res.setHeader("Access-Control-Allow-Credentials", "true");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, x-api-key");
-  if (req.method === "OPTIONS") {
-    return res.status(204).end();
-  }
-  next();
-});
-app.use(express.json({ limit: "2mb" }));
+// Defense-in-depth HTTP security headers and strict CORS allowlist
+app.use(securityHeadersMiddleware);
+app.use(corsMiddleware);
+app.use("/api/", readRateLimiter);
+app.use(express.json({ limit: "1mb", strict: true }));
 
 app.get("/api/health", (_req, res) => {
   res.json({
@@ -42,16 +33,6 @@ app.get("/api/health", (_req, res) => {
     timestamp: new Date().toISOString(),
     catalogCount: getCatalogList().length,
     supabaseConnected: Boolean(supabase),
-    routes: [
-      "products",
-      "stores",
-      "auth",
-      "loyalty",
-      "sync",
-      "alerts",
-      "optimizer",
-      "ingest",
-    ],
   });
 });
 
@@ -63,5 +44,16 @@ registerSyncRoutes(app);
 registerAlertRoutes(app);
 registerOptimizerRoutes(app);
 registerIngestRoutes(app);
+
+// Catch malformed JSON payloads cleanly without leaking stack traces
+app.use((err: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (err?.type === "entity.parse.failed" || err instanceof SyntaxError) {
+    return res.status(400).json({ error: "Malformed JSON payload." });
+  }
+  if (err?.type === "entity.too.large") {
+    return res.status(413).json({ error: "Request payload exceeds maximum allowed size." });
+  }
+  return next(err);
+});
 
 export default app;

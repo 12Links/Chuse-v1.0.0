@@ -229,9 +229,15 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
     }
   };
 
+  const ALLOWED_PROOF_MIME_TYPES: Record<string, string> = {
+    'image/png': 'png',
+    'image/jpeg': 'jpg',
+    'image/webp': 'webp',
+  };
+
   const validateAndAttachFile = (file: File) => {
-    if (!file.type.startsWith('image/')) {
-      setErrorMsg('Please attach a valid PNG or JPG image file.');
+    if (!ALLOWED_PROOF_MIME_TYPES[file.type]) {
+      setErrorMsg('Please attach a valid PNG, JPG, or WebP image file.');
       return;
     }
     if (file.size > MAX_PROOF_FILE_BYTES) {
@@ -283,11 +289,14 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
       // Optional proof upload to Supabase Storage when configured
       if (isSupabaseConfigured && uploadedFile) {
         try {
-          const ext = uploadedFile.name.split('.').pop() || 'jpg';
+          const ext = ALLOWED_PROOF_MIME_TYPES[uploadedFile.type] || 'jpg';
           const filePath = `discrepancies/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
           const { error: uploadErr } = await supabase.storage
             .from('shelf-proofs')
-            .upload(filePath, uploadedFile, { upsert: false });
+            .upload(filePath, uploadedFile, {
+              contentType: uploadedFile.type,
+              upsert: false,
+            });
 
           if (!uploadErr) {
             const { data: pubData } = supabase.storage
@@ -307,9 +316,13 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
 
       // Submit to live Express REST endpoint POST /api/discrepancies
       try {
+        const { data: { session } } = await supabase.auth.getSession();
         const apiRes = await fetch('/api/discrepancies', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+          },
           body: JSON.stringify({
             productId: selectedProductId,
             productName: selectedProduct?.name || 'Custom Product',
@@ -636,7 +649,7 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
                     type="file"
                     onChange={handleFileChange}
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                    accept="image/*"
+                    accept="image/png,image/jpeg,image/webp"
                   />
 
                   <div className="space-y-1">

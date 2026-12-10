@@ -3,6 +3,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy import create_engine
 import os
 import tempfile
+from urllib.parse import quote_plus
 from dotenv import load_dotenv
 
 # Load environment
@@ -15,13 +16,13 @@ _tmp_db_path = os.path.join(tempfile.gettempdir(), "chuse_local.db").replace("\\
 FALLBACK_SQLITE_URL = f"sqlite:///{_tmp_db_path}" if IS_VERCEL else "sqlite:///./chuse_local.db"
 
 if not DATABASE_URL:
-    DB_USER = os.getenv("DB_USER", "postgres")
+    DB_USER = quote_plus(os.getenv("DB_USER", "postgres"))
     DB_PASS = os.getenv("DB_PASS", "")
     DB_HOST = os.getenv("DB_HOST", "localhost")
     DB_PORT = os.getenv("DB_PORT", "5432")
-    DB_NAME = os.getenv("DB_NAME", "postgres")
+    DB_NAME = quote_plus(os.getenv("DB_NAME", "postgres"))
     if DB_PASS:
-        DATABASE_URL = f"postgresql://{DB_USER}:{DB_PASS}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
+        DATABASE_URL = f"postgresql://{DB_USER}:{quote_plus(DB_PASS)}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
     else:
         # SQLite fallback (/tmp on Vercel read-only filesystem, local file in dev)
         DATABASE_URL = FALLBACK_SQLITE_URL
@@ -36,7 +37,8 @@ try:
         **({"pool_size": 5, "max_overflow": 10} if not DATABASE_URL.startswith("sqlite") else {})
     )
 except Exception as exc:
-    print(f"[Database] Falling back to SQLite ({FALLBACK_SQLITE_URL}): {exc}")
+    # Avoid logging raw exception strings that may contain database credentials
+    print(f"[Database] Falling back to SQLite ({type(exc).__name__})")
     DATABASE_URL = FALLBACK_SQLITE_URL
     engine = create_engine(
         DATABASE_URL,

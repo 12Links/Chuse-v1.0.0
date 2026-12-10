@@ -69,9 +69,13 @@ function ChartContainer({
   );
 }
 
+const SAFE_CSS_IDENT_RE = /^[a-zA-Z0-9_-]+$/;
+const SAFE_CSS_COLOR_RE = /^(#[0-9a-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla|oklch|var)\([a-zA-Z0-9\s,%.\/-]+\)|[a-zA-Z]{3,24})$/;
+
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
+  const safeId = SAFE_CSS_IDENT_RE.test(id) ? id : "chart-default";
   const colorConfig = Object.entries(config).filter(
-    ([, config]) => config.theme || config.color,
+    ([key, itemConfig]) => SAFE_CSS_IDENT_RE.test(key) && (itemConfig.theme || itemConfig.color),
   );
 
   if (!colorConfig.length) {
@@ -84,14 +88,19 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
         __html: Object.entries(THEMES)
           .map(
             ([theme, prefix]) => `
-${prefix} [data-chart=${id}] {
+${prefix} [data-chart="${safeId}"] {
 ${colorConfig
   .map(([key, itemConfig]) => {
-    const color =
+    const rawColor =
       itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ||
       itemConfig.color;
+    const color =
+      typeof rawColor === "string" && SAFE_CSS_COLOR_RE.test(rawColor.trim())
+        ? rawColor.trim()
+        : null;
     return color ? `  --color-${key}: ${color};` : null;
   })
+  .filter(Boolean)
   .join("\n")}
 }
 `,

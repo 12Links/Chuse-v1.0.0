@@ -118,15 +118,17 @@ export function setupAutoSyncOnResume(onSyncNeeded: () => void): () => void {
     onSyncNeeded();
   };
 
-  window.addEventListener('focus', handleFocusOrResume);
-  document.addEventListener('visibilitychange', () => {
+  const handleVisibilityChange = () => {
     if (document.visibilityState === 'visible') {
       handleFocusOrResume();
     }
-  });
+  };
+
+  window.addEventListener('focus', handleFocusOrResume);
+  document.addEventListener('visibilitychange', handleVisibilityChange);
 
   return () => {
     window.removeEventListener('focus', handleFocusOrResume);
-    document.removeEventListener('visibilitychange', handleFocusOrResume);
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
   };
 }

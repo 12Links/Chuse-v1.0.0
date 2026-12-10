@@ -1,9 +1,9 @@
 import express from "express";
 import {
+  ALL_RETAILERS,
   DEFAULT_LOYALTY_FLAGS,
   DEFAULT_USER_PREFERENCES,
   USERS_FILE,
-  getUserIdFromRequest,
   packLoyaltyJsonb,
   sanitizeCardNumber,
   supabase,
@@ -11,55 +11,74 @@ import {
   usersDb,
   writeJsonFile,
 } from "../_lib/context.js";
+import {
+  authRateLimiter,
+  avatarRateLimiter,
+  isSafeHttpsUrl,
+  isSafeInlineImageDataUrl,
+  requireAuth,
+  sanitizePlainText,
+  sanitizePreferences,
+  sanitizeRetailerFlags,
+} from "../_lib/security.js";
 
-const avatarRateLimitMap = new Map<string, { count: number; resetAt: number }>();
+const VALID_RETAILER_SET = new Set<string>(ALL_RETAILERS);
 
-function avatarUploadLimiter(
-  req: express.Request,
-  res: express.Response,
-  next: express.NextFunction
-) {
-  const ip = String(req.ip || req.socket?.remoteAddress || "unknown");
-  const now = Date.now();
-  const windowMs = 15 * 60 * 1000;
-  const maxRequests = 10;
-  const entry = avatarRateLimitMap.get(ip);
-  if (!entry || now > entry.resetAt) {
-    avatarRateLimitMap.set(ip, { count: 1, resetAt: now + windowMs });
-    return next();
+function hasValidImageMagicBytes(buffer: Buffer, ext: string): boolean {
+  if (buffer.length < 12) return false;
+  if (ext === "png") {
+    return (
+      buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47
+    );
   }
-  if (entry.count >= maxRequests) {
-    return res.status(429).json({ error: "Too many avatar uploads. Please try again later." });
+  if (ext === "jpg" || ext === "jpeg") {
+    return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
   }
-  entry.count += 1;
-  return next();
+  if (ext === "webp") {
+    return (
+      buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+      buffer.subarray(8, 12).toString("ascii") === "WEBP"
+    );
+  }
+  return false;
 }
 
 export function registerAuthRoutes(app: express.Express): void {
-  app.post("/api/v1/auth/register", async (req, res) => {
-    const { uid, email, displayName, loyaltyCards, preferredStoreLocation } = req.body || {};
-    if (!uid || !email) {
-      return res.status(400).json({ error: "uid and email are required" });
+  // Requires a verified Supabase Bearer token; uid & email are taken strictly from the verified token
+  app.post("/api/v1/auth/register", authRateLimiter, requireAuth, async (req, res) => {
+    const { uid, email: verifiedEmail } = req.authUser!;
+    const { displayName, loyaltyCards, preferredStoreLocation } = req.body || {};
+
+    const resolvedEmail = verifiedEmail || sanitizePlainText(req.body?.email, 160);
+    if (!resolvedEmail || !resolvedEmail.includes("@")) {
+      return res.status(400).json({ error: "A verified email address is required." });
     }
+
+    const safeDisplayName =
+      sanitizePlainText(displayName, 80) || resolvedEmail.split("@")[0] || "Member";
+    const safeProvince = sanitizePlainText(preferredStoreLocation, 64) || "Gauteng";
 
     const profile = {
       uid,
-      email,
-      displayName: displayName || email.split("@")[0],
-      loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS, ...(loyaltyCards || {}) },
+      email: resolvedEmail,
+      displayName: safeDisplayName,
+      loyaltyCards: sanitizeRetailerFlags(loyaltyCards),
       loyaltyCardDetails: {},
       preferences: { ...DEFAULT_USER_PREFERENCES },
-      preferredStoreLocation: preferredStoreLocation || "Gauteng",
+      preferredStoreLocation: safeProvince,
     };
 
     usersDb[uid] = profile;
     writeJsonFile(USERS_FILE, usersDb);
 
-    if (supabase && uid !== "mock-user-123") {
+    if (supabase) {
       try {
         await supabase.from("profiles").upsert({
           id: uid,
-          email,
+          email: profile.email,
           display_name: profile.displayName,
           loyalty_cards: packLoyaltyJsonb(profile),
           preferred_store_location: profile.preferredStoreLocation,
@@ -73,11 +92,11 @@ export function registerAuthRoutes(app: express.Express): void {
     return res.json({ status: "ok", user: profile });
   });
 
-  app.post("/api/v1/auth/sync-profile", async (req, res) => {
-    const uid = getUserIdFromRequest(req);
+  app.post("/api/v1/auth/sync-profile", authRateLimiter, requireAuth, async (req, res) => {
+    const { uid, email: verifiedEmail } = req.authUser!;
     let profile = usersDb[uid];
 
-    if (supabase && uid !== "mock-user-123" && (!profile || req.body?.email)) {
+    if (supabase) {
       try {
         const { data } = await supabase.from("profiles").select("*").eq("id", uid).single();
         if (data) {
@@ -91,10 +110,15 @@ export function registerAuthRoutes(app: express.Express): void {
     }
 
     if (!profile) {
+      const safeEmail = verifiedEmail || `${uid.slice(0, 8)}@users.chuse.local`;
+      const safeDisplayName =
+        sanitizePlainText(req.body?.displayName, 80) ||
+        (verifiedEmail ? verifiedEmail.split("@")[0] : `User-${uid.slice(0, 5)}`);
+
       profile = {
         uid,
-        email: req.body?.email || `${uid}@example.com`,
-        displayName: req.body?.displayName || `User-${uid.slice(0, 5)}`,
+        email: safeEmail,
+        displayName: safeDisplayName,
         loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS },
         loyaltyCardDetails: {},
         preferences: { ...DEFAULT_USER_PREFERENCES },
@@ -106,11 +130,11 @@ export function registerAuthRoutes(app: express.Express): void {
     return res.json(profile);
   });
 
-  app.get("/api/v1/users/me", async (req, res) => {
-    const uid = getUserIdFromRequest(req);
+  app.get("/api/v1/users/me", authRateLimiter, requireAuth, async (req, res) => {
+    const { uid } = req.authUser!;
     let profile = usersDb[uid];
 
-    if (supabase && uid !== "mock-user-123" && !profile) {
+    if (supabase && !profile) {
       try {
         const { data } = await supabase.from("profiles").select("*").eq("id", uid).single();
         if (data) {
@@ -129,21 +153,35 @@ export function registerAuthRoutes(app: express.Express): void {
     return res.json(profile);
   });
 
-  app.put("/api/v1/users/me", async (req, res) => {
-    const uid = getUserIdFromRequest(req);
-    const profile = usersDb[uid] || {
-      uid,
-      email: `${uid}@example.com`,
-      displayName: "User",
-      loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS },
-      loyaltyCardDetails: {},
-      preferences: { ...DEFAULT_USER_PREFERENCES },
-      preferredStoreLocation: "Gauteng",
-    };
+  app.put("/api/v1/users/me", authRateLimiter, requireAuth, async (req, res) => {
+    const { uid, email: verifiedEmail } = req.authUser!;
+    let profile = usersDb[uid];
+
+    if (supabase && !profile) {
+      try {
+        const { data } = await supabase.from("profiles").select("*").eq("id", uid).single();
+        if (data) {
+          profile = unpackProfileRow(data);
+        }
+      } catch {
+        // Ignore lookup error
+      }
+    }
+
+    if (!profile) {
+      profile = {
+        uid,
+        email: verifiedEmail || `${uid.slice(0, 8)}@users.chuse.local`,
+        displayName: "Member",
+        loyaltyCards: { ...DEFAULT_LOYALTY_FLAGS },
+        loyaltyCardDetails: {},
+        preferences: { ...DEFAULT_USER_PREFERENCES },
+        preferredStoreLocation: "Gauteng",
+      };
+    }
 
     const {
       displayName,
-      email,
       avatarUrl,
       loyaltyCards,
       loyaltyCardDetails,
@@ -152,56 +190,69 @@ export function registerAuthRoutes(app: express.Express): void {
     } = req.body || {};
 
     if (displayName !== undefined) {
-      profile.displayName = String(displayName).trim() || profile.displayName;
+      const cleaned = sanitizePlainText(displayName, 80);
+      if (cleaned) profile.displayName = cleaned;
     }
-    if (email !== undefined && String(email).includes("@")) {
-      profile.email = String(email).trim();
+
+    // Keep email bound to the authenticated Supabase identity
+    if (verifiedEmail) {
+      profile.email = verifiedEmail;
     }
+
     if (avatarUrl !== undefined && typeof avatarUrl === "string") {
       const trimmed = avatarUrl.trim();
-      const isHttps = /^https:\/\//i.test(trimmed);
-      const isDataImg = /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed);
-      if (isHttps || isDataImg) {
+      if (isSafeHttpsUrl(trimmed, 512) || isSafeInlineImageDataUrl(trimmed)) {
         profile.avatarUrl = trimmed;
       }
     }
+
     if (loyaltyCards !== undefined && typeof loyaltyCards === "object") {
-      profile.loyaltyCards = { ...DEFAULT_LOYALTY_FLAGS, ...loyaltyCards };
+      profile.loyaltyCards = sanitizeRetailerFlags(loyaltyCards, profile.loyaltyCards);
     }
-    if (loyaltyCardDetails !== undefined && typeof loyaltyCardDetails === "object") {
-      const cleanedDetails: Record<string, any> = { ...(profile.loyaltyCardDetails || {}) };
+
+    // Prevent client-side privilege escalation: only update display metadata & never allow self-verifying cards
+    if (
+      loyaltyCardDetails !== undefined &&
+      typeof loyaltyCardDetails === "object" &&
+      !Array.isArray(loyaltyCardDetails)
+    ) {
+      const existingDetails: Record<string, any> = { ...(profile.loyaltyCardDetails || {}) };
       for (const [key, val] of Object.entries(loyaltyCardDetails)) {
-        if (val && typeof val === "object") {
-          const entry = val as any;
+        if (!VALID_RETAILER_SET.has(key)) continue;
+        if (val && typeof val === "object" && !Array.isArray(val)) {
+          const entry = val as Record<string, any>;
+          const prev = existingDetails[key] || {};
           const cleanNum = entry.barcodeDigits ? sanitizeCardNumber(entry.barcodeDigits) : undefined;
-          cleanedDetails[key] = {
-            maskedLast4: String(entry.maskedLast4 || "").slice(0, 32),
-            barcodeDigits: cleanNum && cleanNum.length >= 6 ? cleanNum : undefined,
+          existingDetails[key] = {
+            maskedLast4: sanitizePlainText(entry.maskedLast4 || prev.maskedLast4 || "", 32),
+            barcodeDigits:
+              cleanNum && cleanNum.length >= 6 ? cleanNum : prev.barcodeDigits,
+            credentialHash: prev.credentialHash,
             credentialType: entry.credentialType === "sa_id" ? "sa_id" : "barcode",
-            nickname: String(entry.nickname || "").slice(0, 40),
-            linkedAt: entry.linkedAt || new Date().toISOString(),
-            verified: Boolean(entry.verified),
-            verificationStatus: entry.verificationStatus || (entry.verified ? "verified" : "pending_otp"),
+            nickname: sanitizePlainText(entry.nickname ?? prev.nickname ?? "", 40),
+            linkedAt: prev.linkedAt || new Date().toISOString(),
+            // Preserve server-side verification state (must go through OTP flow to verify)
+            verified: Boolean(prev.verified),
+            verificationStatus: prev.verified ? "verified" : "pending_otp",
           };
         }
       }
-      profile.loyaltyCardDetails = cleanedDetails;
+      profile.loyaltyCardDetails = existingDetails;
     }
+
     if (preferences !== undefined && typeof preferences === "object") {
-      profile.preferences = {
-        ...DEFAULT_USER_PREFERENCES,
-        ...(profile.preferences || {}),
-        ...preferences,
-      };
+      profile.preferences = sanitizePreferences(preferences, profile.preferences);
     }
+
     if (preferredStoreLocation !== undefined) {
-      profile.preferredStoreLocation = String(preferredStoreLocation);
+      const cleanedProvince = sanitizePlainText(preferredStoreLocation, 64);
+      if (cleanedProvince) profile.preferredStoreLocation = cleanedProvince;
     }
 
     usersDb[uid] = profile;
     writeJsonFile(USERS_FILE, usersDb);
 
-    if (supabase && uid !== "mock-user-123") {
+    if (supabase) {
       try {
         await supabase.from("profiles").upsert({
           id: uid,
@@ -220,9 +271,9 @@ export function registerAuthRoutes(app: express.Express): void {
     return res.json(profile);
   });
 
-  app.post("/api/v1/users/me/avatar", avatarUploadLimiter, async (req, res) => {
+  app.post("/api/v1/users/me/avatar", avatarRateLimiter, requireAuth, async (req, res) => {
     try {
-      const uid = getUserIdFromRequest(req);
+      const { uid, email: verifiedEmail } = req.authUser!;
       const { imageDataUrl, fileName } = req.body || {};
 
       if (!imageDataUrl || typeof imageDataUrl !== "string") {
@@ -241,11 +292,15 @@ export function registerAuthRoutes(app: express.Express): void {
         return res.status(400).json({ error: "Compressed avatar image must be under 512KB." });
       }
 
-      const safeUid = String(uid || "member").replace(/[^a-zA-Z0-9_-]/g, "_");
-      const outFileName = `${safeUid}-${Date.now()}.${ext}`;
+      if (!hasValidImageMagicBytes(buffer, ext)) {
+        return res.status(400).json({ error: "Image payload failed file signature verification." });
+      }
+
+      const safeUid = String(uid).replace(/[^a-zA-Z0-9_-]/g, "_");
+      const outFileName = `${safeUid}/${safeUid}-${Date.now()}.${ext}`;
       let finalAvatarUrl = imageDataUrl;
 
-      if (supabase && uid !== "mock-user-123") {
+      if (supabase) {
         try {
           const { error: uploadErr } = await supabase.storage
             .from("avatars")
@@ -255,12 +310,12 @@ export function registerAuthRoutes(app: express.Express): void {
             });
           if (!uploadErr) {
             const { data: pub } = supabase.storage.from("avatars").getPublicUrl(outFileName);
-            if (pub?.publicUrl) {
+            if (pub?.publicUrl && isSafeHttpsUrl(pub.publicUrl, 512)) {
               finalAvatarUrl = pub.publicUrl;
             }
           }
         } catch (sbErr: any) {
-          console.warn("[Avatar] Supabase storage fallback to inline WebP:", sbErr.message);
+          console.warn("[Avatar] Supabase storage fallback to inline image:", sbErr.message);
         }
 
         try {
@@ -277,7 +332,7 @@ export function registerAuthRoutes(app: express.Express): void {
         usersDb[uid] = {
           uid,
           displayName: "chuse. Member",
-          email: "",
+          email: verifiedEmail || "",
           avatarUrl: finalAvatarUrl,
         };
       } else {
@@ -285,10 +340,11 @@ export function registerAuthRoutes(app: express.Express): void {
       }
       writeJsonFile(USERS_FILE, usersDb);
 
-      return res.json({ avatarUrl: finalAvatarUrl, fileName: fileName || outFileName });
+      const safeReturnedFileName = sanitizePlainText(fileName, 120) || outFileName;
+      return res.json({ avatarUrl: finalAvatarUrl, fileName: safeReturnedFileName });
     } catch (err: any) {
-      console.error("[Avatar Upload Error]:", err);
-      return res.status(500).json({ error: err.message || "Avatar upload failed." });
+      console.error("[Avatar Upload Error]:", err?.message || err);
+      return res.status(500).json({ error: "Avatar upload failed. Please try again." });
     }
   });
 }

@@ -1,4 +1,3 @@
-import express from "express";
 import path from "path";
 import fs from "fs";
 import dotenv from "dotenv";
@@ -283,23 +282,6 @@ export async function loadActiveCatalog(): Promise<any[]> {
     }
   }
   return cachedCatalog;
-}
-
-export function getUserIdFromRequest(req: express.Request): string {
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith("Bearer ")) {
-    const token = authHeader.split(" ")[1];
-    try {
-      const parts = token.split(".");
-      if (parts.length === 3) {
-        const payload = JSON.parse(Buffer.from(parts[1], "base64").toString("utf-8"));
-        return payload.sub || payload.id || payload.user_id || payload.uid || "mock-user-123";
-      }
-    } catch {
-      // Fallback to mock ID
-    }
-  }
-  return "mock-user-123";
 }
 
 export function sanitizeCardNumber(raw: unknown): string {

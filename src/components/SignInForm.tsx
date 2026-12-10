@@ -33,7 +33,7 @@ export function SignInForm({ onToggleForm, setUser }: SignInFormProps) {
       email: user?.email || email,
       avatarUrl:
         meta.avatar_url ||
-        `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(user?.email || email)}`,
+        `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(user?.id || 'chuse-member')}`,
       loyaltyCards: meta.loyaltyCards || {
         checkers: false,
         pnp: false,

@@ -1,4 +1,5 @@
 import { app } from "./api/index.js";
+import { spaRateLimiter } from "./api/_lib/security.js";
 import path from "path";
 import express from "express";
 import { createServer as createViteServer } from "vite";
@@ -14,7 +15,7 @@ export async function setupApp(isDev = process.env.NODE_ENV !== "production") {
   } else if (!process.env.VERCEL) {
     const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath));
-    app.get("*", (req, res) => {
+    app.get("*", spaRateLimiter, (_req, res) => {
       res.sendFile(path.join(distPath, "index.html"));
     });
   }

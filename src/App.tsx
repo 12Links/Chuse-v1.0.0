@@ -454,7 +454,6 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
     if (user) {
       const updatedUser = { ...user, preferredStoreLocation: newSettings.province };
       setUser(updatedUser);
-      localStorage.setItem('sa_user_profile', JSON.stringify(updatedUser));
     }
     toast.success(`Location set to ${newSettings.suburb} (${newSettings.mode === 'deliveryApp' ? 'Delivery' : 'In-Store'})`);
   };
@@ -790,9 +789,6 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
                   user={user}
                   onUpdateUser={(updated) => {
                     setUser(updated);
-                    try {
-                      localStorage.setItem('sa_user_profile', JSON.stringify(updated));
-                    } catch {}
                   }}
                   onLogout={async () => {
                     try {
@@ -801,8 +797,11 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
                       console.error('Supabase signOut failed', e);
                     }
                     setUser(null);
-                    localStorage.removeItem('sa_user_profile');
-                    localStorage.removeItem('supabase_token');
+                    try {
+                      localStorage.removeItem('sa_user_profile');
+                      localStorage.removeItem('supabase_token');
+                      localStorage.removeItem('sa_access_token');
+                    } catch {}
                     navigateToTab('catalog');
                   }}
                   onClearBasket={clearBasket}
@@ -1055,82 +1054,67 @@ export default function App() {
   const [user, setUser] = useState<UserProfile | null | undefined>(undefined);
 
   useEffect(() => {
+    // Scrub any legacy cleartext auth token / profile keys from localStorage
+    try {
+      localStorage.removeItem('supabase_token');
+      localStorage.removeItem('sa_access_token');
+      localStorage.removeItem('sa_user_profile');
+    } catch {}
+
     const {
       data: { subscription }
     } = supabase.auth.onAuthStateChange(async (_event, session) => {
       const currentUser = session?.user;
       if (currentUser) {
+        const meta = currentUser.user_metadata || {};
+        const fallbackProfile: UserProfile = {
+          displayName:
+            meta.displayName ||
+            meta.full_name ||
+            currentUser.email?.split('@')[0] ||
+            'Member',
+          email: currentUser.email || '',
+          avatarUrl:
+            meta.avatar_url ||
+            `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(currentUser.id || 'chuse-member')}`,
+          loyaltyCards: {
+            checkers: false,
+            pnp: false,
+            woolworths: false,
+            shoprite: false,
+            spar: false,
+            foodlovers: false,
+            boxer: false,
+            ...(meta.loyaltyCards || {})
+          },
+          loyaltyCardDetails: meta.loyaltyCardDetails || {},
+          preferredStoreLocation: meta.province || 'Gauteng'
+        };
+
         try {
-          if (session?.access_token) {
-            localStorage.setItem('supabase_token', session.access_token);
-          }
           await loginUser(currentUser.id, currentUser.email || '');
           const backendProfile = await getCurrentUserProfile();
-          const cachedProfile = localStorage.getItem('sa_user_profile');
-          const cachedData = cachedProfile ? JSON.parse(cachedProfile) : null;
-          const meta = currentUser.user_metadata || {};
           const userProfile: UserProfile = {
-            displayName:
-              backendProfile?.displayName ||
-              cachedData?.displayName ||
-              meta.displayName ||
-              meta.full_name ||
-              currentUser.email?.split('@')[0] ||
-              'Member',
-            email: backendProfile?.email || cachedData?.email || currentUser.email || '',
-            avatarUrl:
-              backendProfile?.avatarUrl ||
-              cachedData?.avatarUrl ||
-              meta.avatar_url ||
-              `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(currentUser.email || '')}`,
+            displayName: backendProfile?.displayName || fallbackProfile.displayName,
+            email: backendProfile?.email || fallbackProfile.email,
+            avatarUrl: backendProfile?.avatarUrl || fallbackProfile.avatarUrl,
             loyaltyCards: {
-              checkers: false,
-              pnp: false,
-              woolworths: false,
-              shoprite: false,
-              spar: false,
-              foodlovers: false,
-              boxer: false,
-              ...(cachedData?.loyaltyCards || {}),
+              ...fallbackProfile.loyaltyCards,
               ...(backendProfile?.loyaltyCards || {})
             },
             loyaltyCardDetails:
-              backendProfile?.loyaltyCardDetails || cachedData?.loyaltyCardDetails || {},
-            preferences: backendProfile?.preferences || cachedData?.preferences,
+              backendProfile?.loyaltyCardDetails || fallbackProfile.loyaltyCardDetails,
+            preferences: backendProfile?.preferences,
             preferredStoreLocation:
-              backendProfile?.preferredStoreLocation ||
-              cachedData?.preferredStoreLocation ||
-              meta.province ||
-              'Gauteng'
+              backendProfile?.preferredStoreLocation || fallbackProfile.preferredStoreLocation
           };
           setUser(userProfile);
-          localStorage.setItem('sa_user_profile', JSON.stringify(userProfile));
         } catch (err) {
           console.error('Auth state change error:', err);
-          const cachedProfile = localStorage.getItem('sa_user_profile');
-          if (cachedProfile) {
-            try {
-              setUser(JSON.parse(cachedProfile));
-              return;
-            } catch {}
-          }
-          setUser(null);
-          localStorage.removeItem('sa_user_profile');
+          setUser(fallbackProfile);
         }
       } else {
-        const cachedProfile = localStorage.getItem('sa_user_profile');
-        if (cachedProfile) {
-          try {
-            const cachedData = JSON.parse(cachedProfile);
-            if (cachedData && (cachedData.isGuest || cachedData.email === 'guest@chuse.co.za')) {
-              setUser(cachedData);
-              return;
-            }
-          } catch {}
-        }
         setUser(null);
-        localStorage.removeItem('sa_user_profile');
-        localStorage.removeItem('supabase_token');
       }
     });
     return () => subscription.unsubscribe();
