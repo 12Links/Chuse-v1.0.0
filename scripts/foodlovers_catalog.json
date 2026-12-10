@@ -1,0 +1,22 @@
+[
+  {
+    "sku": "foodlovers-food-lover-s-market-avocados-1kg-bag",
+    "name": "Food Lover's Market Avocados 1kg Bag",
+    "category": "Fresh Fruit & Vegetables",
+    "price": 29.99,
+    "ean": "",
+    "onSpecial": true,
+    "specialDetail": "Fresh Produce Thursday Deal",
+    "imageUrl": ""
+  },
+  {
+    "sku": "foodlovers-food-lover-s-market-prime-beef-rump-steak-per-kg",
+    "name": "Food Lover's Market Prime Beef Rump Steak per kg",
+    "category": "Meat, Poultry & Seafood",
+    "price": 139.99,
+    "ean": "",
+    "onSpecial": true,
+    "specialDetail": "Butchery Weekend Special",
+    "imageUrl": ""
+  }
+]
