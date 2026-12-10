@@ -8,20 +8,29 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: daily-price-sync
+  cancel-in-progress: false
+
 jobs:
   sync-prices:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write
+      pull-requests: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: "pip"
+          cache-dependency-path: scrapers/requirements.txt
 
       - name: Install scraper & Playwright dependencies
         run: |
@@ -30,18 +39,41 @@ jobs:
 
       - name: Run 7-Retailer SA Grocery Ingestion
         env:
-          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python scrapers/ingest_7_retailers.py
 
-      - name: Commit updated product prices if changed
+      - name: Publish updated product prices via sync branch & PR
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "chuse-price-bot[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add synced_products.json src/data/initialProducts.json
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(data): daily 7-retailer SA grocery price & specials sync [skip ci]"
-            git push
-          else
+
+          git add synced_products.json src/data/initialProducts.json public/catalog.json
+
+          if git diff --cached --quiet; then
             echo "No price changes detected today."
+            exit 0
+          fi
+
+          SYNC_BRANCH="chore/daily-price-sync"
+          git checkout -B "$SYNC_BRANCH"
+          git commit -m "chore(data): daily 7-retailer SA grocery price & specials sync [skip ci]"
+          git push --force origin "$SYNC_BRANCH"
+
+          # Open or update PR into protected main branch (respects branch protection rules)
+          EXISTING_PR=$(gh pr list --head "$SYNC_BRANCH" --base main --state open --json number --jq '.[0].number' || true)
+          if [ -n "$EXISTING_PR" ]; then
+            echo "Updated existing daily price sync PR #$EXISTING_PR."
+          else
+            if gh pr create \
+              --base main \
+              --head "$SYNC_BRANCH" \
+              --title "chore(data): daily 7-retailer SA grocery price & specials sync" \
+              --body "Automated daily catalog & promotional price sync across Woolworths, Checkers, Pick n Pay, Shoprite, SPAR, Food Lover's Market, and Boxer. Live Supabase tables were updated during this run."; then
+              echo "Opened daily price sync PR into main."
+            else
+              echo "::notice::Branch '$SYNC_BRANCH' pushed and Supabase updated. Enable 'Allow GitHub Actions to create and approve pull requests' in Repo Settings -> Actions -> General to auto-open PRs."
+            fi
           fi
