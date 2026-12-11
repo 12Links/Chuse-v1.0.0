@@ -1,0 +1,40 @@
+﻿name: Daily KZN Specials & Catalog Shard Sync
+
+on:
+  schedule:
+    # Runs every morning at 03:00 UTC (05:00 SAST)
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-kzn-prices:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Sync weekly KZN retailer specials & loyalty combos
+        run: node scripts/sync_retailer_specials.mjs
+
+      - name: Normalize categories & regenerate public/catalogs shards
+        run: node scripts/normalize_categories.mjs
+
+      - name: Commit & push updated prices if changed
+        run: |
+          git config user.name "chuse-price-bot"
+          git config user.email "bot@chuse.co.za"
+          git add public/catalog.json public/catalogs/
+          if git diff --staged --quiet; then
+            echo "No price changes detected today."
+          else
+            git commit -m "chore(catalog): automated daily KZN specials & shard sync"
+            git push
+          fi
