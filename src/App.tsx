@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
+﻿import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import {
   BrowserRouter as Router,
   Routes,
@@ -40,6 +40,7 @@ import {
   checkAndNotifyPriceDrops
 } from './lib/notificationService';
 import { useCatalogData } from './hooks/useCatalogData';
+import { hydrateTrackedStaplesFromSupabase } from './lib/priceTiming';
 import { useTheme } from './hooks/useTheme';
 import { triggerHaptic } from './lib/haptics';
 import { computeBestSplitSummary } from './features/basket/basketUtils';
@@ -269,7 +270,7 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
           applyResolvedLocation(resolved);
         })
         .catch(() => {
-          // Permission denied or GPS unavailable — keep saved or default location
+          // Permission denied or GPS unavailable â€” keep saved or default location
         });
     }
 
@@ -510,7 +511,7 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
                       transition={{ duration: 0.2, ease: SAMSUNG_EASE }}
                       className="hidden lg:inline-flex items-center gap-1 text-[var(--text-secondary)] font-medium shrink-0"
                     >
-                      ·{' '}
+                      Â·{' '}
                       {fulfillmentSettings.mode === 'deliveryApp' ? (
                         <>
                           <Truck className="w-3 h-3" /> Delivery
@@ -828,21 +829,21 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
             <span className="font-bold font-display text-[var(--text-primary)] text-sm">
               chuse<span className="text-[#FFE600]">.</span>
             </span>{' '}
-            — South African Multi-Supermarket Price Comparison
+            â€” South African Multi-Supermarket Price Comparison
           </div>
           <div className="flex gap-3 sm:gap-4 flex-wrap justify-center text-xs">
             <span>Checkers Sixty60</span>
-            <span>•</span>
+            <span>â€¢</span>
             <span>Pick n Pay ASAP!</span>
-            <span>•</span>
+            <span>â€¢</span>
             <span>Woolworths</span>
-            <span>•</span>
+            <span>â€¢</span>
             <span>Shoprite</span>
-            <span>•</span>
+            <span>â€¢</span>
             <span>SPAR</span>
-            <span>•</span>
+            <span>â€¢</span>
             <span>Boxer</span>
-            <span>•</span>
+            <span>â€¢</span>
             <span>Food Lover's</span>
           </div>
         </footer>
@@ -1093,6 +1094,7 @@ export default function App() {
 
         try {
           await loginUser(currentUser.id, currentUser.email || '');
+          void hydrateTrackedStaplesFromSupabase();
           const backendProfile = await getCurrentUserProfile();
           const userProfile: UserProfile = {
             displayName: backendProfile?.displayName || fallbackProfile.displayName,
@@ -1142,3 +1144,4 @@ export default function App() {
     </Router>
   );
 }
+

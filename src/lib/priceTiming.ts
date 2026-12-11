@@ -1,3 +1,4 @@
+﻿import { supabase } from './supabase';
 import { Product, StoreId, StapleTimingAnalysis, PriceTimingStatus } from '../types';
 import { STORES } from '../data/catalog';
 import { generatePriceHistory } from '../components/PriceHistoryChart';
@@ -121,7 +122,7 @@ export function analyzePriceTiming(product: Product): StapleTimingAnalysis {
   if (isSpecial || isAtOrNearLow || isWellBelowAvg) {
     status = 'buy';
     badgeLabel = 'BUY NOW';
-    headline = 'Best Time to Buy · Stock Up';
+    headline = 'Best Time to Buy Â· Stock Up';
     if (isSpecial) {
       explanation = `Active ${specialDetail || 'promotional deal'} at ${bestStoreName}. Current price is R${currentBestPrice.toFixed(2)}, matching peak promotional discounts.`;
     } else {
@@ -132,7 +133,7 @@ export function analyzePriceTiming(product: Product): StapleTimingAnalysis {
   } else if (isElevated) {
     status = 'wait';
     badgeLabel = 'WAIT';
-    headline = 'Wait to Buy · Price Elevated';
+    headline = 'Wait to Buy Â· Price Elevated';
     explanation = `R${currentBestPrice.toFixed(2)} at ${bestStoreName} is currently +${diffFromAvgPercent.toFixed(0)}% above its 30-day baseline. Retailers regularly discount this item in weekly rotations.`;
     recommendedAction = `If not urgently needed, wait for upcoming promotional flyer drops. You could save ~R${(currentBestPrice - thirtyDayMin).toFixed(2)} when it returns to sale price.`;
     flyerCycleNote = 'Checkers, Pick n Pay, Shoprite, and SPAR publish refreshed weekly flyer deals every Wednesday/Thursday.';
@@ -142,7 +143,7 @@ export function analyzePriceTiming(product: Product): StapleTimingAnalysis {
     headline = 'Standard Shelf Price';
     explanation = `R${currentBestPrice.toFixed(2)} at ${bestStoreName} is within normal everyday price variance (${diffFromAvgPercent >= 0 ? '+' : ''}${diffFromAvgPercent.toFixed(0)}% vs 30d avg).`;
     recommendedAction = 'A reasonable everyday purchase. If buying in bulk, consider waiting for Thursday promotional leaflets.';
-    flyerCycleNote = 'Mid-month grocery prices stay steady. Major bulk stock-up discounts peak during month-end payday cycles (25th–3rd).';
+    flyerCycleNote = 'Mid-month grocery prices stay steady. Major bulk stock-up discounts peak during month-end payday cycles (25thâ€“3rd).';
   }
 
   return {
@@ -185,14 +186,94 @@ export function isStapleTracked(productId: string): boolean {
   return ids.includes(productId);
 }
 
-export function toggleTrackStaple(productId: string): boolean {
+async function syncSavedProductRow(
+  productId: string,
+  isSaved: boolean,
+  meta?: { name?: string; currentPrice?: number }
+): Promise<void> {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    const user = session?.user;
+    if (!user?.id || !user?.email) return;
+
+    if (isSaved) {
+      await supabase.from('user_saved_products').upsert(
+        {
+          user_id: user.id,
+          email: user.email,
+          product_id: productId,
+          ...(meta?.name ? { product_name: meta.name } : {}),
+          ...(typeof meta?.currentPrice === 'number' && meta.currentPrice > 0
+            ? { last_known_price: meta.currentPrice }
+            : {}),
+          email_alerts_enabled: true,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id,product_id' }
+      );
+    } else {
+      await supabase
+        .from('user_saved_products')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('product_id', productId);
+    }
+  } catch (err) {
+    console.warn('[priceTiming] Supabase saved product sync notice:', err);
+  }
+}
+
+export async function hydrateTrackedStaplesFromSupabase(): Promise<void> {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    const user = session?.user;
+    if (!user?.id || !user?.email) return;
+
+    const { data, error } = await supabase
+      .from('user_saved_products')
+      .select('product_id')
+      .eq('user_id', user.id);
+
+    if (error || !Array.isArray(data)) return;
+
+    const localIds = getTrackedStapleIds();
+    const cloudIds = data.map((r: { product_id: string }) => r.product_id);
+    const merged = Array.from(new Set([...localIds, ...cloudIds]));
+
+    localStorage.setItem(TRACKED_STAPLES_KEY, JSON.stringify(merged));
+    window.dispatchEvent(new CustomEvent('chuse_tracked_staples_updated', { detail: merged }));
+
+    // Push any locally tracked staples that were added before login
+    const cloudSet = new Set(cloudIds);
+    const unsynced = localIds.filter((id) => !cloudSet.has(id));
+    if (unsynced.length > 0) {
+      await supabase.from('user_saved_products').upsert(
+        unsynced.map((product_id) => ({
+          user_id: user.id,
+          email: user.email,
+          product_id,
+          email_alerts_enabled: true,
+          updated_at: new Date().toISOString(),
+        })),
+        { onConflict: 'user_id,product_id' }
+      );
+    }
+  } catch (err) {
+    console.warn('[priceTiming] Hydration notice:', err);
+  }
+}
+
+export function toggleTrackStaple(
+  productId: string,
+  meta?: { name?: string; currentPrice?: number }
+): boolean {
   try {
     const ids = getTrackedStapleIds();
     const exists = ids.includes(productId);
     const updated = exists ? ids.filter(id => id !== productId) : [...ids, productId];
     localStorage.setItem(TRACKED_STAPLES_KEY, JSON.stringify(updated));
-    // Trigger custom event so any component updates reactively
     window.dispatchEvent(new CustomEvent('chuse_tracked_staples_updated', { detail: updated }));
+    void syncSavedProductRow(productId, !exists, meta);
     return !exists;
   } catch {
     return false;
