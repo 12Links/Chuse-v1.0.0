@@ -1,4 +1,4 @@
-﻿name: Daily KZN Specials & Catalog Shard Sync
+name: Daily KZN Specials & Catalog Shard Sync
 
 on:
   schedule:
@@ -26,6 +26,14 @@ jobs:
 
       - name: Normalize categories & regenerate public/catalogs shards
         run: node scripts/normalize_categories.mjs
+
+      - name: Send saved-item price drop email alerts via Resend
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ALERT_FROM_EMAIL: ${{ secrets.ALERT_FROM_EMAIL }}
+        run: node scripts/send_price_drop_emails.mjs
 
       - name: Commit & push updated prices if changed
         run: |
