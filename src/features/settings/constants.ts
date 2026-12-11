@@ -87,7 +87,7 @@ export const LOYALTY_PROGRAMS: LoyaltyProgramMeta[] = [
     storeId: 'boxer',
     storeName: 'Boxer',
     label: 'Boxer Rewards',
-    fullTitle: 'Boxer Rewards',
+    fullTitle: 'Boxer',
     accentHex: '#B91C1C',
     tintClass: 'border-l-[#B91C1C] bg-rose-50/30 dark:bg-rose-950/20',
     placeholder: 'e.g. 0611234567 or 600...',
@@ -106,12 +106,12 @@ export const STORE_DISPLAY_NAMES: Record<StoreId, string> = {
 };
 
 export const DIETARY_OPTIONS = [
-  { id: 'halal', label: 'Halaal' },
+  { id: 'halal', label: 'Halal' },
+  { id: 'dairy-free', label: 'Dairy-Free' },
   { id: 'vegetarian', label: 'Vegetarian' },
   { id: 'vegan', label: 'Vegan' },
   { id: 'gluten-free', label: 'Gluten-Free' },
   { id: 'diabetic-friendly', label: 'Diabetic-Friendly' },
-  { id: 'dairy-free', label: 'Dairy-Free' },
 ];
 
 export const DEFAULT_GUEST_AVATAR =

@@ -3,6 +3,7 @@ import path from 'path';
 
 const INITIAL_PATH = path.join(process.cwd(), 'src', 'data', 'initialProducts.json');
 const PUBLIC_CATALOG_PATH = path.join(process.cwd(), 'public', 'catalog.json');
+const SYNCED_CATALOG_PATH = path.join(process.cwd(), 'synced_products.json');
 
 const STORE_FILES = [
   { storeId: 'checkers', file: path.join(process.cwd(), 'scripts', 'checkers_catalog.json') },
@@ -14,6 +15,17 @@ const STORE_FILES = [
 ];
 
 const STOP_WORDS = new Set(['the', 'and', 'with', 'for', 'pack', 'each', 'fresh', 'original', 'classic']);
+
+function sanitizeHttpsImageUrl(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!/^https:\/\//i.test(trimmed)) return '';
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' ? parsed.href : '';
+  } catch {
+    return '';
+  }
+}
 
 function normalizeSignature(name) {
   const clean = String(name || '')
@@ -39,6 +51,17 @@ function tokenSimilarity(sigA, sigB) {
   return overlap / Math.max(sigA.tokens.length, sigB.tokens.length);
 }
 
+function copyAtomic(src, dest) {
+  if (!fs.existsSync(path.dirname(dest))) return;
+  try {
+    if (fs.existsSync(dest)) fs.chmodSync(dest, 0o644);
+  } catch {}
+  fs.copyFileSync(src, dest);
+  try {
+    if (fs.existsSync(`${dest}.tmp`)) fs.unlinkSync(`${dest}.tmp`);
+  } catch {}
+}
+
 function mergeCatalogs() {
   const master = JSON.parse(fs.readFileSync(INITIAL_PATH, 'utf8'));
   console.log(`Loaded ${master.length} master SKUs from initialProducts.json`);
@@ -48,6 +71,11 @@ function mergeCatalogs() {
   const masterSigs = [];
 
   master.forEach((prod, idx) => {
+    // Normalize imageUrl / verifiedPackshot consistency across existing entries
+    const safeImg = sanitizeHttpsImageUrl(prod.imageUrl);
+    prod.imageUrl = safeImg;
+    if (!safeImg) prod.verifiedPackshot = false;
+
     if (prod.barcode) byEan.set(String(prod.barcode).trim(), idx);
     const sig = normalizeSignature(prod.name);
     bySigKey.set(sig.key, idx);
@@ -99,7 +127,7 @@ function mergeCatalogs() {
           storeId,
           price: Number(item.price),
           onSpecial: Boolean(item.onSpecial),
-          specialDetail: item.specialDetail || '',
+          specialDetail: String(item.specialDetail || '').replace(/[<>]/g, '').trim(),
           inStock: true,
           isEstimated: false
         };
@@ -110,24 +138,27 @@ function mergeCatalogs() {
           prod.barcode = item.ean;
           byEan.set(item.ean, targetIdx);
         }
-      } else if (item.name && item.price > 0) {
+      } else if (item.name && Number(item.price) > 0) {
         // 3. True store-exclusive item (no duplicate overlap with PnP)
         const newIdx = master.length;
+        const safeImg = sanitizeHttpsImageUrl(item.imageUrl);
+        const category = String(item.category || 'Food Cupboard').trim();
         const newProd = {
           id: `sku-${storeId}-${item.sku || newIdx}`,
-          name: item.name,
-          category: item.category || 'Food Cupboard',
+          name: String(item.name).replace(/[<>]/g, '').trim(),
+          category,
           unit: normalizeSignature(item.name).size || 'Each',
           isPopular: false,
+          isAgeRestricted: category === 'Liquor',
           barcode: item.ean || '',
-          imageUrl: item.imageUrl,
-          verifiedPackshot: true,
+          imageUrl: safeImg,
+          verifiedPackshot: Boolean(safeImg),
           prices: [
             {
               storeId,
               price: Number(item.price),
               onSpecial: Boolean(item.onSpecial),
-              specialDetail: item.specialDetail || '',
+              specialDetail: String(item.specialDetail || '').replace(/[<>]/g, '').trim(),
               inStock: true,
               isEstimated: false
             }
@@ -150,16 +181,11 @@ function mergeCatalogs() {
   const serialized = JSON.stringify(master, null, 2);
   fs.writeFileSync(`${INITIAL_PATH}.tmp`, serialized);
   fs.renameSync(`${INITIAL_PATH}.tmp`, INITIAL_PATH);
-  if (fs.existsSync(path.dirname(PUBLIC_CATALOG_PATH))) {
-    try { if (fs.existsSync(PUBLIC_CATALOG_PATH)) fs.chmodSync(PUBLIC_CATALOG_PATH, 0o666); } catch {}
-    fs.copyFileSync(INITIAL_PATH, PUBLIC_CATALOG_PATH);
-    try { if (fs.existsSync(`${PUBLIC_CATALOG_PATH}.tmp`)) fs.unlinkSync(`${PUBLIC_CATALOG_PATH}.tmp`); } catch {}
-  }
-  console.log(`\n✓ Final Deduplicated Master Catalog: ${master.length} unique products written.`);
+  copyAtomic(INITIAL_PATH, PUBLIC_CATALOG_PATH);
+  copyAtomic(INITIAL_PATH, SYNCED_CATALOG_PATH);
+  console.log(
+    `\n✓ Final Deduplicated Master Catalog: ${master.length} unique products synced across initialProducts.json, public/catalog.json, and synced_products.json.`
+  );
 }
 
 mergeCatalogs();
-
-
-
-

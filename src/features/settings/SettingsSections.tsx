@@ -1,9 +1,6 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import {
-  Camera,
   Loader2,
-  LogOut,
   MapPin,
   Navigation,
   Truck,
@@ -16,16 +13,47 @@ import {
   Moon,
   Monitor,
   ShieldCheck,
-  Utensils,
+  Check,
 } from 'lucide-react';
 import type { StoreId, UserProfile } from '../../types';
 import type { FulfillmentSettings } from '../../components/FulfillmentModal';
-import { SafeAvatar } from '../../components/ui/SafeAvatar';
 import { StoreBrandLogo } from '../../components/ui/RetailerLogos';
 import { DIETARY_OPTIONS, STORE_DISPLAY_NAMES } from './constants';
 import type { ThemePreference } from '../../hooks/useTheme';
 
-/* 1. Profile & Appearance Section */
+/* Smooth iOS / Linear-style Toggle Switch */
+function ToggleSwitch({
+  checked,
+  onChange,
+  ariaLabel,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  ariaLabel: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={ariaLabel}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FFD600] focus:ring-offset-2 focus:ring-offset-[var(--surface-elevated)] ${
+        checked ? 'bg-[#111827] dark:bg-[#FFD600]' : 'bg-[var(--switch-background)]'
+      }`}
+    >
+      <span
+        className={`inline-block h-4 w-4 transform rounded-full transition-transform duration-200 shadow-xs ${
+          checked
+            ? 'translate-x-6 bg-white dark:bg-[#111827]'
+            : 'translate-x-1 bg-white dark:bg-slate-200'
+        }`}
+      />
+    </button>
+  );
+}
+
+/* 1. Profile Details & Appearance Section */
 interface ProfileSectionProps {
   user: UserProfile | null | undefined;
   displayName: string;
@@ -42,86 +70,26 @@ interface ProfileSectionProps {
 }
 
 export function ProfileSection({
-  user,
   displayName,
   setDisplayName,
   email,
   setEmail,
-  avatarUrl,
-  isUploadingAvatar,
-  fileInputRef,
-  onAvatarChange,
   theme,
   onChangeTheme,
-  onLogout,
 }: ProfileSectionProps) {
   return (
-    <section className="space-y-5">
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-4 sm:p-5 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="relative shrink-0">
-              <SafeAvatar
-                src={avatarUrl}
-                alt={displayName}
-                className="w-16 h-16 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] object-cover"
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isUploadingAvatar}
-                className="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-full bg-slate-950 text-[#FFE600] border-2 border-[var(--surface-elevated)] flex items-center justify-center shadow-sm hover:bg-slate-800 cursor-pointer"
-                aria-label="Upload profile photo"
-              >
-                {isUploadingAvatar ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Camera className="w-3.5 h-3.5" />
-                )}
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={onAvatarChange}
-                className="hidden"
-              />
-            </div>
-
-            <div className="min-w-0">
-              <h3 className="text-base font-bold text-[var(--text-primary)] truncate">
-                {displayName || 'Shopper'}
-              </h3>
-              <p className="text-xs text-[var(--text-secondary)] break-all">{email}</p>
-              {!user || user.isGuest ? (
-                <Link
-                  to="/auth"
-                  className="inline-block mt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
-                >
-                  Sign in to sync across devices →
-                </Link>
-              ) : (
-                <span className="inline-block mt-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                  Signed in · Cloud sync enabled
-                </span>
-              )}
-            </div>
-          </div>
-
-          {user && !user.isGuest && (
-            <button
-              type="button"
-              onClick={onLogout}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] hover:bg-slate-200/70 dark:hover:bg-slate-800 text-xs font-semibold text-[var(--text-primary)] cursor-pointer shrink-0"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Sign out</span>
-            </button>
-          )}
+    <section className="space-y-4">
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-[var(--border-subtle)]">
+          <h3 className="text-sm font-bold text-[var(--text-primary)] font-display">
+            Account Details
+          </h3>
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+            Update how your name and email appear across synced devices.
+          </p>
         </div>
 
-        {/* Full-width responsive inputs (zero overflow on 375px mobile & desktop) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[var(--border-subtle)]">
+        <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5 min-w-0">
             <label
               htmlFor="settings-display-name"
@@ -134,7 +102,7 @@ export function ProfileSection({
               type="text"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full min-w-0 h-11 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-[#FFE600]"
+              className="w-full min-w-0 h-11 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[#111827] dark:focus:border-white transition-colors"
             />
           </div>
 
@@ -150,22 +118,22 @@ export function ProfileSection({
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full min-w-0 h-11 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-[#FFE600]"
+              className="w-full min-w-0 h-11 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[#111827] dark:focus:border-white transition-colors"
             />
           </div>
         </div>
       </div>
 
       {/* Appearance (Light / Dark / System) */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-4 sm:p-5 space-y-3">
-        <div>
-          <h4 className="text-sm font-bold text-[var(--text-primary)]">Appearance</h4>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Choose light mode, dark mode, or follow your phone settings.
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-[var(--border-subtle)]">
+          <h4 className="text-sm font-bold text-[var(--text-primary)] font-display">Appearance</h4>
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+            Choose light mode, dark mode, or follow your device settings.
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="p-4 sm:p-5 grid grid-cols-3 gap-2.5">
           {(
             [
               { id: 'light' as ThemePreference, label: 'Light', icon: Sun },
@@ -179,10 +147,11 @@ export function ProfileSection({
                 key={id}
                 type="button"
                 onClick={() => onChangeTheme(id)}
-                className={`min-h-[42px] px-3 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-all duration-200 ${
+                aria-pressed={active}
+                className={`min-h-[42px] px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
                   active
-                    ? 'border-2 border-[#E5C800] dark:border-[#FFE600] bg-[#FFFBE6] dark:bg-[#2A2400] text-black dark:text-white font-bold'
-                    : 'border border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[#E5C800]'
+                    ? 'border-2 border-[#111827] dark:border-white bg-[var(--surface-elevated)] text-[var(--text-primary)] font-bold'
+                    : 'border border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -196,7 +165,7 @@ export function ProfileSection({
   );
 }
 
-/* 2. Location & Pricing Mode Section */
+/* 2. Location & Included Supermarkets Section */
 interface LocationPricingSectionProps {
   fulfillmentSettings: FulfillmentSettings;
   preferredStoreLocation: string;
@@ -232,102 +201,110 @@ export function LocationPricingSection({
 
   return (
     <section className="space-y-4">
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-              <MapPin className="w-3.5 h-3.5" />
-              <span>Active shopping area</span>
+      {/* Shopping Area & Pricing Mode */}
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] divide-y divide-[var(--border-subtle)]">
+        <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-[var(--surface-muted)] flex items-center justify-center text-[var(--text-primary)] shrink-0 mt-0.5">
+              <MapPin className="w-4 h-4" />
             </div>
-            <h3 className="text-base font-bold text-[var(--text-primary)]">
-              {fulfillmentSettings.suburb}
-              {fulfillmentSettings.postalCode ? `, ${fulfillmentSettings.postalCode}` : ''}
-            </h3>
-            <p className="text-xs text-[var(--text-secondary)]">
-              {fulfillmentSettings.activeStoreBranchName
-                ? `${fulfillmentSettings.activeStoreBranchName}${fulfillmentSettings.distanceFormatted ? ` · ${fulfillmentSettings.distanceFormatted}` : ''}`
-                : `${fulfillmentSettings.hub || 'South Africa'} · ${fulfillmentSettings.province}`}
-            </p>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                {fulfillmentSettings.suburb}
+                {fulfillmentSettings.postalCode ? `, ${fulfillmentSettings.postalCode}` : ''}
+              </h3>
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                {fulfillmentSettings.activeStoreBranchName
+                  ? `${fulfillmentSettings.activeStoreBranchName}${fulfillmentSettings.distanceFormatted ? ` · ${fulfillmentSettings.distanceFormatted}` : ''}`
+                  : `${fulfillmentSettings.hub || 'South Africa'} · ${fulfillmentSettings.province}`}
+              </p>
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 shrink-0">
             <button
               type="button"
               onClick={onOpenFulfillmentModal}
-              className="ux-btn-accent min-h-[40px] px-4 text-xs cursor-pointer"
+              className="ux-btn-accent min-h-[38px] px-4 text-xs cursor-pointer"
             >
-              Change location &amp; mode
+              Change location
             </button>
             <button
               type="button"
               onClick={onOpenNearbyStoresModal}
-              className="min-h-[40px] px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-[var(--text-primary)] font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[38px] px-3.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-[var(--text-primary)] font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <Navigation className="w-3.5 h-3.5" />
-              <span>View nearby stores</span>
+              <span>Nearby stores</span>
             </button>
           </div>
         </div>
 
-        {/* Crisp Delivery App vs In-Store Pricing Mode readout */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
+        <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div
-            className={`rounded-xl border p-3.5 ${
+            className={`rounded-xl p-3.5 ${
               isDelivery
-                ? 'border-slate-950 dark:border-[#FFE600] bg-[var(--surface-muted)]'
-                : 'border-[var(--border-subtle)] bg-[var(--surface)] opacity-75'
+                ? 'border-2 border-[#111827] dark:border-white bg-[var(--surface-elevated)]'
+                : 'border border-[var(--border-subtle)] bg-[var(--surface)] opacity-70'
             }`}
           >
-            <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-primary)]">
-              <Truck className="w-4 h-4" />
-              <span>Delivery Apps (Sixty60, ASAP!)</span>
+            <div className="flex items-center justify-between gap-2 text-xs font-bold text-[var(--text-primary)]">
+              <span className="inline-flex items-center gap-1.5">
+                <Truck className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                <span>Delivery Apps</span>
+              </span>
               {isDelivery && (
-                <span className="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-[#059669] dark:text-emerald-400">
                   Active
                 </span>
               )}
             </div>
             <p className="text-[11px] text-[var(--text-secondary)] mt-1 leading-relaxed">
-              Includes delivery fees per store (e.g. R35–R45) when comparing single-store vs split
-              baskets.
+              Sixty60 &amp; PnP ASAP! live app prices including per-store delivery fees.
             </p>
           </div>
 
           <div
-            className={`rounded-xl border p-3.5 ${
+            className={`rounded-xl p-3.5 ${
               !isDelivery
-                ? 'border-slate-950 dark:border-[#FFE600] bg-[var(--surface-muted)]'
-                : 'border-[var(--border-subtle)] bg-[var(--surface)] opacity-75'
+                ? 'border-2 border-[#111827] dark:border-white bg-[var(--surface-elevated)]'
+                : 'border border-[var(--border-subtle)] bg-[var(--surface)] opacity-70'
             }`}
           >
-            <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-primary)]">
-              <Store className="w-4 h-4" />
-              <span>In-Store Shelf Pricing</span>
+            <div className="flex items-center justify-between gap-2 text-xs font-bold text-[var(--text-primary)]">
+              <span className="inline-flex items-center gap-1.5">
+                <Store className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                <span>In-Store Shelf</span>
+              </span>
               {!isDelivery && (
-                <span className="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-[#059669] dark:text-emerald-400">
                   Active
                 </span>
               )}
             </div>
             <p className="text-[11px] text-[var(--text-secondary)] mt-1 leading-relaxed">
-              Compares walk-in shelf and loyalty specials without app delivery fees.
+              Physical supermarket aisle and loyalty card specials without delivery fees.
             </p>
           </div>
         </div>
 
-        {/* Province Fallback Select */}
-        <div className="pt-2 space-y-1.5">
-          <label
-            htmlFor="settings-province"
-            className="block text-xs font-semibold text-[var(--text-primary)]"
-          >
-            Default province for regional specials
-          </label>
+        <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <label
+              htmlFor="settings-province"
+              className="block text-xs font-semibold text-[var(--text-primary)]"
+            >
+              Default province for regional specials
+            </label>
+            <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+              Used when exact GPS location is unavailable.
+            </p>
+          </div>
           <select
             id="settings-province"
             value={preferredStoreLocation}
             onChange={(e) => setPreferredStoreLocation(e.target.value)}
-            className="w-full sm:w-72 h-11 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-slate-900"
+            className="w-full sm:w-56 h-10 px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[#111827] dark:focus:border-white"
           >
             {SA_PROVINCES.map((prov) => (
               <option key={prov} value={prov}>
@@ -338,42 +315,44 @@ export function LocationPricingSection({
         </div>
       </div>
 
-      {/* Included Supermarkets */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-4 sm:p-5 space-y-3">
-        <div>
-          <h4 className="text-sm font-bold text-[var(--text-primary)]">
-            Supermarkets included in comparisons
+      {/* Included Supermarkets — Grouped list with smooth toggle switches */}
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-[var(--border-subtle)]">
+          <h4 className="text-sm font-bold text-[var(--text-primary)] font-display">
+            Included Supermarkets
           </h4>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Turn off chains you do not shop at so basket splits stay practical.
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+            Choose which chains appear in price comparisons and basket splits.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="divide-y divide-[var(--border-subtle)]">
           {(Object.keys(STORE_DISPLAY_NAMES) as StoreId[]).map((storeId) => {
             const enabled = Boolean(preferredStores[storeId]);
             return (
-              <label
+              <div
                 key={storeId}
-                className={`flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
-                  enabled
-                    ? 'border-[var(--border-subtle)] bg-[var(--surface)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--surface-muted)]/60 opacity-65'
-                }`}
+                className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 hover:bg-[var(--surface-muted)]/40 transition-colors"
               >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <StoreBrandLogo storeId={storeId} size="sm" />
-                  <span className="text-xs font-semibold text-[var(--text-primary)]">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/90 flex items-center justify-center p-1 shrink-0">
+                    <StoreBrandLogo storeId={storeId} size="sm" />
+                  </div>
+                  <span
+                    className={`text-sm font-medium ${
+                      enabled ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
+                    }`}
+                  >
                     {STORE_DISPLAY_NAMES[storeId]}
                   </span>
-                </span>
-                <input
-                  type="checkbox"
+                </div>
+
+                <ToggleSwitch
                   checked={enabled}
                   onChange={() => onToggleStore(storeId)}
-                  className="w-4 h-4 accent-slate-950 rounded cursor-pointer shrink-0"
+                  ariaLabel={`Include ${STORE_DISPLAY_NAMES[storeId]}`}
                 />
-              </label>
+              </div>
             );
           })}
         </div>
@@ -382,7 +361,7 @@ export function LocationPricingSection({
   );
 }
 
-/* 3. Budget & Diet Section */
+/* 3. Budget, Household & Dietary Preferences Section */
 interface BudgetDietSectionProps {
   monthlyBudgetZar: number;
   setMonthlyBudgetZar: (v: number) => void;
@@ -406,26 +385,32 @@ export function BudgetDietSection({
 }: BudgetDietSectionProps) {
   return (
     <section className="space-y-4">
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-4 sm:p-5 space-y-4">
-        <div>
-          <h3 className="text-base font-bold text-[var(--text-primary)] font-display">
-            Monthly Grocery Budget &amp; Household
+      {/* Grouped Budget & Household Card */}
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-[var(--border-subtle)]">
+          <h3 className="text-sm font-bold text-[var(--text-primary)] font-display">
+            Budget &amp; Household
           </h3>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Used for basket spending guidance and Meal Planner suggestions.
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+            Track monthly grocery spend and tailor basket quantities.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5 min-w-0">
-            <label
-              htmlFor="settings-budget"
-              className="block text-xs font-semibold text-[var(--text-primary)]"
-            >
-              Monthly budget (ZAR)
-            </label>
-            <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--text-secondary)]">
+        <div className="divide-y divide-[var(--border-subtle)]">
+          <div className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="min-w-0">
+              <label
+                htmlFor="settings-budget"
+                className="block text-sm font-medium text-[var(--text-primary)]"
+              >
+                Monthly budget
+              </label>
+              <p className="text-xs text-[var(--text-secondary)] tabular-nums mt-0.5">
+                Target: R{monthlyBudgetZar.toLocaleString('en-ZA').replace(/,/g, ' ')} per month
+              </p>
+            </div>
+            <div className="relative w-full sm:w-44 shrink-0">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-[var(--text-secondary)]">
                 R
               </span>
               <input
@@ -436,86 +421,93 @@ export function BudgetDietSection({
                 step={250}
                 value={monthlyBudgetZar}
                 onChange={(e) => setMonthlyBudgetZar(Math.max(0, Number(e.target.value) || 0))}
-                className="w-full h-11 pl-8 pr-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-sm font-semibold text-[var(--text-primary)] tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900"
+                className="w-full h-10 pl-8 pr-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-sm font-semibold text-[var(--text-primary)] tabular-nums focus:outline-none focus:border-[#111827] dark:focus:border-white"
               />
             </div>
-            <p className="text-[11px] text-[var(--text-secondary)] tabular-nums">
-              Target: R{monthlyBudgetZar.toLocaleString('en-ZA').replace(/,/g, ' ')} / month
-            </p>
           </div>
 
-          <div className="space-y-1.5 min-w-0">
-            <label
-              htmlFor="settings-household"
-              className="block text-xs font-semibold text-[var(--text-primary)]"
-            >
-              Household size
-            </label>
+          <div className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="min-w-0">
+              <label
+                htmlFor="settings-household"
+                className="block text-sm font-medium text-[var(--text-primary)]"
+              >
+                Household size
+              </label>
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                Adjusts recommended pack sizes and meal quantities.
+              </p>
+            </div>
             <select
               id="settings-household"
               value={householdSize}
               onChange={(e) => setHouseholdSize(Number(e.target.value) || 2)}
-              className="w-full h-11 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-slate-900"
+              className="w-full sm:w-44 h-10 px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[#111827] dark:focus:border-white shrink-0"
             >
               <option value={1}>1 person</option>
               <option value={2}>2 people</option>
               <option value={3}>3 people</option>
               <option value={4}>4 people</option>
-              <option value={5}>5+ people (family)</option>
+              <option value={5}>5+ people</option>
             </select>
           </div>
-        </div>
 
-        {/* Dietary preferences */}
-        <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2.5">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-            <Utensils className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-            <span>Dietary preferences for Meal Planner &amp; filters</span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {DIETARY_OPTIONS.map((opt) => {
-              const active = dietaryTags.includes(opt.id);
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => onToggleDietaryTag(opt.id)}
-                  className={`min-h-[38px] px-3.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-emerald-700 text-white border-emerald-700'
-                      : 'bg-[var(--surface)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:bg-[var(--surface-muted)]'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
+          <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <span className="block text-sm font-medium text-[var(--text-primary)]">
+                Prioritise linked loyalty specials
+              </span>
+              <span className="block text-xs text-[var(--text-secondary)] mt-0.5">
+                Surface Xtra Savings, Smart Shopper, and WRewards prices first.
+              </span>
+            </div>
+            <ToggleSwitch
+              checked={showSavingSpecials}
+              onChange={setShowSavingSpecials}
+              ariaLabel="Prioritise linked loyalty specials"
+            />
           </div>
         </div>
+      </div>
 
-        {/* Loyalty special priority */}
-        <label className="flex items-start justify-between gap-3 pt-3 border-t border-[var(--border-subtle)] cursor-pointer">
-          <div>
-            <span className="block text-xs font-semibold text-[var(--text-primary)]">
-              Prioritise linked loyalty card specials
-            </span>
-            <span className="block text-[11px] text-[var(--text-secondary)] mt-0.5">
-              Highlight Xtra Savings, Smart Shopper, and WRewards deals when ranking items.
-            </span>
-          </div>
-          <input
-            type="checkbox"
-            checked={showSavingSpecials}
-            onChange={(e) => setShowSavingSpecials(e.target.checked)}
-            className="w-4 h-4 mt-0.5 accent-slate-950 rounded cursor-pointer shrink-0"
-          />
-        </label>
+      {/* Grouped Dietary Preferences Card (clean interactive pill chips, zero buzzwords) */}
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-[var(--border-subtle)]">
+          <h4 className="text-sm font-bold text-[var(--text-primary)] font-display">
+            Dietary Preferences
+          </h4>
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+            Highlight matching groceries and filter catalog results automatically.
+          </p>
+        </div>
+
+        <div className="p-4 sm:p-5 flex flex-wrap gap-2">
+          {DIETARY_OPTIONS.map((opt) => {
+            const active = dietaryTags.includes(opt.id);
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onToggleDietaryTag(opt.id)}
+                aria-pressed={active}
+                className={`min-h-[38px] px-4 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#111827] dark:bg-white text-white dark:text-[#0D0F12] border-[#111827] dark:border-white'
+                    : 'bg-[var(--surface)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                }`}
+              >
+                {active && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+                <span>{opt.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </section>
   );
 }
 
-/* 4. Alerts & Privacy Section */
+/* 4. Price Drop Alerts & Privacy/Sync Section */
 interface AlertsPrivacySectionProps {
   notifications: boolean;
   setNotifications: (v: boolean) => void;
@@ -549,134 +541,150 @@ export function AlertsPrivacySection({
 }: AlertsPrivacySectionProps) {
   return (
     <section className="space-y-4">
-      {/* Price Drop Alerts — Full-width non-truncated select at 375px & desktop */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-4 sm:p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <Bell className="w-4 h-4 text-[var(--text-primary)]" />
-          <h3 className="text-base font-bold text-[var(--text-primary)] font-display">
+      {/* Grouped Price Drop Alerts Card (zero text clipping on mobile or desktop) */}
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-[var(--border-subtle)]">
+          <h3 className="text-sm font-bold text-[var(--text-primary)] font-display">
             Price Drop Alerts
           </h3>
-        </div>
-
-        <label className="flex items-start justify-between gap-3 cursor-pointer">
-          <div>
-            <span className="block text-xs font-semibold text-[var(--text-primary)]">
-              Track price drops on saved staples
-            </span>
-            <span className="block text-[11px] text-[var(--text-secondary)]">
-              Get alerted when tracked items drop below their 30-day average.
-            </span>
-          </div>
-          <input
-            type="checkbox"
-            checked={notifications}
-            onChange={(e) => setNotifications(e.target.checked)}
-            className="w-4 h-4 mt-0.5 accent-slate-950 rounded cursor-pointer shrink-0"
-          />
-        </label>
-
-        <label className="flex items-start justify-between gap-3 pt-3 border-t border-[var(--border-subtle)] cursor-pointer">
-          <div>
-            <span className="block text-xs font-semibold text-[var(--text-primary)]">
-              Device push notifications
-            </span>
-            <span className="block text-[11px] text-[var(--text-secondary)]">
-              Allow browser or mobile notifications for verified specials.
-            </span>
-          </div>
-          <input
-            type="checkbox"
-            checked={pushAlertsEnabled}
-            onChange={(e) => onTogglePushAlerts(e.target.checked)}
-            className="w-4 h-4 mt-0.5 accent-slate-950 rounded cursor-pointer shrink-0"
-          />
-        </label>
-
-        {/* Full-width threshold control so text NEVER clips (fixes "10% + price dro") */}
-        <div className="pt-3 border-t border-[var(--border-subtle)] space-y-1.5">
-          <label
-            htmlFor="settings-drop-threshold"
-            className="block text-xs font-semibold text-[var(--text-primary)]"
-          >
-            Minimum price drop to trigger an alert
-          </label>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-            <select
-              id="settings-drop-threshold"
-              value={minDropAlertPercent}
-              onChange={(e) => setMinDropAlertPercent(Number(e.target.value) || 10)}
-              className="w-full sm:w-64 h-11 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-sm text-[var(--text-primary)] tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900"
-            >
-              <option value={5}>5% or more price drop</option>
-              <option value={10}>10% or more price drop</option>
-              <option value={15}>15% or more price drop</option>
-              <option value={20}>20% or more price drop</option>
-            </select>
-
-            <button
-              type="button"
-              onClick={onTestNotification}
-              disabled={isSendingTestNotif}
-              className="min-h-[44px] px-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-semibold text-[var(--text-primary)] inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
-            >
-              {isSendingTestNotif ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Bell className="w-3.5 h-3.5" />
-              )}
-              <span>Send test alert</span>
-            </button>
-          </div>
-          {notifFeedback && (
-            <p className="text-xs text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl px-3 py-2 mt-2">
-              {notifFeedback}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* Cloud Sync & Data Controls */}
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-4 sm:p-5 space-y-4">
-        <div className="flex items-start gap-2.5 text-xs text-[var(--text-secondary)]">
-          <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
-          <p className="leading-relaxed">
-            <span className="font-semibold text-[var(--text-primary)]">Your data &amp; POPIA:</span>{' '}
-            Your basket, suburb, and alert settings stay linked to your account so you can switch
-            between phone and desktop. Loyalty ID and card numbers are hashed and verified via email
-            OTP—never stored in plain text in your browser.
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+            Get notified when saved groceries drop below their 30-day average.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[var(--border-subtle)]">
-          {onTriggerManualSync && (
-            <button
-              type="button"
-              onClick={onTriggerManualSync}
-              disabled={isSyncingCart}
-              className="min-h-[42px] px-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-semibold text-[var(--text-primary)] inline-flex items-center gap-2 cursor-pointer"
-            >
-              {isSyncingCart ? (
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Cloud className="w-3.5 h-3.5" />
-              )}
-              <span>Sync basket now</span>
-            </button>
-          )}
+        <div className="divide-y divide-[var(--border-subtle)]">
+          <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <span className="block text-sm font-medium text-[var(--text-primary)]">
+                Track saved staple drops
+              </span>
+              <span className="block text-xs text-[var(--text-secondary)] mt-0.5">
+                Monitor weekly shelf reductions across your active stores.
+              </span>
+            </div>
+            <ToggleSwitch
+              checked={notifications}
+              onChange={setNotifications}
+              ariaLabel="Track saved staple drops"
+            />
+          </div>
 
-          <button
-            type="button"
-            onClick={onResetApp}
-            className="min-h-[42px] px-4 rounded-xl border border-red-200 dark:border-red-900 bg-red-50/70 dark:bg-red-950/40 text-red-700 dark:text-red-300 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset local cache &amp; basket</span>
-          </button>
+          <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <span className="block text-sm font-medium text-[var(--text-primary)]">
+                Device push notifications
+              </span>
+              <span className="block text-xs text-[var(--text-secondary)] mt-0.5">
+                Allow browser or mobile alerts for verified specials.
+              </span>
+            </div>
+            <ToggleSwitch
+              checked={pushAlertsEnabled}
+              onChange={onTogglePushAlerts}
+              ariaLabel="Device push notifications"
+            />
+          </div>
+
+          <div className="px-4 sm:px-5 py-3.5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="min-w-0">
+                <label
+                  htmlFor="settings-drop-threshold"
+                  className="block text-sm font-medium text-[var(--text-primary)]"
+                >
+                  Alert threshold
+                </label>
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                  Minimum drop percentage required before alerting you.
+                </p>
+              </div>
+
+              <select
+                id="settings-drop-threshold"
+                value={minDropAlertPercent}
+                onChange={(e) => setMinDropAlertPercent(Number(e.target.value) || 10)}
+                className="w-full sm:w-52 h-10 px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-sm text-[var(--text-primary)] tabular-nums focus:outline-none focus:border-[#111827] dark:focus:border-white shrink-0"
+              >
+                <option value={5}>5% or more</option>
+                <option value={10}>10% or more</option>
+                <option value={15}>15% or more</option>
+                <option value={20}>20% or more</option>
+              </select>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onTestNotification}
+                disabled={isSendingTestNotif}
+                className="min-h-[38px] px-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-semibold text-[var(--text-primary)] inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              >
+                {isSendingTestNotif ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Bell className="w-3.5 h-3.5" />
+                )}
+                <span>Send test alert</span>
+              </button>
+            </div>
+
+            {notifFeedback && (
+              <p className="text-xs text-[#059669] dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl px-3.5 py-2.5">
+                {notifFeedback}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Grouped Privacy & Sync Card */}
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-[var(--border-subtle)]">
+          <h4 className="text-sm font-bold text-[var(--text-primary)] font-display">
+            Privacy &amp; Sync
+          </h4>
         </div>
 
-        {syncFeedback && (
-          <p className="text-xs text-emerald-700 dark:text-emerald-400">{syncFeedback}</p>
-        )}
+        <div className="p-4 sm:p-5 space-y-4">
+          <div className="flex items-start gap-2.5 text-xs text-[var(--text-secondary)]">
+            <ShieldCheck className="w-4 h-4 text-[#059669] dark:text-emerald-400 shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              ID and card details are hashed server-side and never stored in browser storage. Email
+              OTP is required before linking cards.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-[var(--border-subtle)]">
+            {onTriggerManualSync && (
+              <button
+                type="button"
+                onClick={onTriggerManualSync}
+                disabled={isSyncingCart}
+                className="min-h-[38px] px-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] hover:bg-[var(--surface-muted)] text-xs font-semibold text-[var(--text-primary)] inline-flex items-center gap-2 cursor-pointer transition-colors"
+              >
+                {isSyncingCart ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Cloud className="w-3.5 h-3.5" />
+                )}
+                <span>Sync basket now</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onResetApp}
+              className="min-h-[38px] px-4 rounded-xl border border-red-200 dark:border-red-900 bg-red-50/70 dark:bg-red-950/40 text-red-700 dark:text-red-300 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset local cache &amp; basket</span>
+            </button>
+          </div>
+
+          {syncFeedback && (
+            <p className="text-xs text-[#059669] dark:text-emerald-400">{syncFeedback}</p>
+          )}
+        </div>
       </div>
     </section>
   );

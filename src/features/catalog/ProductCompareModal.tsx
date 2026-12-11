@@ -153,7 +153,7 @@ export function ProductCompareModal({
                 key={pr.storeId}
                 className={`p-3 rounded-2xl flex items-center justify-between border transition-all ${
                   isLowest
-                    ? 'bg-[#FFFBE6] dark:bg-[#2A2400] border-[#E5C800] dark:border-[#FFE600]/60'
+                    ? 'bg-emerald-50/80 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800/70'
                     : 'bg-[var(--surface-studio)] border-transparent hover:border-[var(--border-subtle)]'
                 }`}
               >

@@ -1,0 +1,90 @@
+{
+  "generatedAt": "2026-12-10T19:32:56.792Z",
+  "totalProducts": 15154,
+  "categories": [
+    {
+      "name": "Fresh Fruit & Vegetables",
+      "slug": "fresh-fruit-vegetables",
+      "count": 3176,
+      "file": "/catalogs/fresh-fruit-vegetables.json"
+    },
+    {
+      "name": "Meat, Poultry & Seafood",
+      "slug": "meat-poultry-seafood",
+      "count": 835,
+      "file": "/catalogs/meat-poultry-seafood.json"
+    },
+    {
+      "name": "Milk, Dairy & Eggs",
+      "slug": "milk-dairy-eggs",
+      "count": 3137,
+      "file": "/catalogs/milk-dairy-eggs.json"
+    },
+    {
+      "name": "Bakery",
+      "slug": "bakery",
+      "count": 490,
+      "file": "/catalogs/bakery.json"
+    },
+    {
+      "name": "Food Cupboard",
+      "slug": "food-cupboard",
+      "count": 2077,
+      "file": "/catalogs/food-cupboard.json"
+    },
+    {
+      "name": "Frozen Food",
+      "slug": "frozen-food",
+      "count": 91,
+      "file": "/catalogs/frozen-food.json"
+    },
+    {
+      "name": "Beverages",
+      "slug": "beverages",
+      "count": 1156,
+      "file": "/catalogs/beverages.json"
+    },
+    {
+      "name": "Chocolates, Chips & Snacks",
+      "slug": "chocolates-chips-snacks",
+      "count": 679,
+      "file": "/catalogs/chocolates-chips-snacks.json"
+    },
+    {
+      "name": "Liquor",
+      "slug": "liquor",
+      "count": 894,
+      "file": "/catalogs/liquor.json"
+    },
+    {
+      "name": "Baby",
+      "slug": "baby",
+      "count": 507,
+      "file": "/catalogs/baby.json"
+    },
+    {
+      "name": "Personal Care & Health",
+      "slug": "personal-care-health",
+      "count": 1284,
+      "file": "/catalogs/personal-care-health.json"
+    },
+    {
+      "name": "Household & Cleaning",
+      "slug": "household-cleaning",
+      "count": 306,
+      "file": "/catalogs/household-cleaning.json"
+    },
+    {
+      "name": "Pet Care",
+      "slug": "pet-care",
+      "count": 317,
+      "file": "/catalogs/pet-care.json"
+    },
+    {
+      "name": "Home & Outdoor",
+      "slug": "home-outdoor",
+      "count": 205,
+      "file": "/catalogs/home-outdoor.json"
+    }
+  ]
+}

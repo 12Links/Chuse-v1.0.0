@@ -1,13 +1,13 @@
-import React from 'react';
+﻿import React, { useRef } from 'react';
 import {
   Camera,
-  KeyRound,
+  ImagePlus,
   Loader2,
-  Mail,
   ScanBarcode,
   Unlink,
   CheckCircle2,
   Sun,
+  Keyboard,
 } from 'lucide-react';
 import type { LoyaltyCardRecord, LoyaltyRetailerKey } from '../../types';
 import { StoreBrandLogo } from '../../components/ui/RetailerLogos';
@@ -37,6 +37,7 @@ interface LoyaltyCardModalProps {
   scannerVideoRef: React.RefObject<HTMLVideoElement | null>;
   onStartCameraScan: () => void;
   onStopCameraScan: () => void;
+  onScanImageFile?: (file: File) => void;
   onSubmitLink: (e: React.FormEvent) => void;
   onConfirmOtp: (e: React.FormEvent) => void;
   onUnlink: (key: LoyaltyRetailerKey) => void;
@@ -47,17 +48,10 @@ export function LoyaltyCardModal({
   program,
   existingRecord,
   isLinked,
-  credentialType,
-  setCredentialType,
   identifierInput,
   setIdentifierInput,
   nicknameInput,
   setNicknameInput,
-  otpStepActive,
-  setOtpStepActive,
-  otpInput,
-  setOtpInput,
-  otpNotice,
   cardError,
   isSavingCard,
   isScanningBarcode,
@@ -65,11 +59,13 @@ export function LoyaltyCardModal({
   scannerVideoRef,
   onStartCameraScan,
   onStopCameraScan,
+  onScanImageFile,
   onSubmitLink,
-  onConfirmOtp,
   onUnlink,
   onClose,
 }: LoyaltyCardModalProps) {
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+
   if (!program) return null;
 
   return (
@@ -87,19 +83,19 @@ export function LoyaltyCardModal({
               {program.fullTitle}
             </span>
             <span className="block text-[11px] font-normal text-[var(--text-secondary)]">
-              {isLinked ? 'Manage linked card' : 'Link card for member specials'}
+              {isLinked ? 'Manage linked rewards card' : 'Scan your physical card or app screenshot'}
             </span>
           </div>
         </div>
       }
       bodyClassName="p-4 sm:p-5 space-y-4"
     >
-      {isLinked && existingRecord?.barcodeDigits && !otpStepActive && (
+      {isLinked && existingRecord?.barcodeDigits && existingRecord.barcodeDigits.length >= 8 && !isScanningBarcode && (
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1">
+            <span className="font-semibold text-[#059669] dark:text-emerald-400 inline-flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              Verified card ready at till
+              Ready to scan at till
             </span>
             <span className="text-[11px] text-[var(--text-secondary)]">
               {existingRecord.maskedLast4}
@@ -109,190 +105,147 @@ export function LoyaltyCardModal({
         </div>
       )}
 
-      {!otpStepActive ? (
-        <form onSubmit={onSubmitLink} className="space-y-3.5">
-          <div className="grid grid-cols-2 gap-2">
+      <div className="space-y-2.5">
+        {!isScanningBarcode ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => setCredentialType('barcode')}
-              className={`py-2 px-3 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
-                credentialType === 'barcode'
-                  ? 'bg-slate-950 text-[#FFE600] border-slate-950'
-                  : 'bg-[var(--surface-elevated)] text-[var(--text-primary)] border-[var(--border-subtle)]'
-              }`}
+              onClick={onStartCameraScan}
+              className="py-3 px-3.5 rounded-xl bg-[#111827] dark:bg-white text-white dark:text-[#0D0F12] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer hover:opacity-90 transition-opacity shadow-xs"
             >
-              Card / Mobile No.
+              <ScanBarcode className="w-4 h-4 text-[#FFE600] dark:text-[#0D0F12]" />
+              <span>Scan Card Barcode</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setCredentialType('sa_id')}
-              className={`py-2 px-3 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
-                credentialType === 'sa_id'
-                  ? 'bg-slate-950 text-[#FFE600] border-slate-950'
-                  : 'bg-[var(--surface-elevated)] text-[var(--text-primary)] border-[var(--border-subtle)]'
-              }`}
-            >
-              SA ID Number
-            </button>
-          </div>
 
-          {credentialType === 'barcode' && (
-            <div>
-              {!isScanningBarcode ? (
+            {onScanImageFile && (
+              <>
                 <button
                   type="button"
-                  onClick={onStartCameraScan}
-                  className="w-full py-2.5 px-3 rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--surface-muted)] hover:bg-slate-200/60 dark:hover:bg-slate-800 text-xs font-semibold text-[var(--text-primary)] flex items-center justify-center gap-2 cursor-pointer"
+                  onClick={() => imageInputRef.current?.click()}
+                  className="py-3 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-muted)] text-xs font-semibold text-[var(--text-primary)] flex items-center justify-center gap-2 cursor-pointer transition-colors"
                 >
-                  <ScanBarcode className="w-4 h-4" />
-                  <span>Scan barcode with camera</span>
+                  <ImagePlus className="w-4 h-4" />
+                  <span>Scan Screenshot</span>
                 </button>
-              ) : (
-                <div className="space-y-2 rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-black">
-                  <video
-                    ref={scannerVideoRef}
-                    className="w-full h-40 object-cover"
-                    playsInline
-                    muted
-                  />
-                  <div className="flex items-center justify-between px-3 py-2 bg-slate-950 text-white text-xs">
-                    <span className="flex items-center gap-1.5">
-                      <Camera className="w-3.5 h-3.5 text-[#FFE600]" />
-                      {scannerStatus || 'Scanning...'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={onStopCameraScan}
-                      className="text-xs font-semibold text-amber-300 underline cursor-pointer"
-                    >
-                      Stop
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="space-y-1">
-            <label className="block text-xs font-semibold text-[var(--text-primary)]">
-              {credentialType === 'sa_id' ? '13-digit SA ID Number' : 'Card Barcode or SA Mobile'}
-            </label>
-            <input
-              type="text"
-              inputMode="numeric"
-              value={identifierInput}
-              onChange={(e) => setIdentifierInput(e.target.value)}
-              placeholder={credentialType === 'sa_id' ? 'e.g. 9501015800084' : program.placeholder}
-              className="w-full h-11 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-sm font-mono text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-slate-900"
-              required
-            />
-            <p className="text-[11px] text-[var(--text-secondary)]">
-              {credentialType === 'sa_id'
-                ? 'Validated locally and verified by email OTP—never stored in plain text.'
-                : program.digitHint}
-            </p>
-          </div>
-
-          <div className="space-y-1">
-            <label className="block text-xs font-semibold text-[var(--text-primary)]">
-              Card label (optional)
-            </label>
-            <input
-              type="text"
-              value={nicknameInput}
-              onChange={(e) => setNicknameInput(e.target.value)}
-              placeholder="e.g. Household card"
-              maxLength={40}
-              className="w-full h-10 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-slate-900"
-            />
-          </div>
-
-          {cardError && (
-            <p className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-xl px-3 py-2">
-              {cardError}
-            </p>
-          )}
-
-          <div className="flex items-center gap-2 pt-1">
-            <button
-              type="submit"
-              disabled={isSavingCard}
-              className="ux-btn-accent flex-1 min-h-[44px] text-xs cursor-pointer disabled:opacity-60"
-            >
-              {isSavingCard ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Mail className="w-4 h-4" />
-              )}
-              <span>Send verification code</span>
-            </button>
-
-            {isLinked && (
-              <button
-                type="button"
-                disabled={isSavingCard}
-                onClick={() => onUnlink(program.key)}
-                className="min-h-[44px] px-3.5 rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 font-semibold text-xs flex items-center gap-1.5 cursor-pointer"
-              >
-                <Unlink className="w-3.5 h-3.5" />
-                <span>Unlink</span>
-              </button>
+                <input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) onScanImageFile(file);
+                    e.target.value = '';
+                  }}
+                  className="hidden"
+                />
+              </>
             )}
           </div>
-        </form>
-      ) : (
-        <form onSubmit={onConfirmOtp} className="space-y-3.5">
-          {otpNotice && (
-            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 px-3.5 py-2.5 text-xs text-emerald-800 dark:text-emerald-200">
-              {otpNotice}
-            </div>
-          )}
-
-          <div className="space-y-1">
-            <label className="block text-xs font-semibold text-[var(--text-primary)]">
-              6-digit email verification code
-            </label>
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={6}
-              value={otpInput}
-              onChange={(e) => setOtpInput(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
-              placeholder="123456"
-              className="w-full h-12 px-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-center font-mono text-lg font-bold tracking-[0.35em] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-slate-900"
-              required
+        ) : (
+          <div className="relative rounded-2xl overflow-hidden border-2 border-[#FFE600] bg-black shadow-md">
+            <video
+              ref={scannerVideoRef}
+              className="w-full h-52 object-cover"
+              playsInline
+              muted
             />
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6">
+              <div className="w-full h-24 rounded-xl border-2 border-[#FFE600]/90 bg-[#FFE600]/5 flex items-center justify-center">
+                <div className="w-11/12 h-0.5 bg-red-500/90 shadow-[0_0_8px_rgba(239,68,68,0.9)] animate-pulse" />
+              </div>
+            </div>
+            <div className="flex items-center justify-between px-3.5 py-2.5 bg-slate-950/95 text-white text-xs">
+              <span className="flex items-center gap-1.5 font-medium">
+                <Camera className="w-3.5 h-3.5 text-[#FFE600] shrink-0" />
+                <span>{scannerStatus || 'Align barcode inside the box...'}</span>
+              </span>
+              <button
+                type="button"
+                onClick={onStopCameraScan}
+                className="text-xs font-bold text-[#FFE600] hover:underline cursor-pointer shrink-0 ml-2"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
+        )}
+      </div>
 
-          {cardError && (
-            <p className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-xl px-3 py-2">
-              {cardError}
-            </p>
-          )}
+      <div className="relative flex items-center py-0.5">
+        <div className="flex-grow border-t border-[var(--border-subtle)]" />
+        <span className="shrink mx-3 text-[11px] font-medium text-[var(--text-secondary)] inline-flex items-center gap-1">
+          <Keyboard className="w-3 h-3" />
+          or type barcode number
+        </span>
+        <div className="flex-grow border-t border-[var(--border-subtle)]" />
+      </div>
 
-          <div className="flex items-center gap-2">
+      <form onSubmit={onSubmitLink} className="space-y-3.5">
+        <div className="space-y-1">
+          <label className="block text-xs font-semibold text-[var(--text-primary)]">
+            {program.storeName} Card Barcode Number
+          </label>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={identifierInput}
+            onChange={(e) => setIdentifierInput(e.target.value)}
+            placeholder={program.placeholder}
+            className="w-full h-11 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-sm font-mono text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-slate-900"
+            required
+          />
+          <p className="text-[11px] text-[var(--text-secondary)]">
+            {program.digitHint} — automatically filled when you scan above.
+          </p>
+        </div>
+
+        <div className="space-y-1">
+          <label className="block text-xs font-semibold text-[var(--text-primary)]">
+            Card label (optional)
+          </label>
+          <input
+            type="text"
+            value={nicknameInput}
+            onChange={(e) => setNicknameInput(e.target.value)}
+            placeholder="e.g. My Smart Shopper"
+            maxLength={40}
+            className="w-full h-10 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-slate-900"
+          />
+        </div>
+
+        {cardError && (
+          <p className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-xl px-3 py-2">
+            {cardError}
+          </p>
+        )}
+
+        <div className="flex items-center gap-2 pt-1">
+          <button
+            type="submit"
+            disabled={isSavingCard}
+            className="ux-btn-accent flex-1 min-h-[44px] text-xs cursor-pointer disabled:opacity-60"
+          >
+            {isSavingCard ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4" />
+            )}
+            <span>Save Card &amp; Unlock Specials</span>
+          </button>
+
+          {isLinked && (
             <button
               type="button"
-              onClick={() => setOtpStepActive(false)}
-              className="min-h-[44px] px-4 rounded-xl border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
-            >
-              Back
-            </button>
-            <button
-              type="submit"
               disabled={isSavingCard}
-              className="ux-btn-accent flex-1 min-h-[44px] text-xs cursor-pointer disabled:opacity-60"
+              onClick={() => onUnlink(program.key)}
+              className="min-h-[44px] px-3.5 rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 font-semibold text-xs flex items-center gap-1.5 cursor-pointer"
             >
-              {isSavingCard ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <KeyRound className="w-4 h-4" />
-              )}
-              <span>Verify &amp; activate card</span>
+              <Unlink className="w-3.5 h-3.5" />
+              <span>Unlink</span>
             </button>
-          </div>
-        </form>
-      )}
+          )}
+        </div>
+      </form>
     </ResponsiveModal>
   );
 }

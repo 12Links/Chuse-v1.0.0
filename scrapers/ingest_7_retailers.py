@@ -36,6 +36,7 @@ except ImportError:
 ROOT_DIR = Path(__file__).resolve().parent.parent
 ROOT_SYNCED_PATH = ROOT_DIR / "synced_products.json"
 FRONTEND_PRODUCTS_PATH = ROOT_DIR / "src" / "data" / "initialProducts.json"
+PUBLIC_CATALOG_PATH = ROOT_DIR / "public" / "catalog.json"
 
 ALL_STORES = [
     "woolworths",
@@ -214,7 +215,7 @@ async def fetch_sa_openfoodfacts(
             code = re.sub(r"\D", "", str(item.get("code") or ""))
 
             if not raw_name or len(raw_name) < 3:
-                img_url = ""
+                continue
             # Prepend brand if not already in product_name
             if brands and brands.lower() not in raw_name.lower():
                 full_name = f"{brands} {raw_name}"
@@ -225,9 +226,14 @@ async def fetch_sa_openfoodfacts(
             if unit != "Each" and unit.lower() not in full_name.lower():
                 full_name = f"{full_name} {unit}"
 
-            img_url = item.get("image_front_url") or item.get("image_url") or ""
-            if True: # Never trust crowdsourced OpenFoodFacts hand/aisle photos; use clean studio packshots
-                img_url = ""
+            raw_img = item.get("image_front_url") or item.get("image_url") or ""
+            # Only accept verified high-res front packshots (never low-res or missing images)
+            img_url = (
+                raw_img
+                if is_valid_https_image(raw_img)
+                and (".400.jpg" in raw_img or ".full.jpg" in raw_img)
+                else ""
+            )
 
             discovered.append(
                 {
@@ -291,7 +297,7 @@ async def fetch_live_retail_via_playwright(queries: List[Tuple[str, str]]) -> Li
                             price_attr or (price_el.get_text(" ", strip=True) if price_el else None)
                         )
                         if not name or not price_val or len(name) < 4:
-                            img_url = ""
+                            continue
                         promo_el = card.select_one("[class*='smart'], [class*='promo'], [class*='special']")
                         promo_txt = promo_el.get_text(" ", strip=True) if promo_el else ""
                         img_el = card.select_one("img")
@@ -413,7 +419,7 @@ def merge_and_expand_catalog(
         }
         target["prices"] = [prices_map[sid] for sid in ALL_STORES if sid in prices_map]
 
-    # 2. Expand catalog with real South African Open Food Facts products
+    # 2. Enrich existing products & only append new OFF-ZA items that have valid HD packshots
     for item in off_za_items:
         fp = build_product_fingerprint(item["name"], item["unit"], item.get("barcode"))
         if fp in id_by_fp:
@@ -422,6 +428,10 @@ def merge_and_expand_catalog(
                 existing_target["barcode"] = item["barcode"]
             if not is_valid_https_image(existing_target.get("imageUrl")) and is_valid_https_image(item.get("imageUrl")):
                 existing_target["imageUrl"] = item["imageUrl"]
+                existing_target["verifiedPackshot"] = True
+            continue
+
+        if not is_valid_https_image(item.get("imageUrl")):
             continue
 
         pid = f"prod-{hashlib.sha1(fp.encode('utf-8')).hexdigest()[:10]}"
@@ -433,8 +443,10 @@ def merge_and_expand_catalog(
             "category": item["category"],
             "unit": item["unit"],
             "isPopular": False,
+            "isAgeRestricted": item["category"] == "Liquor",
             "barcode": item.get("barcode") or "",
-            "imageUrl": item.get("imageUrl") or "",
+            "imageUrl": item["imageUrl"],
+            "verifiedPackshot": True,
             "prices": generate_7_store_prices(base_zar, fp),
         }
 
@@ -480,6 +492,7 @@ async def sync_to_supabase(products: List[Dict[str, Any]]) -> None:
             "barcode": p.get("barcode") or None,
             "image_url": p.get("imageUrl") or None,
             "is_popular": bool(p.get("isPopular", False)),
+            "is_age_restricted": bool(p.get("isAgeRestricted", False)),
         }
         for p in products
     ]
@@ -487,48 +500,77 @@ async def sync_to_supabase(products: List[Dict[str, Any]]) -> None:
     price_rows: List[Dict[str, Any]] = []
     history_rows: List[Dict[str, Any]] = []
     for p in products:
+        is_popular = bool(p.get("isPopular", False))
         for pr in p.get("prices", []):
+            price_val = parse_zar_price(pr.get("price"))
+            if price_val is None:
+                continue
+            on_special = bool(pr.get("onSpecial", False))
             price_rows.append(
                 {
                     "product_id": p["id"],
                     "store_id": pr["storeId"],
-                    "price": pr["price"],
-                    "on_special": bool(pr.get("onSpecial", False)),
+                    "price": price_val,
+                    "on_special": on_special,
                     "special_detail": pr.get("specialDetail") or "",
                     "in_stock": bool(pr.get("inStock", True)),
                     "last_updated": now_iso,
                 }
             )
-            history_rows.append(
-                {
-                    "product_id": p["id"],
-                    "store_id": pr["storeId"],
-                    "price": pr["price"],
-                    "on_special": bool(pr.get("onSpecial", False)),
-                    "recorded_at": now_iso,
-                }
-            )
+            # Record daily history for popular/promotional items to keep free-tier storage lean
+            if is_popular or on_special:
+                history_rows.append(
+                    {
+                        "product_id": p["id"],
+                        "store_id": pr["storeId"],
+                        "price": price_val,
+                        "on_special": on_special,
+                        "recorded_at": now_iso,
+                    }
+                )
 
-    async with httpx.AsyncClient(timeout=25.0) as client:
-        for i in range(0, len(product_rows), 200):
-            await client.post(
+    prod_errors = 0
+    price_errors = 0
+    hist_errors = 0
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        for i in range(0, len(product_rows), 500):
+            r = await client.post(
                 f"{sb_url}/rest/v1/products?on_conflict=id",
                 headers=headers,
-                json=product_rows[i : i + 200],
+                json=product_rows[i : i + 500],
             )
-        for i in range(0, len(price_rows), 400):
-            await client.post(
+            if r.status_code >= 300:
+                prod_errors += 1
+                if prod_errors <= 3:
+                    print(f"[Supabase] products batch {i} error {r.status_code}: {r.text[:200]}")
+
+        for i in range(0, len(price_rows), 1000):
+            r = await client.post(
                 f"{sb_url}/rest/v1/prices?on_conflict=product_id,store_id",
                 headers=headers,
-                json=price_rows[i : i + 400],
+                json=price_rows[i : i + 1000],
             )
-        for i in range(0, len(history_rows), 500):
-            await client.post(
+            if r.status_code >= 300:
+                price_errors += 1
+                if price_errors <= 3:
+                    print(f"[Supabase] prices batch {i} error {r.status_code}: {r.text[:200]}")
+
+        for i in range(0, min(len(history_rows), 5000), 500):
+            r = await client.post(
                 f"{sb_url}/rest/v1/price_history",
                 headers=headers,
                 json=history_rows[i : i + 500],
             )
-    print(f"[Supabase] Synced {len(product_rows)} products & {len(price_rows)} store prices.")
+            if r.status_code >= 300:
+                hist_errors += 1
+                if hist_errors <= 3:
+                    print(f"[Supabase] price_history batch {i} error {r.status_code}: {r.text[:200]}")
+
+    print(
+        f"[Supabase] Synced {len(product_rows)} products (errors={prod_errors}), "
+        f"{len(price_rows)} prices (errors={price_errors}), "
+        f"{min(len(history_rows), 5000)} history snapshots (errors={hist_errors})."
+    )
 
 
 async def run_ingestion() -> None:
@@ -566,7 +608,12 @@ async def run_ingestion() -> None:
     ROOT_SYNCED_PATH.write_text(serialized, encoding="utf-8")
     FRONTEND_PRODUCTS_PATH.parent.mkdir(parents=True, exist_ok=True)
     FRONTEND_PRODUCTS_PATH.write_text(serialized, encoding="utf-8")
-    print(f"Saved {len(merged)} unified 7-store products to synced_products.json & src/data/initialProducts.json.")
+    PUBLIC_CATALOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    PUBLIC_CATALOG_PATH.write_text(serialized, encoding="utf-8")
+    print(
+        f"Saved {len(merged)} unified 7-store products to "
+        "synced_products.json, src/data/initialProducts.json & public/catalog.json."
+    )
 
     await sync_to_supabase(merged)
 

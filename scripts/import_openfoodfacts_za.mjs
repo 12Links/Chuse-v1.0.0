@@ -145,9 +145,12 @@ async function harvestFastZa() {
 
   const pubCatalog = path.join(process.cwd(), 'public', 'catalog.json');
   if (fs.existsSync(path.dirname(pubCatalog))) {
-    try { if (fs.existsSync(pubCatalog)) fs.chmodSync(pubCatalog, 0o666); } catch {}
+    try { if (fs.existsSync(pubCatalog)) fs.chmodSync(pubCatalog, 0o644); } catch {}
     fs.copyFileSync(INITIAL_PATH, pubCatalog);
   }
+  const syncedCatalog = path.join(process.cwd(), 'synced_products.json');
+  try { if (fs.existsSync(syncedCatalog)) fs.chmodSync(syncedCatalog, 0o644); } catch {}
+  fs.copyFileSync(INITIAL_PATH, syncedCatalog);
 
   console.log(`\n✓ Final Chuse Master Catalog: ${combined.length} unique HD packshot products!`);
   execFileSync(process.execPath, [path.join(process.cwd(), 'scripts', 'merge_store_catalogs.mjs')], { stdio: 'inherit' });

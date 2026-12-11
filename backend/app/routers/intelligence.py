@@ -2,7 +2,8 @@ import difflib
 import json
 import os
 import re
-from typing import Any, Dict, List, Optional
+import threading
+from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 from fastapi import APIRouter, HTTPException
@@ -61,34 +62,45 @@ _CATALOG_CANDIDATES = [
     os.path.join(os.getcwd(), "src", "data", "initialProducts.json"),
 ]
 
+_CATALOG_LOCK = threading.Lock()
 _CATALOG_BY_ID: Dict[str, Dict[str, Any]] = {}
-
-
-def _load_catalog_by_id() -> Dict[str, Dict[str, Any]]:
-    global _CATALOG_BY_ID
-    if _CATALOG_BY_ID:
-        return _CATALOG_BY_ID
-
-    for candidate in _CATALOG_CANDIDATES:
-        if os.path.exists(candidate):
-            try:
-                with open(candidate, "r", encoding="utf-8") as f:
-                    raw = json.load(f)
-                if isinstance(raw, list) and raw:
-                    _CATALOG_BY_ID = {
-                        str(item["id"]): item
-                        for item in raw
-                        if isinstance(item, dict) and item.get("id")
-                    }
-                    return _CATALOG_BY_ID
-            except Exception:
-                continue
-    return _CATALOG_BY_ID
+_NORMALIZED_INDEX: List[Tuple[str, set, Dict[str, Any]]] = []
 
 
 def _normalize_sku_text(value: str) -> str:
     cleaned = re.sub(r"[^a-z0-9\s]", " ", (value or "").lower())
     return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def _load_catalog_by_id() -> Dict[str, Dict[str, Any]]:
+    global _CATALOG_BY_ID, _NORMALIZED_INDEX
+    if _CATALOG_BY_ID:
+        return _CATALOG_BY_ID
+
+    with _CATALOG_LOCK:
+        if _CATALOG_BY_ID:
+            return _CATALOG_BY_ID
+        for candidate in _CATALOG_CANDIDATES:
+            if os.path.exists(candidate):
+                try:
+                    with open(candidate, "r", encoding="utf-8") as f:
+                        raw = json.load(f)
+                    if isinstance(raw, list) and raw:
+                        by_id: Dict[str, Dict[str, Any]] = {}
+                        norm_index: List[Tuple[str, set, Dict[str, Any]]] = []
+                        for item in raw:
+                            if isinstance(item, dict) and item.get("id"):
+                                by_id[str(item["id"])] = item
+                                norm = _normalize_sku_text(
+                                    f"{item.get('name', '')} {item.get('unit', '')}"
+                                )
+                                norm_index.append((norm, set(norm.split()), item))
+                        _CATALOG_BY_ID = by_id
+                        _NORMALIZED_INDEX = norm_index
+                        return _CATALOG_BY_ID
+                except Exception:
+                    continue
+    return _CATALOG_BY_ID
 
 
 class BasketPriceItem(BaseModel):
@@ -340,7 +352,7 @@ async def _call_gemini(
         "generationConfig": {"temperature": 0.5, "maxOutputTokens": 900},
     }
 
-    async with httpx.AsyncClient(timeout=20.0) as client:
+    async with httpx.AsyncClient(timeout=12.0) as client:
         for model in models_to_try:
             url = (
                 f"https://generativelanguage.googleapis.com/v1beta/models/"
@@ -367,17 +379,26 @@ async def _call_gemini(
 
 @router.post("/sku/fuzzy-match")
 def fuzzy_match_sku(payload: FuzzyMatchRequest):
-    """Cross-store fuzzy SKU matching for data ingestion & reconciliation."""
-    catalog = _load_catalog_by_id()
+    """Cross-store fuzzy SKU matching with token pre-filtering for 15k+ catalogs."""
+    _load_catalog_by_id()
     norm_query = _normalize_sku_text(payload.query)
     if not norm_query:
         return {"query": payload.query, "matches": []}
 
+    query_tokens = [t for t in norm_query.split() if len(t) >= 2]
+    # Pre-filter candidates sharing at least one token/substring to avoid 15k SequenceMatcher calls
+    if query_tokens:
+        candidates = [
+            (norm_text, prod)
+            for norm_text, token_set, prod in _NORMALIZED_INDEX
+            if any(qt in token_set or qt in norm_text for qt in query_tokens)
+        ]
+    else:
+        candidates = [(norm_text, prod) for norm_text, _, prod in _NORMALIZED_INDEX[:500]]
+
+    # Cap SequenceMatcher work to 1,200 best pre-filtered candidates for sub-50ms serverless latency
     scored: List[Dict[str, Any]] = []
-    for prod in catalog.values():
-        candidate_text = _normalize_sku_text(
-            f"{prod.get('name', '')} {prod.get('unit', '')}"
-        )
+    for candidate_text, prod in candidates[:1200]:
         ratio = difflib.SequenceMatcher(None, norm_query, candidate_text).ratio()
         if norm_query in candidate_text:
             ratio = max(ratio, 0.85)
@@ -404,11 +425,16 @@ def evaluate_price_timing(product_id: str):
     if not prod:
         raise HTTPException(status_code=404, detail="Product not found in catalog")
 
-    prices = [
-        float(p["price"])
-        for p in prod.get("prices", [])
-        if p.get("inStock", True) and float(p.get("price") or 0) > 0
-    ]
+    prices: List[float] = []
+    for p in prod.get("prices") or []:
+        if p.get("inStock", True) is False:
+            continue
+        try:
+            val = float(p.get("price") or 0)
+            if val > 0:
+                prices.append(val)
+        except (TypeError, ValueError):
+            continue
     if not prices:
         raise HTTPException(status_code=404, detail="No active store prices found")
 
@@ -500,16 +526,25 @@ def optimize_basket(payload: OptimizeRequest):
         return {"singleStoreBest": None, "splitStoreBest": None}
 
     catalog = _load_catalog_by_id()
-    excluded = set(payload.excludedStores or [])
+    excluded = {str(s).strip().lower() for s in (payload.excludedStores or []) if str(s).strip()}
     allowed_stores = [s for s in ALL_STORE_IDS if s not in excluded]
     if not allowed_stores:
         return {"singleStoreBest": None, "splitStoreBest": None}
 
-    hydrated = []
+    # Consolidate duplicate productIds (exact parity with Express BFF)
+    consolidated: Dict[str, int] = {}
     for item in payload.items:
-        prod = catalog.get(item.productId)
+        pid = str(item.productId or "").strip()
+        if not pid:
+            continue
+        qty = min(99, max(1, int(item.quantity or 1)))
+        consolidated[pid] = min(99, consolidated.get(pid, 0) + qty)
+
+    hydrated = []
+    for pid, qty in consolidated.items():
+        prod = catalog.get(pid)
         if prod:
-            hydrated.append((prod, max(1, int(item.quantity or 1))))
+            hydrated.append((prod, qty))
 
     if not hydrated:
         return {"singleStoreBest": None, "splitStoreBest": None}

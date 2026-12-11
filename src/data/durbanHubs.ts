@@ -1,10 +1,17 @@
-﻿export interface DurbanRetailHub {
+﻿import type { StoreId } from '../types';
+
+export interface DurbanRetailHub {
   id: string;
   name: string;
   suburb: string;
-  area: 'Westville / Highway' | 'Umhlanga / North' | 'Berea / Central' | 'Springfield / Umgeni' | 'Amanzimtoti / South';
+  area:
+    | 'Westville / Highway'
+    | 'Umhlanga / North'
+    | 'Berea / Central'
+    | 'Springfield / Umgeni'
+    | 'Amanzimtoti / South';
   coordinates: { lat: number; lng: number };
-  storeIds: string[];
+  storeIds: StoreId[];
   avgLoopMinutes: number;
   runnerBaseFeeZar: number;
   notes: string;
@@ -20,7 +27,8 @@ export const DURBAN_RETAIL_HUBS: DurbanRetailHub[] = [
     storeIds: ['checkers', 'pnp', 'woolworths', 'foodlovers'],
     avgLoopMinutes: 18,
     runnerBaseFeeZar: 49,
-    notes: 'Checkers Hyper, Pick n Pay, Woolworths Food & Food Lover’s Market under one roof; Boxer Westville HQ 4 min away.'
+    notes:
+      'Checkers Hyper, Pick n Pay, Woolworths Food & Food Lover’s Market under one roof; Boxer Westville HQ 4 min away.'
   },
   {
     id: 'hub-gateway',
@@ -31,7 +39,8 @@ export const DURBAN_RETAIL_HUBS: DurbanRetailHub[] = [
     storeIds: ['checkers', 'woolworths', 'foodlovers', 'spar'],
     avgLoopMinutes: 20,
     runnerBaseFeeZar: 49,
-    notes: 'High-density North Durban anchor with Checkers Hyper, Woolworths Food, Food Lover’s Market & adjacent SPAR.'
+    notes:
+      'High-density North Durban anchor with Checkers Hyper, Woolworths Food, Food Lover’s Market & adjacent SPAR.'
   },
   {
     id: 'hub-musgrave',
@@ -53,7 +62,8 @@ export const DURBAN_RETAIL_HUBS: DurbanRetailHub[] = [
     storeIds: ['checkers', 'pnp', 'foodlovers', 'boxer', 'shoprite'],
     avgLoopMinutes: 22,
     runnerBaseFeeZar: 49,
-    notes: 'Best bulk & discount split-basket node combining Boxer, Shoprite, Checkers Hyper & Food Lover’s Market.'
+    notes:
+      'Best bulk & discount split-basket node combining Boxer, Shoprite, Checkers Hyper & Food Lover’s Market.'
   },
   {
     id: 'hub-galleria',
@@ -68,7 +78,7 @@ export const DURBAN_RETAIL_HUBS: DurbanRetailHub[] = [
   }
 ];
 
-export function getBestDurbanHubForStores(storeIds: string[]): DurbanRetailHub {
+export function getBestDurbanHubForStores(storeIds: StoreId[]): DurbanRetailHub {
   const unique = Array.from(new Set(storeIds));
   let best = DURBAN_RETAIL_HUBS[0];
   let bestScore = -1;

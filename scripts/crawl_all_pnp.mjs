@@ -273,7 +273,7 @@ async function crawlAllPnp() {
   fs.writeFileSync(INITIAL_PATH, JSON.stringify(chuseCatalog, null, 2));
   const pubCatalog = path.join(process.cwd(), 'public', 'catalog.json');
   if (fs.existsSync(path.dirname(pubCatalog))) {
-    try { if (fs.existsSync(pubCatalog)) fs.chmodSync(pubCatalog, 0o666); } catch {}
+    try { if (fs.existsSync(pubCatalog)) fs.chmodSync(pubCatalog, 0o644); } catch {}
     fs.copyFileSync(INITIAL_PATH, pubCatalog);
   }
   if (fs.existsSync(SYNCED_PATH)) {

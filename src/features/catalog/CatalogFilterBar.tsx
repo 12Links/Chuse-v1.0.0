@@ -58,9 +58,9 @@ export function CatalogFilterBar({
   );
 
   const chipIdle =
-    'bg-[var(--surface-elevated)] text-[var(--text-primary)] border-[var(--border-subtle)] hover:border-[#E5C800]';
-  const chipSelectedYellow =
-    'border-2 border-[#E5C800] dark:border-[#FFE600] bg-[#FFFBE6] dark:bg-[#2A2400] text-black dark:text-white font-bold';
+    'bg-[var(--surface-elevated)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]';
+  const chipSelected =
+    'border-[#111827] dark:border-white bg-[#111827] dark:bg-white text-white dark:text-[#0D0F12] font-semibold';
 
   return (
     <>
@@ -68,10 +68,8 @@ export function CatalogFilterBar({
         <button
           type="button"
           onClick={() => onChangePromoFilter('all')}
-          className={`min-h-[36px] sm:min-h-[34px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-all duration-200 active:scale-[0.97] cursor-pointer border tabular-nums ${
-            activePromoFilter === 'all'
-              ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white'
-              : chipIdle
+          className={`min-h-[34px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-colors active:scale-[0.98] cursor-pointer border tabular-nums ${
+            activePromoFilter === 'all' ? chipSelected : chipIdle
           }`}
         >
           All items ({totalProducts})
@@ -82,11 +80,11 @@ export function CatalogFilterBar({
           onClick={() =>
             onChangePromoFilter(activePromoFilter === 'specials' ? 'all' : 'specials')
           }
-          className={`min-h-[36px] sm:min-h-[34px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-all duration-200 active:scale-[0.97] cursor-pointer flex items-center gap-1.5 border tabular-nums ${
-            activePromoFilter === 'specials' ? chipSelectedYellow : chipIdle
+          className={`min-h-[34px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-colors active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border tabular-nums ${
+            activePromoFilter === 'specials' ? chipSelected : chipIdle
           }`}
         >
-          <Tag className="w-3.5 h-3.5 text-[#9A7B00] dark:text-[#FFE600]" />
+          <Tag className="w-3.5 h-3.5" />
           <span>Specials ({filterCounts.specials})</span>
         </button>
 
@@ -95,22 +93,22 @@ export function CatalogFilterBar({
           onClick={() =>
             onChangePromoFilter(activePromoFilter === 'multibuys' ? 'all' : 'multibuys')
           }
-          className={`min-h-[36px] sm:min-h-[34px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-all duration-200 active:scale-[0.97] cursor-pointer flex items-center gap-1.5 border tabular-nums ${
-            activePromoFilter === 'multibuys' ? chipSelectedYellow : chipIdle
+          className={`min-h-[34px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-colors active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border tabular-nums ${
+            activePromoFilter === 'multibuys' ? chipSelected : chipIdle
           }`}
         >
-          <Layers className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+          <Layers className="w-3.5 h-3.5" />
           <span>Multi-buys ({filterCounts.multibuys})</span>
         </button>
 
         <button
           type="button"
           onClick={() => onChangePromoFilter(activePromoFilter === 'drops' ? 'all' : 'drops')}
-          className={`min-h-[36px] sm:min-h-[34px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-all duration-200 active:scale-[0.97] cursor-pointer flex items-center gap-1.5 border tabular-nums ${
-            activePromoFilter === 'drops' ? chipSelectedYellow : chipIdle
+          className={`min-h-[34px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-colors active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border tabular-nums ${
+            activePromoFilter === 'drops' ? chipSelected : chipIdle
           }`}
         >
-          <TrendingDown className="w-3.5 h-3.5 text-[#9A7B00] dark:text-[#FFE600]" />
+          <TrendingDown className="w-3.5 h-3.5" />
           <span>Price drops ({filterCounts.drops})</span>
         </button>
 
@@ -119,15 +117,13 @@ export function CatalogFilterBar({
           onClick={() =>
             onChangePromoFilter(activePromoFilter === 'tracked' ? 'all' : 'tracked')
           }
-          className={`min-h-[36px] sm:min-h-[34px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-all duration-200 active:scale-[0.97] cursor-pointer flex items-center gap-1.5 border tabular-nums ${
-            activePromoFilter === 'tracked' ? chipSelectedYellow : chipIdle
+          className={`min-h-[34px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-colors active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border tabular-nums ${
+            activePromoFilter === 'tracked' ? chipSelected : chipIdle
           }`}
         >
           <Bookmark
             className={`w-3.5 h-3.5 ${
-              activePromoFilter === 'tracked'
-                ? 'fill-[#FFE600] text-[#9A7B00] dark:text-[#FFE600]'
-                : 'text-[var(--text-secondary)]'
+              activePromoFilter === 'tracked' ? 'fill-current' : ''
             }`}
           />
           <span>Saved ({filterCounts.tracked})</span>
@@ -137,23 +133,11 @@ export function CatalogFilterBar({
 
         {(
           [
-            {
-              tag: 'Halaal' as DietaryFilter,
-              icon: ShieldCheck,
-              activeBg: chipSelectedYellow,
-            },
-            {
-              tag: 'Vegan' as DietaryFilter,
-              icon: Leaf,
-              activeBg: chipSelectedYellow,
-            },
-            {
-              tag: 'Gluten-Free' as DietaryFilter,
-              icon: CheckCircle2,
-              activeBg: chipSelectedYellow,
-            },
+            { tag: 'Halaal' as DietaryFilter, icon: ShieldCheck },
+            { tag: 'Vegan' as DietaryFilter, icon: Leaf },
+            { tag: 'Gluten-Free' as DietaryFilter, icon: CheckCircle2 },
           ] as const
-        ).map(({ tag, icon: Icon, activeBg }) => {
+        ).map(({ tag, icon: Icon }) => {
           const isActive = activeDietaryFilters.includes(tag);
           return (
             <button
@@ -161,11 +145,11 @@ export function CatalogFilterBar({
               type="button"
               onClick={() => onToggleDietary(tag)}
               aria-pressed={isActive}
-              className={`min-h-[36px] sm:min-h-[34px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-200 active:scale-[0.97] cursor-pointer flex items-center gap-1.5 border font-sans ${
-                isActive ? activeBg : chipIdle
+              className={`min-h-[34px] px-3.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors active:scale-[0.98] cursor-pointer flex items-center gap-1.5 border font-sans ${
+                isActive ? chipSelected : chipIdle
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#9A7B00] dark:text-[#FFE600]' : ''}`} />
+              <Icon className="w-3.5 h-3.5" />
               <span>{tag}</span>
             </button>
           );
@@ -210,7 +194,7 @@ export function CatalogFilterBar({
             <button
               type="button"
               onClick={() => onChangePromoFilter('all')}
-              className="inline-flex items-center gap-1 bg-[#FFFBE6] dark:bg-[#2A2400] text-[#856800] dark:text-[#FFE600] px-3 py-1 rounded-full font-bold cursor-pointer capitalize"
+              className="inline-flex items-center gap-1 bg-[#0A0A0A] dark:bg-white text-white dark:text-[#0A0A0A] px-3 py-1 rounded-full font-bold cursor-pointer capitalize"
             >
               <span>Filter: {activePromoFilter}</span>
               <X className="w-3 h-3" />

@@ -10,6 +10,17 @@ if (!INPUT_FILE || !fs.existsSync(INPUT_FILE)) {
 
 const VALID_STORES = new Set(['pnp', 'checkers', 'woolworths', 'shoprite', 'spar', 'foodlovers', 'boxer']);
 
+function sanitizeHttpsUrl(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!/^https:\/\//i.test(trimmed)) return '';
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' ? parsed.href : '';
+  } catch {
+    return '';
+  }
+}
+
 function parseCsvLine(line) {
   const out = [];
   let cur = '';
@@ -55,17 +66,17 @@ for (const r of records) {
   if (!VALID_STORES.has(storeId)) continue;
   const name = String(r.name || r.title || r.product_name || '').replace(/[<>]/g, '').trim();
   const price = Number(String(r.price || r.sale_price || '').replace(/[^0-9.]/g, ''));
-  if (!name || !(price > 0)) continue;
+  if (!name || !(price > 0) || price > 50000) continue;
 
   const entry = {
     sku: String(r.sku || r.id || r.barcode || `${storeId}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`),
     name,
-    category: String(r.category || 'Food Cupboard').trim(),
+    category: String(r.category || 'Food Cupboard').replace(/[<>]/g, '').trim(),
     price: Number(price.toFixed(2)),
     ean: /^\d{8,14}$/.test(String(r.ean || r.barcode || '').trim()) ? String(r.ean || r.barcode).trim() : '',
     onSpecial: /^(true|1|yes|special|promo)$/i.test(String(r.onspecial || r.on_special || r.special || '')),
     specialDetail: String(r.specialdetail || r.special_detail || r.promo || '').replace(/[<>]/g, '').trim(),
-    imageUrl: String(r.imageurl || r.image_url || r.image || '').trim()
+    imageUrl: sanitizeHttpsUrl(r.imageurl || r.image_url || r.image || '')
   };
 
   if (!byStore.has(storeId)) byStore.set(storeId, []);
