@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   User,
@@ -23,10 +23,15 @@ import {
 import {
   updateUserProfile,
   uploadUserAvatar,
-  submitLoyaltyCardForOtp,
-  verifyLoyaltyCardOtp,
   sendBackendTestAlert,
 } from '../lib/api';
+import {
+  loadLocalLoyaltyWallet,
+  syncWalletToSupabase,
+  hydrateWalletFromSupabase,
+} from '../lib/loyaltySync';
+import { isSupabaseConfigured } from '../lib/supabase';
+import { detectBarcodeFromSource, detectBarcodeFromImageFile } from '../lib/barcodeScanner';
 import { FulfillmentSettings } from './FulfillmentModal';
 import {
   sendTestNotification,
@@ -83,6 +88,7 @@ export default function SettingsPage({
   onUpdateUser,
   onLogout,
   onClearBasket,
+  products,
   fulfillmentSettings,
   onOpenFulfillmentModal,
   onOpenNearbyStoresModal,
@@ -103,22 +109,27 @@ export default function SettingsPage({
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
   const [preferredStoreLocation, setPreferredStoreLocation] = useState(
-    user?.preferredStoreLocation || 'Gauteng'
+    user?.preferredStoreLocation || 'KwaZulu-Natal'
   );
 
-  const [loyaltyCards, setLoyaltyCards] = useState<Record<LoyaltyRetailerKey, boolean>>({
-    checkers: Boolean(user?.loyaltyCards?.checkers),
-    pnp: Boolean(user?.loyaltyCards?.pnp),
-    woolworths: Boolean(user?.loyaltyCards?.woolworths),
-    shoprite: Boolean(user?.loyaltyCards?.shoprite),
-    spar: Boolean(user?.loyaltyCards?.spar),
-    foodlovers: Boolean(user?.loyaltyCards?.foodlovers),
-    boxer: Boolean(user?.loyaltyCards?.boxer),
+  // Instant localStorage hydration so browser refresh NEVER loses linked cards
+  const [loyaltyCards, setLoyaltyCards] = useState<Record<LoyaltyRetailerKey, boolean>>(() => {
+    const cached = loadLocalLoyaltyWallet();
+    return {
+      ...cached.loyaltyCards,
+      ...(user?.loyaltyCards || {}),
+    };
   });
 
   const [loyaltyCardDetails, setLoyaltyCardDetails] = useState<
     Partial<Record<LoyaltyRetailerKey, LoyaltyCardRecord>>
-  >(user?.loyaltyCardDetails || {});
+  >(() => {
+    const cached = loadLocalLoyaltyWallet();
+    return {
+      ...cached.loyaltyCardDetails,
+      ...(user?.loyaltyCardDetails || {}),
+    };
+  });
 
   // Card Editor + Camera Scanner + One-Tap Barcode Sheet State
   const [editingCardKey, setEditingCardKey] = useState<LoyaltyRetailerKey | null>(null);
@@ -174,14 +185,41 @@ export default function SettingsPage({
   const [isSyncingCart, setIsSyncingCart] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState('');
 
+  // Pull cross-device Supabase wallet on mount / sign-in (Phone <-> PC sync)
+  useEffect(() => {
+    let mounted = true;
+    hydrateWalletFromSupabase().then((cloudWallet) => {
+      if (!mounted || !cloudWallet) return;
+      const hasCloudCards = Object.values(cloudWallet.loyaltyCards).some(Boolean);
+      if (hasCloudCards) {
+        setLoyaltyCards(cloudWallet.loyaltyCards);
+        setLoyaltyCardDetails(cloudWallet.loyaltyCardDetails);
+        if (user) {
+          onUpdateUser({
+            ...user,
+            loyaltyCards: cloudWallet.loyaltyCards,
+            loyaltyCardDetails: cloudWallet.loyaltyCardDetails,
+          });
+        }
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [user?.email]);
+
   useEffect(() => {
     if (!user) return;
     setDisplayName(user.displayName || 'Member');
     setEmail(user.email || '');
     if (user.avatarUrl) setAvatarUrl(sanitizeSafeImageUrl(user.avatarUrl));
     if (user.preferredStoreLocation) setPreferredStoreLocation(user.preferredStoreLocation);
-    if (user.loyaltyCards) setLoyaltyCards((prev) => ({ ...prev, ...user.loyaltyCards }));
-    if (user.loyaltyCardDetails) setLoyaltyCardDetails(user.loyaltyCardDetails);
+    if (user.loyaltyCards && Object.values(user.loyaltyCards).some(Boolean)) {
+      setLoyaltyCards((prev) => ({ ...prev, ...user.loyaltyCards }));
+    }
+    if (user.loyaltyCardDetails && Object.keys(user.loyaltyCardDetails).length > 0) {
+      setLoyaltyCardDetails((prev) => ({ ...prev, ...user.loyaltyCardDetails }));
+    }
     if (user.preferences) {
       if (user.preferences.preferredStores) setPreferredStores(user.preferences.preferredStores);
       setNotifications(user.preferences.notifyPriceDrops);
@@ -232,28 +270,83 @@ export default function SettingsPage({
 
   useEffect(() => () => stopCameraScanner(), []);
 
+  const persistScannedOrTypedCard = async (rawDigits: string) => {
+    if (!editingCardKey) return;
+    const cleanDigits = rawDigits.replace(/[^0-9]/g, '');
+    if (cleanDigits.length < 8 || cleanDigits.length > 24) {
+      setCardError('Could not read a valid card barcode (8–24 digits). Hold the barcode steady or type the digits below.');
+      return;
+    }
+
+    stopCameraScanner();
+    setIsSavingCard(true);
+    setCardError('');
+
+    try {
+      const record: LoyaltyCardRecord = {
+        retailerKey: editingCardKey,
+        credentialType: 'barcode',
+        barcodeDigits: cleanDigits,
+        maskedLast4: `•••• ${cleanDigits.slice(-4)}`,
+        nickname: nicknameInput.trim() || undefined,
+        verifiedAt: new Date().toISOString(),
+      };
+
+      const nextCards: Record<LoyaltyRetailerKey, boolean> = {
+        ...loyaltyCards,
+        [editingCardKey]: true,
+      };
+      const nextDetails: Partial<Record<LoyaltyRetailerKey, LoyaltyCardRecord>> = {
+        ...loyaltyCardDetails,
+        [editingCardKey]: record,
+      };
+
+      setLoyaltyCards(nextCards);
+      setLoyaltyCardDetails(nextDetails);
+
+      const syncedCloud = await syncWalletToSupabase(nextCards, nextDetails);
+
+      onUpdateUser({
+        displayName,
+        email,
+        avatarUrl,
+        loyaltyCards: nextCards,
+        loyaltyCardDetails: nextDetails,
+        preferences: buildCurrentPreferences(),
+        preferredStoreLocation,
+        isGuest: user?.isGuest,
+      });
+
+      triggerHaptic('success');
+      setSuccessMsg(
+        syncedCloud
+          ? 'Barcode scanned & synced across your devices!'
+          : 'Barcode scanned & saved to your Loyalty Wallet!'
+      );
+      closeLoyaltyCardEditor();
+      setTimeout(() => setSuccessMsg(''), 4500);
+    } catch (err: any) {
+      setCardError(err.message || 'Could not save scanned card.');
+    } finally {
+      setIsSavingCard(false);
+    }
+  };
+
   const startCameraBarcodeScanner = async () => {
     setCardError('');
-    setScannerStatus('Starting camera...');
     if (!navigator.mediaDevices?.getUserMedia) {
-      setCardError('Camera access is not available here. Enter the digits below.');
-      setScannerStatus('');
+      setCardError('Camera access is blocked in this browser. Use "Scan Screenshot" or type the digits below.');
       return;
     }
-    const BarcodeDetectorCtor = (window as any).BarcodeDetector;
-    if (!BarcodeDetectorCtor) {
-      setCardError('Auto-scan is not supported on this browser. Enter your card digits below.');
-      setScannerStatus('');
-      return;
-    }
+    setScannerStatus('Starting camera...');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       });
       scannerStreamRef.current = stream;
       setIsScanningBarcode(true);
-      setScannerStatus('Point camera at your loyalty card barcode...');
+      setScannerStatus('Hold card barcode steady inside the yellow box...');
       requestAnimationFrame(() => {
         if (scannerVideoRef.current) {
           scannerVideoRef.current.srcObject = stream;
@@ -261,31 +354,42 @@ export default function SettingsPage({
         }
       });
 
-      const detector = new BarcodeDetectorCtor({
-        formats: ['ean_13', 'code_128', 'ean_8', 'upc_a', 'itf'],
-      });
       const scanLoop = async () => {
         if (!scannerStreamRef.current || !scannerVideoRef.current) return;
         try {
           if (scannerVideoRef.current.readyState >= 2) {
-            const barcodes = await detector.detect(scannerVideoRef.current);
-            if (barcodes?.length > 0) {
-              const rawDigits = String(barcodes[0].rawValue || '').replace(/[^0-9]/g, '');
-              if (rawDigits.length >= 10) {
-                triggerHaptic('success');
-                setIdentifierInput(rawDigits);
-                stopCameraScanner();
-                return;
-              }
+            const detectedDigits = await detectBarcodeFromSource(scannerVideoRef.current);
+            if (detectedDigits) {
+              setIdentifierInput(detectedDigits);
+              await persistScannedOrTypedCard(detectedDigits);
+              return;
             }
           }
         } catch {}
-        if (scannerStreamRef.current) setTimeout(scanLoop, 350);
+        if (scannerStreamRef.current) setTimeout(scanLoop, 250);
       };
-      setTimeout(scanLoop, 400);
+      setTimeout(scanLoop, 350);
     } catch {
       stopCameraScanner();
-      setCardError('Camera permission denied. Enter your card digits manually.');
+      setCardError('Camera permission denied. Use "Scan Screenshot" or type the barcode digits below.');
+    }
+  };
+
+  const handleScanBarcodeImageFile = async (file: File) => {
+    setCardError('');
+    setIsSavingCard(true);
+    try {
+      const detectedDigits = await detectBarcodeFromImageFile(file);
+      if (!detectedDigits) {
+        setCardError('No barcode found in that image. Make sure the barcode bars are clear and uncropped.');
+        return;
+      }
+      setIdentifierInput(detectedDigits);
+      await persistScannedOrTypedCard(detectedDigits);
+    } catch {
+      setCardError('Could not read barcode from image. Try another photo or type the digits below.');
+    } finally {
+      setIsSavingCard(false);
     }
   };
 
@@ -343,7 +447,7 @@ export default function SettingsPage({
     const existing = loyaltyCardDetails[key];
     setEditingCardKey(key);
     setCredentialType(existing?.credentialType || 'barcode');
-    setIdentifierInput('');
+    setIdentifierInput(existing?.barcodeDigits || '');
     setNicknameInput(existing?.nickname || '');
     setOtpStepActive(false);
     setOtpInput('');
@@ -356,63 +460,48 @@ export default function SettingsPage({
     setEditingCardKey(null);
   };
 
-  const handleInitiateLoyaltyLink = async (e: React.FormEvent) => {
+  const handleSaveLoyaltyCardDirect = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingCardKey) return;
     const cleanDigits = identifierInput.replace(/[^0-9]/g, '');
-    if (cleanDigits.length < 10) {
-      setCardError('Enter a valid 13/16-digit card barcode, 10-digit SA mobile, or 13-digit SA ID.');
+    if (cleanDigits.length < 8 || cleanDigits.length > 24) {
+      setCardError('Enter the 12–19 digit barcode number printed on your card or store app.');
       return;
     }
+    if (credentialType === 'sa_id' && cleanDigits.length !== 10 && cleanDigits.length !== 13) {
+      setCardError('Enter a valid 10-digit SA cellphone number or 13-digit SA ID.');
+      return;
+    }
+
     stopCameraScanner();
     setIsSavingCard(true);
     setCardError('');
-    setOtpNotice('');
-    try {
-      const targetEmail = (email || user?.email || '').trim();
-      const res = await submitLoyaltyCardForOtp({
-        retailerKey: editingCardKey,
-        rawIdentifier: cleanDigits,
-        credentialType,
-        nickname: nicknameInput.trim(),
-        action: 'link',
-        userEmail: targetEmail,
-        userDisplayName: displayName,
-      });
-      setOtpStepActive(true);
-      setOtpNotice(
-        res?.emailNotification?.previewMessage ||
-          `A 6-digit verification code was sent to ${targetEmail}.`
-      );
-    } catch (err: any) {
-      setCardError(err.message || 'Could not validate card number.');
-    } finally {
-      setIsSavingCard(false);
-    }
-  };
 
-  const handleConfirmLoyaltyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingCardKey) return;
-    const cleanOtp = otpInput.replace(/[^0-9]/g, '');
-    if (cleanOtp.length !== 6) {
-      setCardError('Enter the 6-digit verification code.');
-      return;
-    }
-    setIsSavingCard(true);
-    setCardError('');
     try {
-      const res = await verifyLoyaltyCardOtp(editingCardKey, cleanOtp);
+      const record: LoyaltyCardRecord = {
+        retailerKey: editingCardKey,
+        credentialType,
+        barcodeDigits: credentialType === 'barcode' ? cleanDigits : undefined,
+        maskedLast4: `•••• ${cleanDigits.slice(-4)}`,
+        nickname: nicknameInput.trim() || undefined,
+        verifiedAt: new Date().toISOString(),
+      };
+
       const nextCards: Record<LoyaltyRetailerKey, boolean> = {
         ...loyaltyCards,
-        ...(res?.loyaltyCards || { [editingCardKey]: true }),
+        [editingCardKey]: true,
       };
       const nextDetails: Partial<Record<LoyaltyRetailerKey, LoyaltyCardRecord>> = {
         ...loyaltyCardDetails,
-        ...(res?.loyaltyCardDetails || {}),
+        [editingCardKey]: record,
       };
+
       setLoyaltyCards(nextCards);
       setLoyaltyCardDetails(nextDetails);
+
+      // Persist immediately to localStorage + sync to Supabase account across Phone & PC
+      const syncedCloud = await syncWalletToSupabase(nextCards, nextDetails);
+
       onUpdateUser({
         displayName,
         email,
@@ -423,13 +512,17 @@ export default function SettingsPage({
         preferredStoreLocation,
         isGuest: user?.isGuest,
       });
+
       triggerHaptic('success');
-      setSuccessMsg('Loyalty card verified. Member prices are now active.');
+      setSuccessMsg(
+        syncedCloud
+          ? 'Card saved & synced across your devices. Loyalty specials unlocked!'
+          : 'Card saved to your device. Loyalty specials unlocked!'
+      );
       closeLoyaltyCardEditor();
-      setOtpStepActive(false);
       setTimeout(() => setSuccessMsg(''), 4500);
     } catch (err: any) {
-      setCardError(err.message || 'Verification failed. Check your 6-digit code.');
+      setCardError(err.message || 'Could not save card.');
     } finally {
       setIsSavingCard(false);
     }
@@ -438,15 +531,17 @@ export default function SettingsPage({
   const handleUnlinkLoyaltyCard = async (key: LoyaltyRetailerKey) => {
     setIsSavingCard(true);
     try {
-      const res = await submitLoyaltyCardForOtp({ retailerKey: key, action: 'unlink' });
       const nextCards: Record<LoyaltyRetailerKey, boolean> = {
         ...loyaltyCards,
-        ...(res?.loyaltyCards || { [key]: false }),
+        [key]: false,
       };
       const nextDetails = { ...loyaltyCardDetails };
       delete nextDetails[key];
+
       setLoyaltyCards(nextCards);
       setLoyaltyCardDetails(nextDetails);
+      await syncWalletToSupabase(nextCards, nextDetails);
+
       onUpdateUser({
         displayName,
         email,
@@ -481,11 +576,13 @@ export default function SettingsPage({
       isGuest: user?.isGuest,
     };
 
+    await syncWalletToSupabase(loyaltyCards, loyaltyCardDetails);
+
     if (!user || user.isGuest) {
       onUpdateUser(updatedProfile);
       setIsSavingProfile(false);
       triggerHaptic('light');
-      setSuccessMsg('Settings applied for this session.');
+      setSuccessMsg('Settings saved on this device.');
       setTimeout(() => setSuccessMsg(''), 4000);
       return;
     }
@@ -503,17 +600,17 @@ export default function SettingsPage({
         displayName: backendProfile.displayName || updatedProfile.displayName,
         email: backendProfile.email || updatedProfile.email,
         avatarUrl: backendProfile.avatarUrl || updatedProfile.avatarUrl,
-        loyaltyCards: backendProfile.loyaltyCards || updatedProfile.loyaltyCards,
-        loyaltyCardDetails: backendProfile.loyaltyCardDetails || updatedProfile.loyaltyCardDetails,
+        loyaltyCards: updatedProfile.loyaltyCards,
+        loyaltyCardDetails: updatedProfile.loyaltyCardDetails,
         preferences: backendProfile.preferences || nextPreferences,
         preferredStoreLocation:
           backendProfile.preferredStoreLocation || updatedProfile.preferredStoreLocation,
       });
       triggerHaptic('success');
-      setSuccessMsg('Settings saved and synced.');
+      setSuccessMsg('Settings saved and synced across devices.');
     } catch {
       onUpdateUser(updatedProfile);
-      setSuccessMsg('Settings saved for this session.');
+      setSuccessMsg('Settings saved.');
     } finally {
       setIsSavingProfile(false);
       setTimeout(() => setSuccessMsg(''), 4000);
@@ -548,8 +645,9 @@ export default function SettingsPage({
     setIsSyncingCart(true);
     setSyncFeedback('');
     try {
+      await syncWalletToSupabase(loyaltyCards, loyaltyCardDetails);
       await onManualSyncCart();
-      setSyncFeedback('Basket and loyalty settings synced.');
+      setSyncFeedback('Basket and loyalty cards synced across devices.');
     } catch (err: any) {
       setSyncFeedback('Sync error: ' + (err.message || 'Could not reach server'));
     } finally {
@@ -754,6 +852,8 @@ export default function SettingsPage({
             <LoyaltyWalletSection
               loyaltyCards={loyaltyCards}
               loyaltyCardDetails={loyaltyCardDetails}
+              products={products}
+              isCloudSynced={Boolean(isSupabaseConfigured && user && !user.isGuest)}
               onEditCard={openLoyaltyCardEditor}
               onOpenBarcodeSheet={(prog) => setBarcodeSheetProgram(prog)}
               onOpenTillWallet={() => setIsTillWalletOpen(true)}
@@ -870,9 +970,10 @@ export default function SettingsPage({
         scannerStatus={scannerStatus}
         scannerVideoRef={scannerVideoRef}
         onStartCameraScan={startCameraBarcodeScanner}
+        onScanImageFile={handleScanBarcodeImageFile}
         onStopCameraScan={stopCameraScanner}
-        onSubmitLink={handleInitiateLoyaltyLink}
-        onConfirmOtp={handleConfirmLoyaltyOtp}
+        onSubmitLink={handleSaveLoyaltyCardDirect}
+        onConfirmOtp={handleSaveLoyaltyCardDirect}
         onUnlink={handleUnlinkLoyaltyCard}
         onClose={closeLoyaltyCardEditor}
       />
@@ -892,3 +993,4 @@ export default function SettingsPage({
     </div>
   );
 }
+
