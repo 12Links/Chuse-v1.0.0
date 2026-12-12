@@ -62,6 +62,7 @@ export function useCatalogData() {
   });
 
   const [isLoadingCatalog, setIsLoadingCatalog] = useState<boolean>(true);
+  const [isCatalogFullyLoaded, setIsCatalogFullyLoaded] = useState<boolean>(false);
   const [isSearchingRealTime, setIsSearchingRealTime] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
 
@@ -197,6 +198,7 @@ export function useCatalogData() {
       } finally {
         if (active) {
           setIsLoadingCatalog(false);
+          setIsCatalogFullyLoaded(true);
           setProducts((prev) => (prev.length > 0 ? prev : FALLBACK_PRODUCTS));
         }
       }
@@ -256,6 +258,7 @@ export function useCatalogData() {
   return {
     products,
     isLoadingCatalog,
+    isCatalogFullyLoaded,
     isSearchingRealTime,
     searchError,
     setSearchError,

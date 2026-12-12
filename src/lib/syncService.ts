@@ -56,11 +56,14 @@ export async function pushBasketUpdate(items: BasketItem[]): Promise<void> {
     
     // If user is authenticated, sync directly to Supabase baskets table
     if (session?.user?.id) {
-      const { error } = await supabase.from('baskets').upsert({
-        user_id: session.user.id,
-        items,
-        updated_at: new Date().toISOString()
-      });
+      const { error } = await supabase.from('baskets').upsert(
+        {
+          user_id: session.user.id,
+          items,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id' }
+      );
 
       if (error) {
         console.warn('[SyncService] Supabase basket upsert warning:', error.message);
