@@ -1,10 +1,15 @@
 import { supabase } from './supabase';
 import type {
   AdminProfile,
+  AdminTeamMember,
   AuditLogEntry,
+  CatalogProductItem,
   CustomerDetail,
   CustomerListItem,
   DirectoryStats,
+  DiscrepancyItem,
+  HealthOverview,
+  WatchlistRow,
 } from '../types';
 
 async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -113,6 +118,141 @@ export function setCustomerAccountStatus(userId: string, suspend: boolean, reaso
   );
 }
 
-export function fetchAuditLogs(limit = 60) {
+export function exportCustomerData(userId: string, reason?: string) {
+  const qs = reason ? `?reason=${encodeURIComponent(reason)}` : '';
+  return adminFetch<{ exportData: Record<string, unknown> }>(
+    `/api/admin/users/${encodeURIComponent(userId)}/export${qs}`
+  );
+}
+
+export function deleteCustomerPermanently(userId: string, reason: string) {
+  return adminFetch<{ success: boolean; message: string }>(
+    `/api/admin/users/${encodeURIComponent(userId)}`,
+    {
+      method: 'DELETE',
+      body: JSON.stringify({ reason }),
+    }
+  );
+}
+
+export function fetchAuditLogs(limit = 80) {
   return adminFetch<{ logs: AuditLogEntry[] }>(`/api/admin/audit-logs?limit=${limit}`);
+}
+
+// Discrepancies
+export function fetchDiscrepancies(status = 'all') {
+  return adminFetch<{
+    discrepancies: DiscrepancyItem[];
+    counts: { total: number; pending: number; approved: number; rejected: number };
+  }>(`/api/admin/discrepancies?status=${encodeURIComponent(status)}`);
+}
+
+export function reviewDiscrepancy(
+  reportId: string,
+  payload: { decision: 'approved' | 'rejected'; applyPrice?: boolean; specialDetail?: string; reason?: string }
+) {
+  return adminFetch<{ success: boolean; priceUpdated: boolean; message: string }>(
+    `/api/admin/discrepancies/${encodeURIComponent(reportId)}/review`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+// Catalog & Specials
+export function fetchCatalog(params: { q?: string; category?: string; specialsOnly?: boolean; page?: number; limit?: number }) {
+  const qs = new URLSearchParams();
+  if (params.q?.trim()) qs.set('q', params.q.trim());
+  if (params.category && params.category !== 'All') qs.set('category', params.category);
+  if (params.specialsOnly) qs.set('specialsOnly', 'true');
+  if (params.page) qs.set('page', String(params.page));
+  if (params.limit) qs.set('limit', String(params.limit));
+  return adminFetch<{ products: CatalogProductItem[]; total: number; page: number; limit: number }>(
+    `/api/admin/catalog?${qs.toString()}`
+  );
+}
+
+export function updateCatalogPrice(
+  productId: string,
+  storeId: string,
+  payload: { price: number; onSpecial: boolean; specialDetail: string; inStock: boolean; reason?: string }
+) {
+  return adminFetch<{ success: boolean; message: string }>(
+    `/api/admin/catalog/${encodeURIComponent(productId)}/prices/${encodeURIComponent(storeId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+// Watchlists & Price Alerts
+export function fetchWatchlists() {
+  return adminFetch<{
+    watchlists: WatchlistRow[];
+    topTracked: Array<{ productId: string; productName: string; watchers: number }>;
+    resendConfigured: boolean;
+    stats: { totalWatches: number; alertsEnabled: number; notifiedCount: number };
+  }>('/api/admin/watchlists');
+}
+
+export function updateWatchlistRow(
+  rowId: string,
+  payload: { emailAlertsEnabled?: boolean; targetPrice?: number | null; reason?: string }
+) {
+  return adminFetch<{ success: boolean; item: WatchlistRow }>(
+    `/api/admin/watchlists/${encodeURIComponent(rowId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export function sendTestAlertEmail(email: string) {
+  return adminFetch<{ success: boolean; message: string }>('/api/admin/watchlists/test-email', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+// Admin Team & RBAC
+export function fetchAdminTeam() {
+  return adminFetch<{ team: AdminTeamMember[] }>('/api/admin/team');
+}
+
+export function addAdminMember(payload: { email: string; role: AdminTeamMember['role']; reason?: string }) {
+  return adminFetch<{ success: boolean; member: AdminTeamMember; message: string }>('/api/admin/team', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateAdminMember(
+  userId: string,
+  payload: { role?: AdminTeamMember['role']; isActive?: boolean; reason?: string }
+) {
+  return adminFetch<{ success: boolean; member: AdminTeamMember }>(
+    `/api/admin/team/${encodeURIComponent(userId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export function removeAdminMember(userId: string, reason?: string) {
+  return adminFetch<{ success: boolean; message: string }>(
+    `/api/admin/team/${encodeURIComponent(userId)}`,
+    {
+      method: 'DELETE',
+      body: JSON.stringify({ reason }),
+    }
+  );
+}
+
+// Platform Health
+export function fetchHealthOverview(testAi = false) {
+  return adminFetch<HealthOverview>(`/api/admin/health-overview${testAi ? '?testAi=true' : ''}`);
 }
