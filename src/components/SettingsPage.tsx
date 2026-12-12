@@ -516,8 +516,8 @@ export default function SettingsPage({
       triggerHaptic('success');
       setSuccessMsg(
         syncedCloud
-          ? 'Card saved & synced across your devices. Loyalty specials unlocked!'
-          : 'Card saved to your device. Loyalty specials unlocked!'
+          ? 'Card saved and synced across your devices.'
+          : 'Card saved to your device.'
       );
       closeLoyaltyCardEditor();
       setTimeout(() => setSuccessMsg(''), 4500);

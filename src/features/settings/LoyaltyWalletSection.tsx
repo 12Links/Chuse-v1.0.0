@@ -1,5 +1,5 @@
 ﻿import React, { useMemo } from 'react';
-import { QrCode, Wallet, ShieldCheck, ChevronRight, ScanLine, Sparkles, CloudCheck } from 'lucide-react';
+import { QrCode, Wallet, ShieldCheck, ChevronRight, ScanLine, Tag, CloudCheck } from 'lucide-react';
 import type { LoyaltyCardRecord, LoyaltyRetailerKey, Product, StoreId } from '../../types';
 import { StoreBrandLogo } from '../../components/ui/RetailerLogos';
 import { LOYALTY_PROGRAMS, type LoyaltyProgramMeta } from './constants';
@@ -84,19 +84,31 @@ export function LoyaltyWalletSection({
         </div>
       </div>
 
-      {/* Live Unlocked Specials Summary Strip when >= 1 Card is Linked */}
+      {/* Calm linked-card status strip */}
       {activeCount > 0 && (
-        <div className="rounded-2xl border border-amber-300/70 dark:border-amber-700/60 bg-amber-50/80 dark:bg-amber-950/30 px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2 text-amber-950 dark:text-amber-100">
-            <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-4 py-2.5 flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 text-[var(--text-secondary)]">
+            <Tag className="w-3.5 h-3.5 text-[#059669] dark:text-emerald-400 shrink-0" />
             <span>
-              <strong>{totalUnlockedDeals} active loyalty specials &amp; combos</strong> unlocked across your {activeCount} linked {activeCount === 1 ? 'card' : 'cards'}.
+              {totalUnlockedDeals > 0 ? (
+                <>
+                  Member pricing applied to{' '}
+                  <strong className="text-[var(--text-primary)]">
+                    {totalUnlockedDeals} {totalUnlockedDeals === 1 ? 'special' : 'specials'}
+                  </strong>{' '}
+                  from your linked {activeCount === 1 ? 'card' : 'cards'}.
+                </>
+              ) : (
+                <>
+                  Member pricing is active for your linked {activeCount === 1 ? 'card' : 'cards'}.
+                </>
+              )}
             </span>
           </div>
           {isCloudSynced && (
-            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-[#059669] dark:text-emerald-400 shrink-0">
+            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-[#059669] dark:text-emerald-400 shrink-0">
               <CloudCheck className="w-3.5 h-3.5" />
-              Synced across devices
+              Synced
             </span>
           )}
         </div>
