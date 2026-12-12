@@ -15,9 +15,22 @@ if (fs.existsSync(parentEnvPath)) {
   dotenv.config({ path: parentEnvPath });
 }
 
-const SUPABASE_URL = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
-const SUPABASE_SERVICE_ROLE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+const SUPABASE_URL = (
+  process.env.SUPABASE_URL ||
+  process.env.VITE_SUPABASE_URL ||
+  process.env.NEXT_PUBLIC_SUPABASE_URL ||
+  ''
+)
+  .trim()
+  .replace(/\/+$/, '');
+const SUPABASE_SERVICE_ROLE_KEY = (
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.SUPABASE_SECRET_KEY ||
+  ''
+).trim();
 const CUSTOMER_APP_URL = (process.env.CUSTOMER_APP_URL || 'https://chuse-chi.vercel.app').trim().replace(/\/+$/, '');
+const RESEND_API_KEY = (process.env.RESEND_API_KEY || '').trim();
+const ALERT_FROM_EMAIL = (process.env.ALERT_FROM_EMAIL || '').trim() || 'Chuse Price Alerts <alerts@chuse.co.za>';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -54,6 +67,14 @@ if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY && !SUPABASE_URL.includes('placeho
       detectSessionInUrl: false,
     },
   });
+}
+
+function escapeHtml(raw: unknown): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 function sanitizeText(raw: unknown, maxLen = 200): string {
@@ -208,6 +229,27 @@ async function requireAdmin(
 }
 
 app.use('/api/admin', adminRateLimiter, requireAdmin);
+
+function sanitizePostgrestSearch(raw: unknown, maxLen = 80): string {
+  return String(raw ?? '')
+    .replace(/[\x00-\x1F\x7F,().*%_\\'"`]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function requireRole(...allowedRoles: Array<AdminActor['role']>) {
+  return (req: express.Request, res: express.Response, next: express.NextFunction): void => {
+    const role = req.adminActor?.role;
+    if (!role || !allowedRoles.includes(role)) {
+      res.status(403).json({
+        error: `This action requires ${allowedRoles.join(' or ')} privileges.`,
+      });
+      return;
+    }
+    next();
+  };
+}
 
 // GET /api/admin/me
 app.get('/api/admin/me', (req, res) => {
@@ -769,7 +811,11 @@ app.patch('/api/admin/users/:id/details', sensitiveActionLimiter, async (req, re
 });
 
 // POST /api/admin/users/:id/account-status — suspend or restore account
-app.post('/api/admin/users/:id/account-status', sensitiveActionLimiter, async (req, res) => {
+app.post(
+  '/api/admin/users/:id/account-status',
+  requireRole('super_admin', 'admin'),
+  sensitiveActionLimiter,
+  async (req, res) => {
   const userId = String(req.params.id || '').trim();
   if (!UUID_RE.test(userId)) {
     res.status(400).json({ error: 'Invalid user ID format.' });
@@ -847,6 +893,957 @@ app.get('/api/admin/audit-logs', async (req, res) => {
   } catch (err: any) {
     console.error('[GET /api/admin/audit-logs]', err?.message || err);
     res.status(500).json({ error: 'Failed to load audit logs.' });
+  }
+});
+
+// ============================================================================
+// 1. POPIA PRIVACY TOOLS — EXPORT DATA & PERMANENT ACCOUNT DELETION
+// ============================================================================
+
+app.get('/api/admin/users/:id/export', sensitiveActionLimiter, async (req, res) => {
+  const userId = String(req.params.id || '').trim();
+  if (!UUID_RE.test(userId)) {
+    res.status(400).json({ error: 'Invalid user ID format.' });
+    return;
+  }
+
+  try {
+    const { data: authRes, error: authErr } = await supabaseAdmin!.auth.admin.getUserById(userId);
+    const u = authRes?.user;
+    if (authErr || !u) {
+      res.status(404).json({ error: 'Customer not found.' });
+      return;
+    }
+
+    const [profileRes, basketRes, listsRes, savedRes, discRes, logsRes] = await Promise.all([
+      supabaseAdmin!.from('profiles').select('*').eq('id', userId).maybeSingle(),
+      supabaseAdmin!.from('baskets').select('*').eq('user_id', userId).maybeSingle(),
+      supabaseAdmin!.from('shopping_lists').select('*').eq('user_id', userId),
+      supabaseAdmin!.from('user_saved_products').select('*').eq('user_id', userId),
+      supabaseAdmin!.from('price_discrepancies').select('*').eq('user_id', userId),
+      supabaseAdmin!
+        .from('admin_audit_logs')
+        .select('id, admin_email, action, reason, changes, created_at')
+        .eq('target_user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(100),
+    ]);
+
+    const exportBundle = {
+      exportedAt: new Date().toISOString(),
+      exportedBy: req.adminActor!.email,
+      compliance: 'POPIA Data Subject Access Export',
+      auth: {
+        id: u.id,
+        email: u.email,
+        phone: u.phone,
+        email_confirmed_at: u.email_confirmed_at,
+        created_at: u.created_at,
+        last_sign_in_at: u.last_sign_in_at,
+        providers: u.app_metadata?.providers || [],
+        user_metadata: u.user_metadata || {},
+      },
+      profile: profileRes.data || null,
+      basket: basketRes.data || null,
+      shoppingLists: listsRes.data || [],
+      savedProductsWatchlist: savedRes.data || [],
+      priceDiscrepancies: discRes.data || [],
+      supportAuditHistory: logsRes.data || [],
+    };
+
+    await writeAuditLog({
+      actor: req.adminActor!,
+      targetUserId: userId,
+      targetEmail: u.email,
+      action: 'popia_export_data',
+      reason: sanitizeText(req.query.reason, 300) || 'Customer POPIA data export request',
+      changes: {
+        listsCount: (listsRes.data || []).length,
+        watchlistCount: (savedRes.data || []).length,
+      },
+    });
+
+    res.json({ exportData: exportBundle });
+  } catch (err: any) {
+    console.error('[GET /api/admin/users/:id/export]', err?.message || err);
+    res.status(500).json({ error: 'Failed to export customer data.' });
+  }
+});
+
+app.delete(
+  '/api/admin/users/:id',
+  requireRole('super_admin', 'admin'),
+  sensitiveActionLimiter,
+  async (req, res) => {
+    const userId = String(req.params.id || '').trim();
+    if (!UUID_RE.test(userId)) {
+      res.status(400).json({ error: 'Invalid user ID format.' });
+      return;
+    }
+
+    const reason = sanitizeText(req.body?.reason, 300);
+    if (!reason || reason.length < 4) {
+      res.status(400).json({
+        error: 'A support reason / POPIA deletion reference is required to permanently delete an account.',
+      });
+      return;
+    }
+
+    if (userId === req.adminActor!.uid) {
+      res.status(400).json({ error: 'You cannot delete your own admin account.' });
+      return;
+    }
+
+    try {
+      const { data: targetAdmin } = await supabaseAdmin!
+        .from('admin_users')
+        .select('user_id, is_active')
+        .eq('user_id', userId)
+        .eq('is_active', true)
+        .maybeSingle();
+
+      if (targetAdmin) {
+        res.status(400).json({
+          error: 'Deactivate or remove this user from Admin Team before deleting their account.',
+        });
+        return;
+      }
+
+      const { data: authRes, error: authErr } = await supabaseAdmin!.auth.admin.getUserById(userId);
+      const u = authRes?.user;
+      if (authErr || !u) {
+        res.status(404).json({ error: 'Customer not found.' });
+        return;
+      }
+
+      // Clean up any user avatars stored in the avatars bucket
+      try {
+        const { data: files } = await supabaseAdmin!.storage.from('avatars').list(userId);
+        if (Array.isArray(files) && files.length > 0) {
+          const paths = files.map((f) => `${userId}/${f.name}`);
+          await supabaseAdmin!.storage.from('avatars').remove(paths);
+        }
+      } catch {
+        // Non-blocking storage cleanup
+      }
+
+      const { error: delErr } = await supabaseAdmin!.auth.admin.deleteUser(userId);
+      if (delErr) {
+        res.status(500).json({ error: delErr.message || 'Failed to delete customer account.' });
+        return;
+      }
+
+      await writeAuditLog({
+        actor: req.adminActor!,
+        targetUserId: userId,
+        targetEmail: u.email,
+        action: 'popia_delete_account',
+        reason,
+        changes: { deleted: true, email: u.email },
+      });
+
+      res.json({
+        success: true,
+        message: `Account and associated records permanently deleted for ${u.email}.`,
+      });
+    } catch (err: any) {
+      console.error('[DELETE /api/admin/users/:id]', err?.message || err);
+      res.status(500).json({ error: 'Failed to permanently delete customer account.' });
+    }
+  }
+);
+
+// ============================================================================
+// 2. PRICE DISCREPANCY MODERATION QUEUE
+// ============================================================================
+
+app.get('/api/admin/discrepancies', async (req, res) => {
+  try {
+    const statusFilter = sanitizeText(req.query.status, 24).toLowerCase() || 'all';
+    let query = supabaseAdmin!
+      .from('price_discrepancies')
+      .select('id, user_id, product_id, product_name, store_id, reported_price, shelf_photo_url, status, created_at')
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    if (['pending', 'approved', 'rejected'].includes(statusFilter)) {
+      query = query.eq('status', statusFilter);
+    }
+
+    const { data: reports, error } = await query;
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
+    }
+
+    const rows = reports || [];
+    const productIds = Array.from(new Set(rows.map((r) => r.product_id).filter(Boolean))) as string[];
+    const priceLookup = new Map<string, { price: number; on_special: boolean; special_detail: string }>();
+
+    if (productIds.length > 0) {
+      const { data: livePrices } = await supabaseAdmin!
+        .from('prices')
+        .select('product_id, store_id, price, on_special, special_detail')
+        .in('product_id', productIds);
+
+      for (const lp of (livePrices || []) as any[]) {
+        priceLookup.set(`${lp.product_id}:${lp.store_id}`, {
+          price: Number(lp.price),
+          on_special: Boolean(lp.on_special),
+          special_detail: lp.special_detail || '',
+        });
+      }
+    }
+
+    const enriched = rows.map((r) => {
+      const live = r.product_id ? priceLookup.get(`${r.product_id}:${r.store_id}`) : undefined;
+      return {
+        ...r,
+        reported_price: Number(r.reported_price),
+        current_catalog_price: live ? live.price : null,
+        current_on_special: live ? live.on_special : false,
+      };
+    });
+
+    res.json({
+      discrepancies: enriched,
+      counts: {
+        total: enriched.length,
+        pending: enriched.filter((r) => r.status === 'pending').length,
+        approved: enriched.filter((r) => r.status === 'approved').length,
+        rejected: enriched.filter((r) => r.status === 'rejected').length,
+      },
+    });
+  } catch (err: any) {
+    console.error('[GET /api/admin/discrepancies]', err?.message || err);
+    res.status(500).json({ error: 'Failed to load price discrepancy reports.' });
+  }
+});
+
+app.post('/api/admin/discrepancies/:id/review', sensitiveActionLimiter, async (req, res) => {
+  const reportId = String(req.params.id || '').trim();
+  if (!UUID_RE.test(reportId)) {
+    res.status(400).json({ error: 'Invalid discrepancy report ID.' });
+    return;
+  }
+
+  const decision = req.body?.decision === 'approved' ? 'approved' : req.body?.decision === 'rejected' ? 'rejected' : '';
+  if (!decision) {
+    res.status(400).json({ error: 'Decision must be "approved" or "rejected".' });
+    return;
+  }
+
+  const applyPrice = Boolean(req.body?.applyPrice);
+  const specialDetail = sanitizeText(req.body?.specialDetail, 160);
+  const reason = sanitizeText(req.body?.reason, 300);
+
+  try {
+    const { data: report, error: fetchErr } = await supabaseAdmin!
+      .from('price_discrepancies')
+      .select('*')
+      .eq('id', reportId)
+      .maybeSingle();
+
+    if (fetchErr || !report) {
+      res.status(404).json({ error: 'Discrepancy report not found.' });
+      return;
+    }
+
+    const { error: updErr } = await supabaseAdmin!
+      .from('price_discrepancies')
+      .update({ status: decision })
+      .eq('id', reportId);
+
+    if (updErr) {
+      res.status(500).json({ error: updErr.message });
+      return;
+    }
+
+    let priceUpdated = false;
+    if (
+      decision === 'approved' &&
+      applyPrice &&
+      report.product_id &&
+      VALID_RETAILERS.has(report.store_id) &&
+      Number(report.reported_price) > 0
+    ) {
+      const nextPrice = Number(Number(report.reported_price).toFixed(2));
+      const { error: priceErr } = await supabaseAdmin!.from('prices').upsert(
+        {
+          product_id: report.product_id,
+          store_id: report.store_id,
+          price: nextPrice,
+          on_special: Boolean(specialDetail),
+          special_detail: specialDetail,
+          in_stock: true,
+          last_updated: new Date().toISOString(),
+        },
+        { onConflict: 'product_id,store_id' }
+      );
+      if (!priceErr) {
+        priceUpdated = true;
+        await supabaseAdmin!.from('price_history').insert({
+          product_id: report.product_id,
+          store_id: report.store_id,
+          price: nextPrice,
+          on_special: Boolean(specialDetail),
+        });
+      }
+    }
+
+    await writeAuditLog({
+      actor: req.adminActor!,
+      targetUserId: report.user_id || undefined,
+      action: `discrepancy_${decision}`,
+      reason,
+      changes: {
+        reportId,
+        productId: report.product_id,
+        productName: report.product_name,
+        storeId: report.store_id,
+        reportedPrice: Number(report.reported_price),
+        priceAppliedToCatalog: priceUpdated,
+      },
+    });
+
+    res.json({
+      success: true,
+      priceUpdated,
+      message: priceUpdated
+        ? `Report approved and live ${report.store_id} price updated to R${Number(report.reported_price).toFixed(2)}.`
+        : `Report marked as ${decision}.`,
+    });
+  } catch (err: any) {
+    console.error('[POST /api/admin/discrepancies/:id/review]', err?.message || err);
+    res.status(500).json({ error: 'Failed to review discrepancy report.' });
+  }
+});
+
+// ============================================================================
+// 3. CATALOG & WEEKLY SPECIALS EDITOR
+// ============================================================================
+
+app.get('/api/admin/catalog', async (req, res) => {
+  try {
+    const q = sanitizePostgrestSearch(req.query.q, 80);
+    const category = sanitizeText(req.query.category, 64);
+    const specialsOnly = req.query.specialsOnly === 'true';
+    const page = Math.max(1, Math.min(200, Number(req.query.page) || 1));
+    const limit = Math.max(1, Math.min(50, Number(req.query.limit) || 20));
+    const offset = (page - 1) * limit;
+
+    let specialProductIds: string[] | null = null;
+    if (specialsOnly) {
+      const { data: spRows } = await supabaseAdmin!
+        .from('prices')
+        .select('product_id')
+        .eq('on_special', true)
+        .limit(500);
+      specialProductIds = Array.from(new Set((spRows || []).map((r: any) => r.product_id)));
+      if (specialProductIds.length === 0) {
+        res.json({ products: [], total: 0, page, limit });
+        return;
+      }
+    }
+
+    let query = supabaseAdmin!
+      .from('products')
+      .select('id, name, category, unit, barcode, image_url, is_popular, is_age_restricted', {
+        count: 'exact',
+      })
+      .order('is_popular', { ascending: false })
+      .order('name', { ascending: true })
+      .range(offset, offset + limit - 1);
+
+    if (q) {
+      query = query.or(`name.ilike.%${q}%,barcode.ilike.%${q}%,category.ilike.%${q}%`);
+    }
+    if (category && category !== 'All') {
+      query = query.eq('category', category);
+    }
+    if (specialProductIds) {
+      query = query.in('id', specialProductIds.slice(0, 200));
+    }
+
+    const { data: products, count, error } = await query;
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
+    }
+
+    const prodList = products || [];
+    const ids = prodList.map((p) => p.id);
+    const pricesByProduct = new Map<string, any[]>();
+
+    if (ids.length > 0) {
+      const { data: priceRows } = await supabaseAdmin!
+        .from('prices')
+        .select('id, product_id, store_id, price, on_special, special_detail, in_stock, last_updated')
+        .in('product_id', ids);
+
+      for (const pr of (priceRows || []) as any[]) {
+        if (!pricesByProduct.has(pr.product_id)) pricesByProduct.set(pr.product_id, []);
+        pricesByProduct.get(pr.product_id)!.push({
+          ...pr,
+          price: Number(pr.price),
+          in_stock: pr.in_stock !== false,
+        });
+      }
+    }
+
+    res.json({
+      products: prodList.map((p) => ({
+        ...p,
+        prices: (pricesByProduct.get(p.id) || []).sort((a, b) => a.price - b.price),
+      })),
+      total: count ?? prodList.length,
+      page,
+      limit,
+    });
+  } catch (err: any) {
+    console.error('[GET /api/admin/catalog]', err?.message || err);
+    res.status(500).json({ error: 'Failed to query product catalog.' });
+  }
+});
+
+app.patch(
+  '/api/admin/catalog/:productId/prices/:storeId',
+  requireRole('super_admin', 'admin'),
+  sensitiveActionLimiter,
+  async (req, res) => {
+    const productId = sanitizeText(req.params.productId, 160);
+    const storeId = sanitizeText(req.params.storeId, 32).toLowerCase();
+
+    if (!productId || !VALID_RETAILERS.has(storeId)) {
+      res.status(400).json({ error: 'Invalid product ID or retailer store ID.' });
+      return;
+    }
+
+    const price = Number(req.body?.price);
+    if (!Number.isFinite(price) || price <= 0 || price > 50000) {
+      res.status(400).json({ error: 'Price must be a valid ZAR amount between R0.01 and R50,000.' });
+      return;
+    }
+
+    const onSpecial = Boolean(req.body?.onSpecial);
+    const specialDetail = sanitizeText(req.body?.specialDetail, 160);
+    const inStock = req.body?.inStock !== false;
+    const reason = sanitizeText(req.body?.reason, 300);
+
+    try {
+      const { data: existing } = await supabaseAdmin!
+        .from('prices')
+        .select('price, on_special, special_detail, in_stock')
+        .eq('product_id', productId)
+        .eq('store_id', storeId)
+        .maybeSingle();
+
+      const roundedPrice = Number(price.toFixed(2));
+      const { error: upsertErr } = await supabaseAdmin!.from('prices').upsert(
+        {
+          product_id: productId,
+          store_id: storeId,
+          price: roundedPrice,
+          on_special: onSpecial,
+          special_detail: specialDetail,
+          in_stock: inStock,
+          last_updated: new Date().toISOString(),
+        },
+        { onConflict: 'product_id,store_id' }
+      );
+
+      if (upsertErr) {
+        res.status(500).json({ error: upsertErr.message });
+        return;
+      }
+
+      await supabaseAdmin!.from('price_history').insert({
+        product_id: productId,
+        store_id: storeId,
+        price: roundedPrice,
+        on_special: onSpecial,
+      });
+
+      await writeAuditLog({
+        actor: req.adminActor!,
+        action: 'update_catalog_price',
+        reason,
+        changes: {
+          productId,
+          storeId,
+          before: existing || null,
+          after: { price: roundedPrice, on_special: onSpecial, special_detail: specialDetail, in_stock: inStock },
+        },
+      });
+
+      res.json({
+        success: true,
+        message: `Updated ${storeId} price to R${roundedPrice.toFixed(2)}.`,
+      });
+    } catch (err: any) {
+      console.error('[PATCH /api/admin/catalog/:productId/prices/:storeId]', err?.message || err);
+      res.status(500).json({ error: 'Failed to update store price.' });
+    }
+  }
+);
+
+// ============================================================================
+// 4. PRICE-DROP ALERTS & WATCHLIST MONITOR
+// ============================================================================
+
+app.get('/api/admin/watchlists', async (_req, res) => {
+  try {
+    const { data: rows, error } = await supabaseAdmin!
+      .from('user_saved_products')
+      .select('id, user_id, email, product_id, product_name, last_known_price, target_price, email_alerts_enabled, last_notified_at, updated_at')
+      .order('updated_at', { ascending: false })
+      .limit(250);
+
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
+    }
+
+    const items = rows || [];
+    const topMap = new Map<string, { productId: string; productName: string; watchers: number }>();
+    for (const r of items) {
+      const existing = topMap.get(r.product_id);
+      if (existing) {
+        existing.watchers++;
+        if (!existing.productName && r.product_name) existing.productName = r.product_name;
+      } else {
+        topMap.set(r.product_id, {
+          productId: r.product_id,
+          productName: r.product_name || r.product_id,
+          watchers: 1,
+        });
+      }
+    }
+
+    const topTracked = Array.from(topMap.values())
+      .sort((a, b) => b.watchers - a.watchers)
+      .slice(0, 10);
+
+    res.json({
+      watchlists: items,
+      topTracked,
+      resendConfigured: Boolean(RESEND_API_KEY),
+      stats: {
+        totalWatches: items.length,
+        alertsEnabled: items.filter((i) => i.email_alerts_enabled).length,
+        notifiedCount: items.filter((i) => Boolean(i.last_notified_at)).length,
+      },
+    });
+  } catch (err: any) {
+    console.error('[GET /api/admin/watchlists]', err?.message || err);
+    res.status(500).json({ error: 'Failed to load price-drop watchlists.' });
+  }
+});
+
+app.patch('/api/admin/watchlists/:id', sensitiveActionLimiter, async (req, res) => {
+  const rowId = String(req.params.id || '').trim();
+  if (!UUID_RE.test(rowId)) {
+    res.status(400).json({ error: 'Invalid watchlist row ID.' });
+    return;
+  }
+
+  const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (typeof req.body?.emailAlertsEnabled === 'boolean') {
+    patch.email_alerts_enabled = req.body.emailAlertsEnabled;
+  }
+  if (req.body?.targetPrice !== undefined) {
+    const tp = req.body.targetPrice === null || req.body.targetPrice === '' ? null : Number(req.body.targetPrice);
+    if (tp !== null && (!Number.isFinite(tp) || tp <= 0)) {
+      res.status(400).json({ error: 'Target price must be a positive number or empty.' });
+      return;
+    }
+    patch.target_price = tp;
+  }
+
+  try {
+    const { data: updated, error } = await supabaseAdmin!
+      .from('user_saved_products')
+      .update(patch)
+      .eq('id', rowId)
+      .select('id, user_id, email, product_id, email_alerts_enabled, target_price')
+      .maybeSingle();
+
+    if (error || !updated) {
+      res.status(404).json({ error: error?.message || 'Watchlist item not found.' });
+      return;
+    }
+
+    await writeAuditLog({
+      actor: req.adminActor!,
+      targetUserId: updated.user_id,
+      targetEmail: updated.email,
+      action: 'update_watchlist_alert',
+      reason: sanitizeText(req.body?.reason, 300),
+      changes: { rowId, ...patch },
+    });
+
+    res.json({ success: true, item: updated });
+  } catch (err: any) {
+    console.error('[PATCH /api/admin/watchlists/:id]', err?.message || err);
+    res.status(500).json({ error: 'Failed to update watchlist alert.' });
+  }
+});
+
+app.post('/api/admin/watchlists/test-email', sensitiveActionLimiter, async (req, res) => {
+  const toEmail = String(req.body?.email || req.adminActor?.email || '').trim().toLowerCase();
+  if (!EMAIL_RE.test(toEmail)) {
+    res.status(400).json({ error: 'Enter a valid destination email address.' });
+    return;
+  }
+
+  if (!RESEND_API_KEY) {
+    res.status(400).json({
+      error: 'RESEND_API_KEY is not configured in the admin Vercel project environment variables yet.',
+    });
+    return;
+  }
+
+  try {
+    const mailRes = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: ALERT_FROM_EMAIL,
+        to: [toEmail],
+        subject: 'Chuse Admin Test — Price-Drop Alert Delivery Check',
+        html: `
+          <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#ffffff;color:#111827;">
+            <div style="font-size:22px;font-weight:900;letter-spacing:-0.5px;margin-bottom:12px;">chuse<span style="color:#eab308;">.</span></div>
+            <h2 style="font-size:16px;margin:0 0 8px;">Price-Drop Alert Test Successful</h2>
+            <p style="font-size:13px;color:#4b5563;line-height:1.5;">
+              This is a test alert triggered from the Chuse Admin Support Portal by <strong>${escapeHtml(req.adminActor!.email)}</strong>.
+              Resend email delivery is working properly.
+            </p>
+          </div>`,
+      }),
+    });
+
+    if (!mailRes.ok) {
+      const errText = await mailRes.text();
+      res.status(502).json({ error: `Resend rejected request (${mailRes.status}): ${errText.slice(0, 180)}` });
+      return;
+    }
+
+    await writeAuditLog({
+      actor: req.adminActor!,
+      targetEmail: toEmail,
+      action: 'send_test_alert_email',
+      reason: 'Resend delivery verification test',
+      changes: { toEmail },
+    });
+
+    res.json({ success: true, message: `Test price-drop email sent to ${toEmail}.` });
+  } catch (err: any) {
+    console.error('[POST /api/admin/watchlists/test-email]', err?.message || err);
+    res.status(500).json({ error: 'Failed to send test alert email.' });
+  }
+});
+
+// ============================================================================
+// 5. ADMIN TEAM & ROLE MANAGEMENT (SUPER_ADMIN ONLY FOR MUTATIONS)
+// ============================================================================
+
+app.get('/api/admin/team', async (_req, res) => {
+  try {
+    const { data, error } = await supabaseAdmin!
+      .from('admin_users')
+      .select('user_id, email, role, is_active, created_at, updated_at')
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
+    }
+    res.json({ team: data || [] });
+  } catch (err: any) {
+    console.error('[GET /api/admin/team]', err?.message || err);
+    res.status(500).json({ error: 'Failed to load admin team.' });
+  }
+});
+
+app.post('/api/admin/team', requireRole('super_admin'), sensitiveActionLimiter, async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const role = String(req.body?.role || 'support').trim();
+  const reason = sanitizeText(req.body?.reason, 300);
+
+  if (!EMAIL_RE.test(email)) {
+    res.status(400).json({ error: 'Enter a valid email address.' });
+    return;
+  }
+  if (!['super_admin', 'admin', 'support'].includes(role)) {
+    res.status(400).json({ error: 'Role must be super_admin, admin, or support.' });
+    return;
+  }
+
+  try {
+    // Locate existing auth user or create a passwordless OTP-ready user
+    const { data: listed } = await supabaseAdmin!.auth.admin.listUsers({ page: 1, perPage: 200 });
+    let authUser = (listed?.users || []).find((u) => (u.email || '').toLowerCase() === email);
+
+    if (!authUser) {
+      const { data: created, error: createErr } = await supabaseAdmin!.auth.admin.createUser({
+        email,
+        email_confirm: true,
+        user_metadata: { displayName: email.split('@')[0] },
+      });
+      if (createErr || !created?.user) {
+        res.status(400).json({ error: createErr?.message || 'Could not provision auth account for teammate.' });
+        return;
+      }
+      authUser = created.user;
+    }
+
+    const { data: member, error: upsertErr } = await supabaseAdmin!
+      .from('admin_users')
+      .upsert(
+        {
+          user_id: authUser.id,
+          email,
+          role,
+          is_active: true,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id' }
+      )
+      .select('user_id, email, role, is_active, created_at, updated_at')
+      .single();
+
+    if (upsertErr) {
+      res.status(500).json({ error: upsertErr.message });
+      return;
+    }
+
+    await writeAuditLog({
+      actor: req.adminActor!,
+      targetUserId: authUser.id,
+      targetEmail: email,
+      action: 'admin_team_add',
+      reason,
+      changes: { role, is_active: true },
+    });
+
+    res.json({ success: true, member, message: `${email} added as ${role.replace('_', ' ')}.` });
+  } catch (err: any) {
+    console.error('[POST /api/admin/team]', err?.message || err);
+    res.status(500).json({ error: 'Failed to add admin teammate.' });
+  }
+});
+
+app.patch('/api/admin/team/:userId', requireRole('super_admin'), sensitiveActionLimiter, async (req, res) => {
+  const targetId = String(req.params.userId || '').trim();
+  if (!UUID_RE.test(targetId)) {
+    res.status(400).json({ error: 'Invalid admin user ID.' });
+    return;
+  }
+
+  if (targetId === req.adminActor!.uid) {
+    res.status(400).json({ error: 'You cannot modify your own super_admin role or active status.' });
+    return;
+  }
+
+  const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (typeof req.body?.role === 'string') {
+    if (!['super_admin', 'admin', 'support'].includes(req.body.role)) {
+      res.status(400).json({ error: 'Invalid role.' });
+      return;
+    }
+    patch.role = req.body.role;
+  }
+  if (typeof req.body?.isActive === 'boolean') {
+    patch.is_active = req.body.isActive;
+  }
+
+  try {
+    const { data: updated, error } = await supabaseAdmin!
+      .from('admin_users')
+      .update(patch)
+      .eq('user_id', targetId)
+      .select('user_id, email, role, is_active, created_at, updated_at')
+      .maybeSingle();
+
+    if (error || !updated) {
+      res.status(404).json({ error: error?.message || 'Admin member not found.' });
+      return;
+    }
+
+    await writeAuditLog({
+      actor: req.adminActor!,
+      targetUserId: targetId,
+      targetEmail: updated.email,
+      action: 'admin_team_update',
+      reason: sanitizeText(req.body?.reason, 300),
+      changes: patch,
+    });
+
+    res.json({ success: true, member: updated });
+  } catch (err: any) {
+    console.error('[PATCH /api/admin/team/:userId]', err?.message || err);
+    res.status(500).json({ error: 'Failed to update admin teammate.' });
+  }
+});
+
+app.delete('/api/admin/team/:userId', requireRole('super_admin'), sensitiveActionLimiter, async (req, res) => {
+  const targetId = String(req.params.userId || '').trim();
+  if (!UUID_RE.test(targetId)) {
+    res.status(400).json({ error: 'Invalid admin user ID.' });
+    return;
+  }
+  if (targetId === req.adminActor!.uid) {
+    res.status(400).json({ error: 'You cannot remove yourself from admin_users.' });
+    return;
+  }
+
+  try {
+    const { data: existing } = await supabaseAdmin!
+      .from('admin_users')
+      .select('email, role')
+      .eq('user_id', targetId)
+      .maybeSingle();
+
+    const { error } = await supabaseAdmin!.from('admin_users').delete().eq('user_id', targetId);
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
+    }
+
+    await writeAuditLog({
+      actor: req.adminActor!,
+      targetUserId: targetId,
+      targetEmail: existing?.email,
+      action: 'admin_team_remove',
+      reason: sanitizeText(req.body?.reason, 300),
+      changes: { removedRole: existing?.role || null },
+    });
+
+    res.json({ success: true, message: `Removed ${existing?.email || targetId} from admin access.` });
+  } catch (err: any) {
+    console.error('[DELETE /api/admin/team/:userId]', err?.message || err);
+    res.status(500).json({ error: 'Failed to remove admin teammate.' });
+  }
+});
+
+// ============================================================================
+// 6. LIVE PLATFORM HEALTH & AI MONITORING
+// ============================================================================
+
+async function probeJsonEndpoint(url: string, init?: RequestInit, timeoutMs = 8000) {
+  const started = Date.now();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const resp = await fetch(url, { ...init, signal: controller.signal });
+    const latencyMs = Date.now() - started;
+    const data = await resp.json().catch(() => null);
+    return { ok: resp.ok, status: resp.status, latencyMs, data };
+  } catch (err: any) {
+    return {
+      ok: false,
+      status: 0,
+      latencyMs: Date.now() - started,
+      error: err?.name === 'AbortError' ? 'timeout' : err?.message || 'unreachable',
+      data: null,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+app.get('/api/admin/health-overview', async (req, res) => {
+  const runAiProbe = req.query.testAi === 'true';
+
+  try {
+    const [
+      nodeHealth,
+      pyHealth,
+      productsCount,
+      pricesCount,
+      pendingDiscCount,
+      watchlistsCount,
+      basketsCount,
+      listsCount,
+      latestPriceRow,
+      aiProbe,
+    ] = await Promise.all([
+      probeJsonEndpoint(`${CUSTOMER_APP_URL}/api/health`),
+      probeJsonEndpoint(`${CUSTOMER_APP_URL}/api/py/health`),
+      supabaseAdmin!.from('products').select('id', { count: 'exact', head: true }),
+      supabaseAdmin!.from('prices').select('id', { count: 'exact', head: true }),
+      supabaseAdmin!.from('price_discrepancies').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      supabaseAdmin!.from('user_saved_products').select('id', { count: 'exact', head: true }),
+      supabaseAdmin!.from('baskets').select('user_id', { count: 'exact', head: true }),
+      supabaseAdmin!.from('shopping_lists').select('id', { count: 'exact', head: true }),
+      supabaseAdmin!
+        .from('prices')
+        .select('last_updated')
+        .order('last_updated', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      runAiProbe
+        ? probeJsonEndpoint(
+            `${CUSTOMER_APP_URL}/api/ai/chat`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                message: 'Reply OK in 3 words.',
+                basket: [],
+                province: 'KwaZulu-Natal',
+                loyaltyCards: {},
+              }),
+            },
+            15000
+          )
+        : Promise.resolve(null),
+    ]);
+
+    res.json({
+      checkedAt: new Date().toISOString(),
+      customerAppUrl: CUSTOMER_APP_URL,
+      services: {
+        nodeBff: {
+          ok: nodeHealth.ok,
+          status: nodeHealth.status,
+          latencyMs: nodeHealth.latencyMs,
+          catalogCount: nodeHealth.data?.catalogCount ?? null,
+          supabaseConnected: nodeHealth.data?.supabaseConnected ?? null,
+        },
+        pythonIntelligence: {
+          ok: pyHealth.ok,
+          status: pyHealth.status,
+          latencyMs: pyHealth.latencyMs,
+          geminiConfigured: pyHealth.data?.geminiConfigured ?? null,
+          supabaseConfigured: pyHealth.data?.supabaseConfigured ?? null,
+        },
+        aiProbe: aiProbe
+          ? {
+              ok: aiProbe.ok,
+              latencyMs: aiProbe.latencyMs,
+              source: aiProbe.data?.source || 'error',
+              fallbackReason: aiProbe.data?.fallbackReason || null,
+            }
+          : null,
+      },
+      database: {
+        products: productsCount.count ?? 0,
+        prices: pricesCount.count ?? 0,
+        pendingDiscrepancies: pendingDiscCount.count ?? 0,
+        savedWatches: watchlistsCount.count ?? 0,
+        baskets: basketsCount.count ?? 0,
+        shoppingLists: listsCount.count ?? 0,
+        latestPriceSyncAt: latestPriceRow.data?.last_updated || null,
+      },
+    });
+  } catch (err: any) {
+    console.error('[GET /api/admin/health-overview]', err?.message || err);
+    res.status(500).json({ error: 'Failed to collect platform health overview.' });
   }
 });
 

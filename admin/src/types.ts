@@ -76,3 +76,98 @@ export interface DirectoryStats {
   unverifiedCount: number;
   suspendedCount: number;
 }
+
+export interface DiscrepancyItem {
+  id: string;
+  user_id: string | null;
+  product_id: string | null;
+  product_name: string;
+  store_id: string;
+  reported_price: number;
+  current_catalog_price: number | null;
+  current_on_special: boolean;
+  shelf_photo_url: string | null;
+  status: 'pending' | 'approved' | 'rejected' | string;
+  created_at: string;
+}
+
+export interface CatalogPriceRow {
+  id?: number;
+  product_id: string;
+  store_id: string;
+  price: number;
+  on_special: boolean;
+  special_detail: string;
+  in_stock: boolean;
+  last_updated?: string;
+}
+
+export interface CatalogProductItem {
+  id: string;
+  name: string;
+  category: string;
+  unit: string;
+  barcode: string | null;
+  image_url: string | null;
+  is_popular: boolean;
+  is_age_restricted?: boolean;
+  prices: CatalogPriceRow[];
+}
+
+export interface WatchlistRow {
+  id: string;
+  user_id: string;
+  email: string;
+  product_id: string;
+  product_name: string | null;
+  last_known_price: number | null;
+  target_price: number | null;
+  email_alerts_enabled: boolean;
+  last_notified_at: string | null;
+  updated_at: string;
+}
+
+export interface AdminTeamMember {
+  user_id: string;
+  email: string;
+  role: 'super_admin' | 'admin' | 'support';
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HealthOverview {
+  checkedAt: string;
+  customerAppUrl: string;
+  services: {
+    nodeBff: {
+      ok: boolean;
+      status: number;
+      latencyMs: number;
+      catalogCount: number | null;
+      supabaseConnected: boolean | null;
+    };
+    pythonIntelligence: {
+      ok: boolean;
+      status: number;
+      latencyMs: number;
+      geminiConfigured: boolean | null;
+      supabaseConfigured: boolean | null;
+    };
+    aiProbe: {
+      ok: boolean;
+      latencyMs: number;
+      source: string;
+      fallbackReason: string | null;
+    } | null;
+  };
+  database: {
+    products: number;
+    prices: number;
+    pendingDiscrepancies: number;
+    savedWatches: number;
+    baskets: number;
+    shoppingLists: number;
+    latestPriceSyncAt: string | null;
+  };
+}

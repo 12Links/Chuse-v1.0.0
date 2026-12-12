@@ -16,9 +16,13 @@ import {
   AlertCircle,
   CheckCircle2,
   Trash2,
+  Download,
+  ShieldAlert,
 } from 'lucide-react';
-import type { CustomerDetail } from '../types';
+import type { AdminProfile, CustomerDetail } from '../types';
 import {
+  deleteCustomerPermanently,
+  exportCustomerData,
   fetchCustomerDetail,
   setCustomerAccountStatus,
   triggerLoginHelp,
@@ -50,20 +54,22 @@ const RETAILER_LABELS: Record<string, string> = {
 
 interface CustomerDrawerProps {
   userId: string;
-  currentAdminUid: string;
+  currentAdmin: AdminProfile;
   onClose: () => void;
   onUpdated: () => void;
 }
 
-type DrawerTab = 'login' | 'details' | 'loyalty' | 'history';
+type DrawerTab = 'login' | 'details' | 'loyalty' | 'popia' | 'history';
 
 export function CustomerDrawer({
   userId,
-  currentAdminUid,
+  currentAdmin,
   onClose,
   onUpdated,
 }: CustomerDrawerProps) {
+  const canDoDestructive = currentAdmin.role === 'super_admin' || currentAdmin.role === 'admin';
   const [tab, setTab] = useState<DrawerTab>('login');
+  const [confirmDeleteEmail, setConfirmDeleteEmail] = useState('');
   const [customer, setCustomer] = useState<CustomerDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -201,6 +207,52 @@ export function CustomerDrawer({
     }
   };
 
+  const handleExportPopia = async () => {
+    if (!customer) return;
+    setBusyAction('popia-export');
+    setNotice(null);
+    try {
+      const { exportData } = await exportCustomerData(userId, reason);
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `chuse-popia-export-${customer.email.replace(/[^a-z0-9]/gi, '_')}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setNotice({ type: 'ok', text: `Downloaded POPIA JSON export for ${customer.email}.` });
+      await loadCustomer();
+    } catch (err: any) {
+      setNotice({ type: 'err', text: err?.message || 'Failed to export customer data.' });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handlePermanentDelete = async () => {
+    if (!customer) return;
+    if (confirmDeleteEmail.trim().toLowerCase() !== customer.email.toLowerCase()) {
+      setNotice({ type: 'err', text: 'Type the customer email exactly to confirm permanent deletion.' });
+      return;
+    }
+    if (reason.trim().length < 4) {
+      setNotice({ type: 'err', text: 'Enter a support ticket / POPIA deletion reason above before deleting.' });
+      return;
+    }
+    setBusyAction('popia-delete');
+    setNotice(null);
+    try {
+      await deleteCustomerPermanently(userId, reason.trim());
+      onUpdated();
+      onClose();
+    } catch (err: any) {
+      setNotice({ type: 'err', text: err?.message || 'Failed to delete customer account.' });
+      setBusyAction(null);
+    }
+  };
+
   const copyLink = async () => {
     if (!generatedLink) return;
     await navigator.clipboard.writeText(generatedLink.url);
@@ -269,6 +321,7 @@ export function CustomerDrawer({
             { id: 'login' as const, label: 'Login & Reset', icon: KeyRound },
             { id: 'details' as const, label: 'Personal Details', icon: UserCog },
             { id: 'loyalty' as const, label: 'Loyalty Cards', icon: CreditCard },
+            { id: 'popia' as const, label: 'POPIA Privacy', icon: ShieldAlert },
             { id: 'history' as const, label: 'Audit Trail', icon: History },
           ].map((t) => {
             const Icon = t.icon;
@@ -458,7 +511,7 @@ export function CustomerDrawer({
                     </div>
                     <button
                       type="button"
-                      disabled={Boolean(busyAction) || customer.id === currentAdminUid}
+                      disabled={Boolean(busyAction) || !canDoDestructive || customer.id === currentAdmin.uid}
                       onClick={handleToggleSuspend}
                       className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 shrink-0 ${
                         customer.isBanned
@@ -605,6 +658,70 @@ export function CustomerDrawer({
                       </div>
                     );
                   })}
+                </div>
+              )}
+
+              {tab === 'popia' && (
+                <div className="space-y-4">
+                  <div className="rounded-2xl border border-slate-200 p-4 space-y-3">
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900">POPIA Data Subject Export</h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Downloads a complete JSON archive of this customer&apos;s auth metadata, profile,
+                        saved baskets, shopping lists, price watches, discrepancy reports, and support history.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={Boolean(busyAction)}
+                      onClick={() => void handleExportPopia()}
+                      className="px-4 py-2.5 rounded-xl bg-[#0A0A0A] hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      {busyAction === 'popia-export' ? 'Exporting JSON...' : 'Download Customer Data (JSON)'}
+                    </button>
+                  </div>
+
+                  <div className="rounded-2xl border border-red-200 bg-red-50/50 p-4 space-y-3">
+                    <div>
+                      <h3 className="text-sm font-bold text-red-900">Permanent Account Deletion</h3>
+                      <p className="text-xs text-red-700 mt-0.5">
+                        Permanently erases this customer from Supabase Auth, profiles, baskets, shopping lists,
+                        price alerts, and stored avatars. This action cannot be undone.
+                      </p>
+                    </div>
+
+                    {!canDoDestructive ? (
+                      <p className="text-xs text-red-700 font-medium">
+                        Only <strong>admin</strong> or <strong>super_admin</strong> roles can permanently delete accounts.
+                      </p>
+                    ) : (
+                      <div className="space-y-2.5">
+                        <input
+                          type="email"
+                          value={confirmDeleteEmail}
+                          onChange={(e) => setConfirmDeleteEmail(e.target.value)}
+                          placeholder={`Type ${customer.email} to confirm`}
+                          className="w-full px-3 py-2 text-xs rounded-xl border border-red-200 bg-white focus:outline-none focus:ring-2 focus:ring-red-200"
+                        />
+                        <button
+                          type="button"
+                          disabled={
+                            Boolean(busyAction) ||
+                            customer.id === currentAdmin.uid ||
+                            confirmDeleteEmail.trim().toLowerCase() !== customer.email.toLowerCase()
+                          }
+                          onClick={() => void handlePermanentDelete()}
+                          className="w-full py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-40 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          {busyAction === 'popia-delete'
+                            ? 'Permanently deleting...'
+                            : 'Permanently Delete Customer Account'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 
