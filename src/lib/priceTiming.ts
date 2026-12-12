@@ -1,3 +1,4 @@
+import { isSupabaseConfigured, supabase } from './supabase';
 import { Product, StoreId, StapleTimingAnalysis, PriceTimingStatus } from '../types';
 import { STORES } from '../data/catalog';
 import { generatePriceHistory } from '../components/PriceHistoryChart';
@@ -185,14 +186,105 @@ export function isStapleTracked(productId: string): boolean {
   return ids.includes(productId);
 }
 
-export function toggleTrackStaple(productId: string): boolean {
+async function syncSavedProductRow(
+  productId: string,
+  isSaved: boolean,
+  meta?: { name?: string; currentPrice?: number }
+): Promise<void> {
+  if (!isSupabaseConfigured) return;
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    const user = session?.user;
+    if (!user?.id || !user?.email) return;
+
+    if (isSaved) {
+      const { error } = await supabase.from('user_saved_products').upsert(
+        {
+          user_id: user.id,
+          email: user.email,
+          product_id: productId,
+          ...(meta?.name ? { product_name: meta.name } : {}),
+          ...(typeof meta?.currentPrice === 'number' && Number.isFinite(meta.currentPrice) && meta.currentPrice > 0
+            ? { last_known_price: meta.currentPrice }
+            : {}),
+          email_alerts_enabled: true,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id,product_id' }
+      );
+      if (error) {
+        console.warn('[priceTiming] Supabase saved product upsert notice:', error.message);
+      }
+    } else {
+      const { error } = await supabase
+        .from('user_saved_products')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('product_id', productId);
+      if (error) {
+        console.warn('[priceTiming] Supabase saved product delete notice:', error.message);
+      }
+    }
+  } catch (err) {
+    console.warn('[priceTiming] Supabase saved product sync notice:', err);
+  }
+}
+
+export async function hydrateTrackedStaplesFromSupabase(): Promise<void> {
+  if (!isSupabaseConfigured) return;
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    const user = session?.user;
+    if (!user?.id || !user?.email) return;
+
+    const { data, error } = await supabase
+      .from('user_saved_products')
+      .select('product_id')
+      .eq('user_id', user.id);
+
+    if (error || !Array.isArray(data)) return;
+
+    const localIds = getTrackedStapleIds();
+    const cloudIds = data.map((r: { product_id: string }) => r.product_id);
+    const merged = Array.from(new Set([...localIds, ...cloudIds]));
+
+    localStorage.setItem(TRACKED_STAPLES_KEY, JSON.stringify(merged));
+    window.dispatchEvent(new CustomEvent('chuse_tracked_staples_updated', { detail: merged }));
+
+    // Push any locally tracked staples that were added before login
+    const cloudSet = new Set(cloudIds);
+    const unsynced = localIds.filter((id) => !cloudSet.has(id));
+    if (unsynced.length > 0) {
+      const { error: upsertError } = await supabase.from('user_saved_products').upsert(
+        unsynced.map((product_id) => ({
+          user_id: user.id,
+          email: user.email,
+          product_id,
+          email_alerts_enabled: true,
+          updated_at: new Date().toISOString(),
+        })),
+        { onConflict: 'user_id,product_id' }
+      );
+      if (upsertError) {
+        console.warn('[priceTiming] Hydration upsert notice:', upsertError.message);
+      }
+    }
+  } catch (err) {
+    console.warn('[priceTiming] Hydration notice:', err);
+  }
+}
+
+export function toggleTrackStaple(
+  productId: string,
+  meta?: { name?: string; currentPrice?: number }
+): boolean {
   try {
     const ids = getTrackedStapleIds();
     const exists = ids.includes(productId);
     const updated = exists ? ids.filter(id => id !== productId) : [...ids, productId];
     localStorage.setItem(TRACKED_STAPLES_KEY, JSON.stringify(updated));
-    // Trigger custom event so any component updates reactively
     window.dispatchEvent(new CustomEvent('chuse_tracked_staples_updated', { detail: updated }));
+    void syncSavedProductRow(productId, !exists, meta);
     return !exists;
   } catch {
     return false;

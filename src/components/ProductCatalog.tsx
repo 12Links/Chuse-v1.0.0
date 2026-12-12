@@ -178,10 +178,20 @@ export default function ProductCatalog({
     [loyaltyCards]
   );
 
-  const handleToggleTrack = useCallback((productId: string) => {
-    toggleTrackStaple(productId);
-    setTrackedIds(getTrackedStapleIds());
-  }, []);
+  const handleToggleTrack = useCallback(
+    (productId: string) => {
+      const product = products.find((p) => p.id === productId);
+      const validPrices = product?.prices.filter((pr) => pr.inStock && pr.price > 0) || [];
+      const lowestPrice =
+        validPrices.length > 0 ? Math.min(...validPrices.map((pr) => pr.price)) : undefined;
+      toggleTrackStaple(
+        productId,
+        product ? { name: product.name, currentPrice: lowestPrice } : undefined
+      );
+      setTrackedIds(getTrackedStapleIds());
+    },
+    [products]
+  );
 
   const timingAnalyses = useMemo(() => {
     const map = new Map<string, ReturnType<typeof analyzePriceTiming>>();

@@ -41,6 +41,7 @@ import {
   checkAndNotifyPriceDrops
 } from './lib/notificationService';
 import { useCatalogData } from './hooks/useCatalogData';
+import { hydrateTrackedStaplesFromSupabase } from './lib/priceTiming';
 import { useTheme } from './hooks/useTheme';
 import { triggerHaptic } from './lib/haptics';
 import { computeBestSplitSummary } from './features/basket/basketUtils';
@@ -1082,6 +1083,7 @@ export default function App() {
           preferredStoreLocation: meta.province || 'Gauteng'
         };
 
+        void hydrateTrackedStaplesFromSupabase();
         try {
           await loginUser(currentUser.id, currentUser.email || '');
           const backendProfile = await getCurrentUserProfile();
@@ -1133,3 +1135,4 @@ export default function App() {
     </Router>
   );
 }
+
