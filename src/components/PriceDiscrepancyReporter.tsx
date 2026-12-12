@@ -11,6 +11,7 @@ import {
 import { Product } from '../types';
 import { STORES } from '../data/catalog';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { fetchApi } from '../lib/api';
 
 interface DiscrepancyReport {
   id: string;
@@ -153,7 +154,7 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
 
     const loadRemoteReports = async () => {
       try {
-        const res = await fetch('/api/discrepancies');
+        const res = await fetchApi('/api/discrepancies');
         if (!isMounted || !res.ok) return;
 
         const payload = await res.json();
@@ -317,7 +318,7 @@ export default function PriceDiscrepancyReporter({ products }: PriceDiscrepancyR
       // Submit to live Express REST endpoint POST /api/discrepancies
       try {
         const { data: { session } } = await supabase.auth.getSession();
-        const apiRes = await fetch('/api/discrepancies', {
+        const apiRes = await fetchApi('/api/discrepancies', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

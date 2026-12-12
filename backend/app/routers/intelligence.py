@@ -338,8 +338,19 @@ async def _call_gemini(
     api_key: str,
     system_instruction: str,
     contents: List[Dict[str, Any]],
-) -> Optional[str]:
-    models_to_try = ["gemini-2.5-flash", "gemini-2.0-flash"]
+) -> Tuple[Optional[str], Optional[str]]:
+    configured_model = (os.getenv("GEMINI_MODEL") or "").strip()
+    models_to_try: List[str] = []
+    for candidate in [
+        configured_model,
+        "gemini-3.8-flash",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-2.5-flash",
+    ]:
+        if candidate and candidate not in models_to_try:
+            models_to_try.append(candidate)
+
     # Pass API key via header rather than query string to prevent URL/log leakage
     headers = {
         "Content-Type": "application/json",
@@ -352,7 +363,8 @@ async def _call_gemini(
         "generationConfig": {"temperature": 0.5, "maxOutputTokens": 900},
     }
 
-    async with httpx.AsyncClient(timeout=12.0) as client:
+    last_error = "model_unavailable"
+    async with httpx.AsyncClient(timeout=10.0) as client:
         for model in models_to_try:
             url = (
                 f"https://generativelanguage.googleapis.com/v1beta/models/"
@@ -361,20 +373,32 @@ async def _call_gemini(
             try:
                 resp = await client.post(url, json=body, headers=headers)
                 if resp.status_code != 200:
+                    last_error = f"http_{resp.status_code}"
+                    print(f"[Gemini Python] {model} failed with {last_error}")
+                    if resp.status_code in (401, 403):
+                        break
                     continue
                 data = resp.json()
                 candidates = data.get("candidates") or []
                 if not candidates:
+                    last_error = "empty_candidates"
                     continue
                 parts = candidates[0].get("content", {}).get("parts") or []
                 text = "".join(
                     p.get("text", "") for p in parts if isinstance(p, dict)
                 ).strip()
                 if text:
-                    return text
-            except Exception:
+                    return text, None
+                last_error = "empty_response"
+            except httpx.TimeoutException:
+                last_error = "timeout"
+                print(f"[Gemini Python] {model} timed out")
                 continue
-    return None
+            except Exception as exc:
+                last_error = type(exc).__name__
+                print(f"[Gemini Python] {model} exception: {last_error}")
+                continue
+    return None, last_error
 
 
 @router.post("/sku/fuzzy-match")
@@ -501,7 +525,7 @@ async def meal_and_basket_planner(payload: MealPlannerRequest):
                 contents.append({"role": role, "parts": [{"text": h.text.strip()[:1500]}]})
         contents.append({"role": "user", "parts": [{"text": user_context_message}]})
 
-        ai_text = await _call_gemini(api_key, system_instruction, contents)
+        ai_text, gemini_err = await _call_gemini(api_key, system_instruction, contents)
         if ai_text:
             return {
                 "reply": ai_text,
@@ -510,11 +534,21 @@ async def meal_and_basket_planner(payload: MealPlannerRequest):
                 "basketSummary": summary,
             }
 
+        fallback_reply = _build_deterministic_reply(payload, summary)
+        return {
+            "reply": fallback_reply,
+            "text": fallback_reply,
+            "source": "deterministic-fallback",
+            "fallbackReason": gemini_err or "model_unavailable",
+            "basketSummary": summary,
+        }
+
     fallback_reply = _build_deterministic_reply(payload, summary)
     return {
         "reply": fallback_reply,
         "text": fallback_reply,
         "source": "deterministic-fallback",
+        "fallbackReason": "missing_api_key",
         "basketSummary": summary,
     }
 

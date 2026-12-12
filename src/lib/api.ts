@@ -2,7 +2,7 @@ import { supabase, isSupabaseConfigured } from './supabase';
 
 export const PRODUCTION_APP_URL = 'https://chuse-chi.vercel.app';
 
-function resolveApiBaseUrl(): string {
+export function resolveApiBaseUrl(): string {
   const envBase = (import.meta as any)?.env?.VITE_API_BASE_URL;
   if (typeof envBase === 'string' && envBase.trim()) {
     return envBase.trim().replace(/\/+$/, '');
@@ -22,6 +22,33 @@ function resolveApiBaseUrl(): string {
 }
 
 const API_BASE_URL = resolveApiBaseUrl();
+
+/**
+ * Fetch an API endpoint with automatic Capacitor / production Vercel fallback.
+ */
+export async function fetchApi(
+  endpoint: string,
+  options: RequestInit = {}
+): Promise<Response> {
+  const target = `${API_BASE_URL}${endpoint}`;
+  let response: Response | null = null;
+  try {
+    response = await fetch(target, options);
+  } catch (err) {
+    if (API_BASE_URL) throw err;
+  }
+
+  if (
+    !API_BASE_URL &&
+    (!response ||
+      !response.ok ||
+      response.headers.get('content-type')?.includes('text/html'))
+  ) {
+    return fetch(`${PRODUCTION_APP_URL}${endpoint}`, options);
+  }
+
+  return response as Response;
+}
 
 /**
  * Make an authenticated request to the backend API with Supabase access token

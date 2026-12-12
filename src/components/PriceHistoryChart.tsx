@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import { TrendingUp, Tag } from 'lucide-react';
 import { Product, StoreId } from '../types';
+import { fetchApi } from '../lib/api';
 
 // Canonical 7 SA supermarkets mapped with distinct brand colors
 const STORES_MAP: Record<StoreId, { name: string; color: string }> = {
@@ -158,7 +159,7 @@ export const PriceHistoryChart: React.FC<PriceHistoryChartProps> = ({ product })
 
     const fetchLiveHistory = async () => {
       try {
-        const res = await fetch(
+        const res = await fetchApi(
           `/api/prices/history/${encodeURIComponent(product.id)}?days=30`
         );
         if (!isMounted || !res.ok) return;
