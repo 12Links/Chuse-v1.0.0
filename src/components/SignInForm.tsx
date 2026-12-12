@@ -3,11 +3,12 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
-import { ArrowRight, Mail, Lock, Eye, EyeOff, Loader2, KeyRound } from 'lucide-react';
+import { ArrowRight, Mail, Lock, Eye, EyeOff, Loader2, KeyRound, LifeBuoy } from 'lucide-react';
 import { UserProfile } from '../types';
 import { supabase } from '../lib/supabase';
 import { useNavigate } from 'react-router-dom';
 import { SAMSUNG_EASE } from '../lib/motion';
+import { HelpSupportModal } from './HelpSupportModal';
 
 interface SignInFormProps {
   onToggleForm: () => void;
@@ -24,6 +25,7 @@ export function SignInForm({ onToggleForm, setUser }: SignInFormProps) {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
   const navigate = useNavigate();
 
   const finalizeSession = (user: any, _session: any) => {
@@ -456,6 +458,15 @@ export function SignInForm({ onToggleForm, setUser }: SignInFormProps) {
 
         <button
           type="button"
+          onClick={() => setIsHelpOpen(true)}
+          className="w-full min-h-[38px] px-4 rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-muted)] transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
+        >
+          <LifeBuoy className="w-3.5 h-3.5" />
+          <span>Having trouble signing in? Contact Support</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => navigate('/')}
           className="w-full min-h-[40px] px-4 rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-muted)] transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
         >
@@ -463,6 +474,14 @@ export function SignInForm({ onToggleForm, setUser }: SignInFormProps) {
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
+
+      <HelpSupportModal
+        open={isHelpOpen}
+        onClose={() => setIsHelpOpen(false)}
+        defaultEmail={email}
+        defaultCategory="login_help"
+        isSignedIn={false}
+      />
     </div>
   );
 }

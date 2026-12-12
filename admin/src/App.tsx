@@ -13,9 +13,10 @@ import {
   Bell,
   UserCog,
   Activity,
+  LifeBuoy,
 } from 'lucide-react';
 import { supabase } from './lib/supabase';
-import { fetchAdminMe, fetchAuditLogs, fetchCustomers } from './lib/adminApi';
+import { fetchAdminMe, fetchAuditLogs, fetchCustomers, fetchSupportTickets } from './lib/adminApi';
 import type { AdminProfile, AuditLogEntry, CustomerListItem, DirectoryStats } from './types';
 import { AdminLogin } from './components/AdminLogin';
 import { CustomerDrawer } from './components/CustomerDrawer';
@@ -25,9 +26,11 @@ import { CatalogEditorView } from './components/CatalogEditorView';
 import { WatchlistsView } from './components/WatchlistsView';
 import { TeamManagementView } from './components/TeamManagementView';
 import { PlatformHealthView } from './components/PlatformHealthView';
+import { SupportTicketsView } from './components/SupportTicketsView';
 
 type AdminTab =
   | 'customers'
+  | 'tickets'
   | 'discrepancies'
   | 'catalog'
   | 'watchlists'
@@ -53,6 +56,7 @@ export default function App() {
 
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
+  const [openTicketCount, setOpenTicketCount] = useState(0);
 
   const verifyAdminSession = useCallback(async () => {
     setCheckingAuth(true);
@@ -109,6 +113,9 @@ export default function App() {
   useEffect(() => {
     if (!admin) return;
     void loadCustomers(search);
+    void fetchSupportTickets('open')
+      .then((res) => setOpenTicketCount(res.counts.open))
+      .catch(() => {});
   }, [admin, loadCustomers]);
 
   useEffect(() => {
@@ -135,12 +142,18 @@ export default function App() {
     return <AdminLogin authError={authError} onSignedIn={() => void verifyAdminSession()} />;
   }
 
-  const navItems: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  const navItems: Array<{
+    id: AdminTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: number;
+  }> = [
     { id: 'customers', label: 'Customers', icon: Users },
+    { id: 'tickets', label: 'Support Tickets', icon: LifeBuoy, badge: openTicketCount },
     { id: 'discrepancies', label: 'Discrepancies', icon: Flag },
     { id: 'catalog', label: 'Catalog', icon: Tag },
     { id: 'watchlists', label: 'Price Alerts', icon: Bell },
-    { id: 'team', label: 'Admin Team', icon: UserCog },
+    { id: 'team', label: 'Admin Staff', icon: UserCog },
     { id: 'health', label: 'Health', icon: Activity },
     { id: 'audit', label: 'Audit Log', icon: History },
   ];
@@ -194,6 +207,15 @@ export default function App() {
                 >
                   <Icon className="w-3.5 h-3.5" />
                   {item.label}
+                  {typeof item.badge === 'number' && item.badge > 0 && (
+                    <span
+                      className={`ml-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full tabular-nums ${
+                        active ? 'bg-[#FFE600] text-[#0A0A0A]' : 'bg-amber-100 text-amber-900'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -290,14 +312,7 @@ export default function App() {
                           className="hover:bg-slate-50/80 cursor-pointer transition-colors"
                         >
                           <td className="px-5 py-3.5">
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold text-slate-900">{c.displayName}</span>
-                              {c.adminRole && (
-                                <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-900 text-white">
-                                  {c.adminRole}
-                                </span>
-                              )}
-                            </div>
+                            <span className="font-semibold text-slate-900">{c.displayName}</span>
                             <p className="text-slate-500 mt-0.5">{c.email}</p>
                           </td>
                           <td className="px-5 py-3.5 text-slate-600">{c.province}</td>
@@ -338,6 +353,12 @@ export default function App() {
           </>
         )}
 
+        {view === 'tickets' && (
+          <SupportTicketsView
+            onOpenCustomerDrawer={(customerId) => setSelectedUserId(customerId)}
+            onOpenCountChange={setOpenTicketCount}
+          />
+        )}
         {view === 'discrepancies' && <DiscrepanciesView />}
         {view === 'catalog' && <CatalogEditorView adminRole={admin.role} />}
         {view === 'watchlists' && <WatchlistsView defaultTestEmail={admin.email} />}

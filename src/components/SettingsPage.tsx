@@ -11,8 +11,10 @@ import {
   Loader2,
   Camera,
   LogOut,
+  LifeBuoy,
 } from 'lucide-react';
 import { SafeAvatar } from './ui/SafeAvatar';
+import { HelpSupportModal } from './HelpSupportModal';
 import {
   UserProfile,
   Product,
@@ -145,6 +147,7 @@ export default function SettingsPage({
   const [isScanningBarcode, setIsScanningBarcode] = useState(false);
   const [scannerStatus, setScannerStatus] = useState('');
   const [isTillWalletOpen, setIsTillWalletOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   const [preferredStores, setPreferredStores] = useState<Record<StoreId, boolean>>(
     user?.preferences?.preferredStores || {
@@ -819,6 +822,14 @@ export default function SettingsPage({
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setIsHelpOpen(true)}
+            className="min-h-[36px] px-3.5 rounded-full text-xs whitespace-nowrap inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 border border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)]"
+          >
+            <LifeBuoy className="w-3.5 h-3.5" />
+            <span>Help &amp; Support</span>
+          </button>
         </nav>
 
         {/* Desktop Sidebar Navigation */}
@@ -844,6 +855,16 @@ export default function SettingsPage({
               );
             })}
           </nav>
+          <div className="pt-2 mt-2 border-t border-[var(--border-subtle)]">
+            <button
+              type="button"
+              onClick={() => setIsHelpOpen(true)}
+              className="w-full px-3 py-2.5 rounded-xl text-xs flex items-center gap-2.5 text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] font-medium transition-colors cursor-pointer text-left"
+            >
+              <LifeBuoy className="w-4 h-4 shrink-0" />
+              <span>Help &amp; Support</span>
+            </button>
+          </div>
         </aside>
 
         {/* Main Active Panel */}
@@ -989,6 +1010,15 @@ export default function SettingsPage({
         onClose={() => setIsTillWalletOpen(false)}
         programs={verifiedProgramsWithBarcodes}
         loyaltyCardDetails={loyaltyCardDetails}
+      />
+
+      <HelpSupportModal
+        open={isHelpOpen}
+        onClose={() => setIsHelpOpen(false)}
+        defaultEmail={user?.email || ''}
+        defaultName={user?.displayName || ''}
+        defaultCategory="personal_details"
+        isSignedIn={Boolean(user && !user.isGuest)}
       />
     </div>
   );
