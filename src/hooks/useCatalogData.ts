@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Product } from '../types';
 import { FALLBACK_PRODUCTS } from '../data/fallbackProducts';
 
@@ -65,17 +65,26 @@ export function useCatalogData() {
   const [isSearchingRealTime, setIsSearchingRealTime] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
 
-  const saveProducts = useCallback((updated: Product[]) => {
-    setProducts(updated);
+  const persistPopularCache = useCallback((updated: Product[]) => {
     try {
       // Cache only popular/core staples (up to 600 items) so mobile localStorage never hits 5MB quota
       const compactSample = updated.filter((p) => p.isPopular).slice(0, 600);
-      localStorage.setItem(CACHE_KEY, JSON.stringify(compactSample));
-      localStorage.setItem(CACHE_TS_KEY, String(Date.now()));
+      if (compactSample.length > 0) {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(compactSample));
+        localStorage.setItem(CACHE_TS_KEY, String(Date.now()));
+      }
     } catch {
       // Ignore storage quota errors
     }
   }, []);
+
+  const saveProducts = useCallback(
+    (updated: Product[]) => {
+      setProducts(updated);
+      persistPopularCache(updated);
+    },
+    [persistPopularCache]
+  );
 
   useEffect(() => {
     let active = true;
@@ -97,7 +106,7 @@ export function useCatalogData() {
               priorityEntries.map(async (entry) => {
                 try {
                   const res = await fetch(entry.file);
-                  if (!res.ok) return [];
+                  if (!res.ok || res.headers.get('content-type')?.includes('text/html')) return [];
                   const items = await res.json();
                   return Array.isArray(items) ? (items as Product[]) : [];
                 } catch {
@@ -111,7 +120,7 @@ export function useCatalogData() {
               loadedFromShards = true;
               setProducts(baseCatalog);
               setIsLoadingCatalog(false);
-              saveProducts(baseCatalog);
+              persistPopularCache(baseCatalog);
             }
 
             // Stream remaining category shards in batches of 3 so UI stays 60fps responsive
@@ -122,7 +131,7 @@ export function useCatalogData() {
                 batch.map(async (entry) => {
                   try {
                     const res = await fetch(entry.file);
-                    if (!res.ok) return [];
+                    if (!res.ok || res.headers.get('content-type')?.includes('text/html')) return [];
                     const items = await res.json();
                     return Array.isArray(items) ? (items as Product[]) : [];
                   } catch {
@@ -133,7 +142,7 @@ export function useCatalogData() {
               const batchFlat = batchResults.flat();
               if (batchFlat.length > 0 && active) {
                 baseCatalog = mergeUniqueProducts(baseCatalog, batchFlat);
-                setProducts(baseCatalog);
+                setProducts((prev) => mergeUniqueProducts(prev, batchFlat));
               }
             }
           }
@@ -198,7 +207,7 @@ export function useCatalogData() {
     return () => {
       active = false;
     };
-  }, [saveProducts]);
+  }, [persistPopularCache]);
 
   const searchRealStorePricing = useCallback(
     async (query: string) => {

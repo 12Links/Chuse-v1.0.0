@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import {
   BrowserRouter as Router,
   Routes,
@@ -271,7 +271,7 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
           applyResolvedLocation(resolved);
         })
         .catch(() => {
-          // Permission denied or GPS unavailable â€” keep saved or default location
+          // Permission denied or GPS unavailable — keep saved or default location
         });
     }
 
@@ -509,7 +509,7 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
                       transition={{ duration: 0.2, ease: SAMSUNG_EASE }}
                       className="inline-flex items-center gap-1 text-[var(--text-secondary)] font-medium shrink-0"
                     >
-·{' '}
+                      ·{' '}
                       {fulfillmentSettings.mode === 'deliveryApp' ? 'Delivery' : 'In-Store'}
                     </motion.span>
                   </AnimatePresence>
@@ -819,21 +819,21 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
             <span className="font-bold font-display text-[var(--text-primary)] text-sm">
               chuse<span className="text-[#FFE600]">.</span>
             </span>{' '}
-            â€” South African Multi-Supermarket Price Comparison
+            — South African Multi-Supermarket Price Comparison
           </div>
           <div className="flex gap-3 sm:gap-4 flex-wrap justify-center text-xs">
             <span>Checkers Sixty60</span>
-            <span>â€¢</span>
+            <span>•</span>
             <span>Pick n Pay ASAP!</span>
-            <span>â€¢</span>
+            <span>•</span>
             <span>Woolworths</span>
-            <span>â€¢</span>
+            <span>•</span>
             <span>Shoprite</span>
-            <span>â€¢</span>
+            <span>•</span>
             <span>SPAR</span>
-            <span>â€¢</span>
+            <span>•</span>
             <span>Boxer</span>
-            <span>â€¢</span>
+            <span>•</span>
             <span>Food Lover's</span>
           </div>
         </footer>
@@ -1083,9 +1083,9 @@ export default function App() {
           preferredStoreLocation: meta.province || 'Gauteng'
         };
 
+        void hydrateTrackedStaplesFromSupabase();
         try {
           await loginUser(currentUser.id, currentUser.email || '');
-          void hydrateTrackedStaplesFromSupabase();
           const backendProfile = await getCurrentUserProfile();
           const userProfile: UserProfile = {
             displayName: backendProfile?.displayName || fallbackProfile.displayName,

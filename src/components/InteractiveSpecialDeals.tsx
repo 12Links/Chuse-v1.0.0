@@ -417,7 +417,13 @@ export default function InteractiveSpecialDeals({
             analysis={analyzePriceTiming(inspectProduct)}
             isTracked={trackedIds.includes(inspectProduct.id)}
             onToggleTrack={(prodId) => {
-              toggleTrackStaple(prodId);
+              const validPrices = inspectProduct.prices.filter((pr) => pr.inStock && pr.price > 0);
+              const lowestPrice =
+                validPrices.length > 0 ? Math.min(...validPrices.map((pr) => pr.price)) : undefined;
+              toggleTrackStaple(prodId, {
+                name: inspectProduct.name,
+                currentPrice: lowestPrice,
+              });
               setTrackedIds(getTrackedStapleIds());
             }}
           />

@@ -1,11 +1,12 @@
-﻿import fs from 'fs';
+import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 
-const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const RESEND_API_KEY = process.env.RESEND_API_KEY;
-const FROM_EMAIL = process.env.ALERT_FROM_EMAIL || 'Chuse Price Alerts <alerts@chuse.co.za>';
-const APP_URL = process.env.APP_URL || 'https://chuse-chi.vercel.app';
+const SUPABASE_URL = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim().replace(/\/$/, '');
+const SUPABASE_SERVICE_ROLE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+const RESEND_API_KEY = (process.env.RESEND_API_KEY || '').trim();
+const FROM_EMAIL = (process.env.ALERT_FROM_EMAIL || '').trim() || 'Chuse Price Alerts <alerts@chuse.co.za>';
+const APP_URL = ((process.env.APP_URL || '').trim() || 'https://chuse-chi.vercel.app').replace(/\/$/, '');
 
 const STORE_LABELS = {
   checkers: 'Checkers',
@@ -17,10 +18,35 @@ const STORE_LABELS = {
   boxer: 'Boxer Superstores',
 };
 
-function getLowestOffer(product) {
+export function getLowestOffer(product) {
   if (!product || !product.prices) return null;
   let best = null;
+
+  if (Array.isArray(product.prices)) {
+    for (const entry of product.prices) {
+      if (!entry || entry.inStock === false) continue;
+      const storeId = String(entry.storeId || '').trim();
+      const price = Number(entry.price);
+      if (!storeId || !Number.isFinite(price) || price <= 0) continue;
+      if (!best || price < best.price) {
+        best = {
+          storeId,
+          storeName: STORE_LABELS[storeId] || storeId,
+          price,
+          promoBadge:
+            entry.promoType ||
+            entry.promoBadge ||
+            (entry.onSpecial ? entry.specialDetail : '') ||
+            entry.promoDetail ||
+            '',
+        };
+      }
+    }
+    return best;
+  }
+
   for (const [storeId, entry] of Object.entries(product.prices)) {
+    if (entry && typeof entry === 'object' && entry.inStock === false) continue;
     const price = typeof entry === 'number' ? entry : Number(entry?.price);
     if (!Number.isFinite(price) || price <= 0) continue;
     if (!best || price < best.price) {
@@ -28,7 +54,10 @@ function getLowestOffer(product) {
         storeId,
         storeName: STORE_LABELS[storeId] || storeId,
         price,
-        promoBadge: typeof entry === 'object' ? entry?.promoBadge || entry?.promoDetail || '' : '',
+        promoBadge:
+          typeof entry === 'object'
+            ? entry?.promoType || entry?.promoBadge || entry?.specialDetail || entry?.promoDetail || ''
+            : '',
       };
     }
   }
@@ -75,7 +104,7 @@ function buildDigestHtml(drops) {
     </p>
     <table style="width:100%;border-collapse:collapse;">${rows}</table>
     <div style="margin-top:24px;text-align:center;">
-      <a href="${APP_URL}/lists" style="display:inline-block;background:#FFE600;color:#111827;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:10px;font-size:14px;">
+      <a href="${escapeHtml(APP_URL)}/lists" style="display:inline-block;background:#FFE600;color:#111827;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:10px;font-size:14px;">
         Compare Basket Split in Chuse
       </a>
     </div>
@@ -96,7 +125,7 @@ async function main() {
   const productMap = new Map(catalog.map((p) => [p.id, p]));
 
   // Fetch active saved items from Supabase REST API
-  const queryUrl = `${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/user_saved_products?email_alerts_enabled=eq.true&select=id,user_id,email,product_id,product_name,last_known_price,target_price`;
+  const queryUrl = `${SUPABASE_URL}/rest/v1/user_saved_products?email_alerts_enabled=eq.true&select=id,user_id,email,product_id,product_name,last_known_price,target_price`;
   const res = await fetch(queryUrl, {
     headers: {
       apikey: SUPABASE_SERVICE_ROLE_KEY,
@@ -128,7 +157,11 @@ async function main() {
 
     // Initialize baseline price if first time tracked
     if (!Number.isFinite(prevPrice) || prevPrice <= 0) {
-      baselineUpdates.push({ id: row.id, last_known_price: best.price });
+      baselineUpdates.push({
+        id: row.id,
+        last_known_price: best.price,
+        ...(!row.product_name && product.name ? { product_name: product.name } : {}),
+      });
       continue;
     }
 
@@ -190,9 +223,10 @@ async function main() {
   }
 
   // Persist updated baselines back to Supabase
+  let updatedCount = 0;
   for (const upd of baselineUpdates) {
-    const patchUrl = `${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/user_saved_products?id=eq.${encodeURIComponent(upd.id)}`;
-    await fetch(patchUrl, {
+    const patchUrl = `${SUPABASE_URL}/rest/v1/user_saved_products?id=eq.${encodeURIComponent(upd.id)}`;
+    const patchRes = await fetch(patchUrl, {
       method: 'PATCH',
       headers: {
         apikey: SUPABASE_SERVICE_ROLE_KEY,
@@ -202,16 +236,25 @@ async function main() {
       },
       body: JSON.stringify({
         last_known_price: upd.last_known_price,
+        ...(upd.product_name ? { product_name: upd.product_name } : {}),
         ...(upd.last_notified_at ? { last_notified_at: upd.last_notified_at } : {}),
         updated_at: new Date().toISOString(),
       }),
     });
+
+    if (patchRes.ok) {
+      updatedCount++;
+    } else {
+      console.error(`Failed to update baseline for row ${upd.id} (${patchRes.status}): ${await patchRes.text()}`);
+    }
   }
 
-  console.log(`Price-drop check complete. Sent ${sentCount} digest email(s), updated ${baselineUpdates.length} baseline(s).`);
+  console.log(`Price-drop check complete. Sent ${sentCount} digest email(s), updated ${updatedCount}/${baselineUpdates.length} baseline(s).`);
 }
 
-main().catch((err) => {
-  console.error('send_price_drop_emails failed:', err);
-  process.exit(1);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
+  main().catch((err) => {
+    console.error('send_price_drop_emails failed:', err);
+    process.exit(1);
+  });
+}
