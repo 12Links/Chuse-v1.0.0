@@ -1,61 +1,70 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import JsBarcode from 'jsbarcode';
+import { LOYALTY_CARD_RULES, LoyaltyRetailerId } from '../../lib/loyaltyCards';
 
 interface LoyaltyBarcodePreviewProps {
   code: string;
+  retailerId?: LoyaltyRetailerId;
   large?: boolean;
 }
 
-const DIGIT_PATTERNS = [
-  '0001101', '0011001', '0010011', '0111101', '0100011',
-  '0110001', '0101111', '0111011', '0110111', '0001011',
-];
-
-export function LoyaltyBarcodePreview({ code, large = false }: LoyaltyBarcodePreviewProps) {
+export function LoyaltyBarcodePreview({
+  code,
+  retailerId,
+  large = false,
+}: LoyaltyBarcodePreviewProps) {
+  const svgRef = useRef<SVGSVGElement | null>(null);
   const digits = code.replace(/[^0-9]/g, '') || '6001234567890';
 
-  let bitStream = '101';
-  const mid = Math.floor(digits.length / 2);
-  for (let i = 0; i < digits.length; i++) {
-    if (i === mid) bitStream += '01010';
-    const d = Number(digits[i]) || 0;
-    bitStream += DIGIT_PATTERNS[d % 10];
-  }
-  bitStream += '101';
+  const rule = retailerId ? LOYALTY_CARD_RULES[retailerId] : undefined;
+  const format =
+    rule?.symbology ||
+    (digits.length === 13 && digits.startsWith('889') ? 'EAN13' : 'CODE128');
 
-  const moduleWidth = 2;
-  const quietZone = 16;
-  const totalWidth = quietZone * 2 + bitStream.length * moduleWidth;
-  const barHeight = large ? 76 : 52;
+  const formattedText = rule
+    ? rule.formatDisplay(digits)
+    : digits.replace(/(.{4})/g, '$1 ').trim();
+
+  useEffect(() => {
+    if (!svgRef.current) return;
+    try {
+      JsBarcode(svgRef.current, digits, {
+        format,
+        lineColor: '#000000',
+        background: '#ffffff',
+        width: large ? 2.2 : 1.8,
+        height: large ? 76 : 52,
+        displayValue: false,
+        margin: 8,
+      });
+    } catch {
+      // Fallback to CODE128 if an incomplete manual entry fails EAN-13 checksum
+      JsBarcode(svgRef.current, digits, {
+        format: 'CODE128',
+        lineColor: '#000000',
+        background: '#ffffff',
+        width: large ? 2.2 : 1.8,
+        height: large ? 76 : 52,
+        displayValue: false,
+        margin: 8,
+      });
+    }
+  }, [digits, format, large]);
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col items-center space-y-2.5 shadow-xs">
+    <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col items-center space-y-2 shadow-xs">
       <svg
-        viewBox={`0 0 ${totalWidth} ${barHeight + 8}`}
+        ref={svgRef}
         className={large ? 'w-full max-w-[340px] h-24' : 'w-full max-w-[260px] h-16'}
         role="img"
         aria-label="Scannable loyalty till barcode"
-        shapeRendering="crispEdges"
-      >
-        <rect x="0" y="0" width={totalWidth} height={barHeight + 8} fill="#ffffff" />
-        {bitStream.split('').map((bit, idx) =>
-          bit === '1' ? (
-            <rect
-              key={idx}
-              x={quietZone + idx * moduleWidth}
-              y="4"
-              width={moduleWidth}
-              height={barHeight}
-              fill="#000000"
-            />
-          ) : null
-        )}
-      </svg>
+      />
       <span
-        className={`font-mono font-extrabold tracking-[0.2em] text-slate-950 select-all tabular-nums ${
+        className={`font-mono font-extrabold tracking-[0.18em] text-slate-950 select-all tabular-nums ${
           large ? 'text-base' : 'text-xs'
         }`}
       >
-        {digits.replace(/(.{4})/g, '$1 ').trim()}
+        {formattedText}
       </span>
     </div>
   );
