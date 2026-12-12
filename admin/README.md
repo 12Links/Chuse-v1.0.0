@@ -3,7 +3,7 @@
 Standalone internal administration & customer support portal for Chuse. Kept in its own `admin/` workspace so zero admin code is ever bundled into the consumer web app or Android APK.
 
 ## Features
-- **Strict Admin RBAC**: Sign in with Supabase Auth; every API request is verified server-side against `public.admin_users`.
+- **Passwordless Admin RBAC**: Sign in with a 6-digit email one-time code (defaults to `info@12links.co.za`); every API request is verified server-side against `public.admin_users`.
 - **Password Reset**: Send standard Supabase password-reset emails or generate one-time recovery links for customers.
 - **Login Assistance**: Manually confirm unverified emails, generate one-time magic sign-in links, or force sign-out stuck sessions across devices.
 - **Locked Personal Detail Edits**: Update primary email (synced across `auth.users`, `public.profiles`, and `public.user_saved_products`), phone number, display name, province, loyalty card verification overrides, and account suspension status.
