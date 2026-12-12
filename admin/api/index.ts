@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
@@ -95,6 +96,75 @@ function normalizePhone(raw: unknown): string {
     return cleaned;
   }
   return '';
+}
+
+function getChallengeSecret(): string {
+  return SUPABASE_SERVICE_ROLE_KEY || 'chuse-admin-ephemeral-secret';
+}
+
+function signEmailChangeChallenge(payload: {
+  userId: string;
+  newEmail: string;
+  code: string;
+  exp: number;
+}): string {
+  const codeHash = crypto
+    .createHmac('sha256', getChallengeSecret())
+    .update(`${payload.userId}:${payload.newEmail}:${payload.code}`)
+    .digest('hex');
+  const body = Buffer.from(
+    JSON.stringify({
+      userId: payload.userId,
+      newEmail: payload.newEmail,
+      codeHash,
+      exp: payload.exp,
+    })
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', getChallengeSecret()).update(body).digest('base64url');
+  return `${body}.${sig}`;
+}
+
+function verifyEmailChangeChallenge(
+  token: string,
+  userId: string,
+  newEmail: string,
+  code: string
+): { valid: boolean; error?: string } {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 2) return { valid: false, error: 'Invalid verification token.' };
+  const [body, sig] = parts;
+  const expectedSig = crypto
+    .createHmac('sha256', getChallengeSecret())
+    .update(body)
+    .digest('base64url');
+
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return { valid: false, error: 'Verification session signature mismatch.' };
+  }
+
+  try {
+    const parsed = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+    if (typeof parsed.exp !== 'number' || parsed.exp < Date.now()) {
+      return { valid: false, error: 'Verification code expired. Please send a new code.' };
+    }
+    if (parsed.userId !== userId || parsed.newEmail !== newEmail) {
+      return { valid: false, error: 'Verification code does not match this email change request.' };
+    }
+    const candidateHash = crypto
+      .createHmac('sha256', getChallengeSecret())
+      .update(`${userId}:${newEmail}:${code}`)
+      .digest('hex');
+    const a = Buffer.from(String(parsed.codeHash || ''));
+    const b = Buffer.from(candidateHash);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return { valid: false, error: 'Incorrect 6-digit verification code.' };
+    }
+    return { valid: true };
+  } catch {
+    return { valid: false, error: 'Malformed verification token.' };
+  }
 }
 
 function isUserBanned(user: any): boolean {
@@ -693,29 +763,31 @@ app.patch('/api/admin/users/:id/details', sensitiveActionLimiter, async (req, re
     const metadataPatch: Record<string, any> = { ...(u.user_metadata || {}) };
     const changes: Record<string, { before: unknown; after: unknown }> = {};
 
-    // 1. Primary Email & Display Name are strictly immutable once an account is created
+    // 1. Primary Email changes MUST go through the verified 6-digit code flow
     if (
       typeof req.body?.email === 'string' &&
       req.body.email.trim().toLowerCase() !== (u.email || '').toLowerCase()
     ) {
       res.status(400).json({
-        error: 'Primary email is locked once an account is created and cannot be changed.',
+        error: 'Changing customer email requires sending and verifying a 6-digit code to the new email.',
       });
       return;
     }
 
-    if (
-      typeof req.body?.displayName === 'string' &&
-      sanitizeText(req.body.displayName, 80) !==
-        (existingProfile?.display_name ||
-          u.user_metadata?.displayName ||
-          u.user_metadata?.full_name ||
-          '')
-    ) {
-      res.status(400).json({
-        error: 'Customer name is locked once an account is created and cannot be changed.',
-      });
-      return;
+    // 2. Display Name (editable by admin, locked on client)
+    if (typeof req.body?.displayName === 'string') {
+      const nextName = sanitizeText(req.body.displayName, 80);
+      const currentName =
+        existingProfile?.display_name ||
+        u.user_metadata?.displayName ||
+        u.user_metadata?.full_name ||
+        '';
+      if (nextName && nextName !== currentName) {
+        profileUpdate.display_name = nextName;
+        metadataPatch.displayName = nextName;
+        authUpdate.user_metadata = metadataPatch;
+        changes.displayName = { before: currentName, after: nextName };
+      }
     }
 
     // 2. Phone number (locked on client side, editable by admin)
@@ -843,6 +915,185 @@ app.patch('/api/admin/users/:id/details', sensitiveActionLimiter, async (req, re
   } catch (err: any) {
     console.error('[PATCH /api/admin/users/:id/details]', err?.message || err);
     res.status(500).json({ error: 'Failed to update customer details.' });
+  }
+});
+
+// POST /api/admin/users/:id/email-change/request — send 6-digit verification code to new email
+app.post('/api/admin/users/:id/email-change/request', sensitiveActionLimiter, async (req, res) => {
+  const userId = String(req.params.id || '').trim();
+  const newEmail = String(req.body?.newEmail || '').trim().toLowerCase();
+  const reason = sanitizeText(req.body?.reason, 300);
+
+  if (!EMAIL_RE.test(newEmail) || newEmail.length > 254) {
+    res.status(400).json({ error: 'Please enter a valid new email address.' });
+    return;
+  }
+
+  if (!RESEND_API_KEY) {
+    res.status(503).json({
+      error: 'RESEND_API_KEY must be configured in Vercel to verify new customer email addresses.',
+    });
+    return;
+  }
+
+  try {
+    const { data: authRes, error: authErr } = await supabaseAdmin!.auth.admin.getUserById(userId);
+    const u = authRes?.user;
+    if (authErr || !u) {
+      res.status(404).json({ error: 'Customer not found.' });
+      return;
+    }
+
+    if (newEmail === (u.email || '').toLowerCase()) {
+      res.status(400).json({ error: 'The new email address is the same as the current email.' });
+      return;
+    }
+
+    // Ensure no other account already uses newEmail
+    const { data: existingList } = await supabaseAdmin!.auth.admin.listUsers({ page: 1, perPage: 200 });
+    const collision = (existingList?.users || []).find(
+      (other) => other.id !== userId && (other.email || '').toLowerCase() === newEmail
+    );
+    if (collision) {
+      res.status(409).json({ error: 'That email address is already registered to another account.' });
+      return;
+    }
+
+    const code = String(crypto.randomInt(100000, 1000000));
+    const expiresAt = Date.now() + 10 * 60 * 1000;
+    const verificationToken = signEmailChangeChallenge({ userId, newEmail, code, exp: expiresAt });
+
+    const mailRes = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: ALERT_FROM_EMAIL.replace('Price Alerts', 'Support'),
+        reply_to: 'info@12links.co.za',
+        to: [newEmail],
+        subject: `Verify your new Chuse email address — Code ${code}`,
+        html: `
+          <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#ffffff;color:#111827;">
+            <div style="font-size:22px;font-weight:900;letter-spacing:-0.5px;margin-bottom:14px;">
+              chuse<span style="color:#eab308;">.</span>
+              <span style="font-size:12px;color:#6b7280;font-weight:500;margin-left:8px;">Email Change Verification</span>
+            </div>
+            <p style="font-size:14px;color:#1f2937;line-height:1.5;margin:0 0 14px;">
+              Chuse Customer Support is updating the email address on your account to <strong>${escapeHtml(newEmail)}</strong>.
+              Share this 6-digit verification code with your support agent to confirm this email address:
+            </p>
+            <div style="font-size:30px;font-weight:800;letter-spacing:8px;text-align:center;padding:16px;border-radius:12px;background:#f8f9fa;border:1px solid #e5e7eb;color:#0a0a0a;font-family:monospace;">
+              ${code}
+            </div>
+            <p style="font-size:12px;color:#6b7280;margin-top:16px;">
+              This code expires in 10 minutes. If you did not request an email change with Chuse Support, you can ignore this email.
+            </p>
+          </div>`,
+      }),
+    });
+
+    if (!mailRes.ok) {
+      const errText = await mailRes.text();
+      res.status(502).json({
+        error: `Could not send verification email via Resend (${mailRes.status}): ${errText.slice(0, 140)}`,
+      });
+      return;
+    }
+
+    await writeAuditLog({
+      actor: req.adminActor!,
+      targetUserId: userId,
+      targetEmail: u.email,
+      action: 'email_change_code_sent',
+      reason,
+      changes: { currentEmail: u.email, pendingNewEmail: newEmail },
+    });
+
+    res.json({
+      success: true,
+      verificationToken,
+      newEmail,
+      expiresInMinutes: 10,
+      message: `6-digit verification code sent to ${newEmail}. Ask the customer for the code to complete the change.`,
+    });
+  } catch (err: any) {
+    console.error('[POST /api/admin/users/:id/email-change/request]', err?.message || err);
+    res.status(500).json({ error: 'Failed to send verification code to new email.' });
+  }
+});
+
+// POST /api/admin/users/:id/email-change/confirm — verify 6-digit code & commit email change
+app.post('/api/admin/users/:id/email-change/confirm', sensitiveActionLimiter, async (req, res) => {
+  const userId = String(req.params.id || '').trim();
+  const newEmail = String(req.body?.newEmail || '').trim().toLowerCase();
+  const code = String(req.body?.code || '').replace(/[^0-9]/g, '');
+  const verificationToken = String(req.body?.verificationToken || '').trim();
+  const reason = sanitizeText(req.body?.reason, 300);
+
+  if (!EMAIL_RE.test(newEmail) || code.length !== 6 || !verificationToken) {
+    res.status(400).json({ error: 'Enter the 6-digit verification code sent to the new email.' });
+    return;
+  }
+
+  const check = verifyEmailChangeChallenge(verificationToken, userId, newEmail, code);
+  if (!check.valid) {
+    res.status(400).json({ error: check.error || 'Verification failed.' });
+    return;
+  }
+
+  try {
+    const { data: authRes, error: authErr } = await supabaseAdmin!.auth.admin.getUserById(userId);
+    const u = authRes?.user;
+    if (authErr || !u) {
+      res.status(404).json({ error: 'Customer not found.' });
+      return;
+    }
+
+    const oldEmail = u.email || '';
+    const { error: updErr } = await supabaseAdmin!.auth.admin.updateUserById(userId, {
+      email: newEmail,
+      email_confirm: true,
+    });
+    if (updErr) {
+      res.status(400).json({ error: updErr.message || 'Could not update Supabase Auth email.' });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    await Promise.all([
+      supabaseAdmin!
+        .from('profiles')
+        .upsert({ id: userId, email: newEmail, updated_at: nowIso }, { onConflict: 'id' }),
+      supabaseAdmin!
+        .from('user_saved_products')
+        .update({ email: newEmail, updated_at: nowIso })
+        .eq('user_id', userId),
+      supabaseAdmin!
+        .from('support_tickets')
+        .update({ customer_email: newEmail, updated_at: nowIso })
+        .eq('user_id', userId)
+        .in('status', ['open', 'in_progress']),
+    ]);
+
+    await writeAuditLog({
+      actor: req.adminActor!,
+      targetUserId: userId,
+      targetEmail: newEmail,
+      action: 'email_change_verified',
+      reason,
+      changes: { email: { before: oldEmail, after: newEmail } },
+    });
+
+    res.json({
+      success: true,
+      newEmail,
+      message: `Verified and updated customer email from ${oldEmail} to ${newEmail}.`,
+    });
+  } catch (err: any) {
+    console.error('[POST /api/admin/users/:id/email-change/confirm]', err?.message || err);
+    res.status(500).json({ error: 'Failed to finalize verified email change.' });
   }
 });
 

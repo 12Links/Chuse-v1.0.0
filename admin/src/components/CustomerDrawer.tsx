@@ -19,12 +19,16 @@ import {
   Download,
   ShieldAlert,
   Lock,
+  Pencil,
+  Send,
 } from 'lucide-react';
 import type { AdminProfile, CustomerDetail } from '../types';
 import {
+  confirmCustomerEmailChange,
   deleteCustomerPermanently,
   exportCustomerData,
   fetchCustomerDetail,
+  requestCustomerEmailChange,
   setCustomerAccountStatus,
   triggerLoginHelp,
   triggerPasswordReset,
@@ -81,8 +85,13 @@ export function CustomerDrawer({
   // Support note / ticket reference logged to audit trail
   const [reason, setReason] = useState('');
 
-  // Editable personal details (including fields locked on client side)
+  // Editable personal details (identity fields blurred until Edit is clicked)
+  const [isEditingIdentity, setIsEditingIdentity] = useState(false);
   const [emailInput, setEmailInput] = useState('');
+  const [newEmailInput, setNewEmailInput] = useState('');
+  const [emailVerifyToken, setEmailVerifyToken] = useState<string | null>(null);
+  const [emailVerifyCode, setEmailVerifyCode] = useState('');
+  const [pendingNewEmail, setPendingNewEmail] = useState<string | null>(null);
   const [phoneInput, setPhoneInput] = useState('');
   const [displayNameInput, setDisplayNameInput] = useState('');
   const [provinceInput, setProvinceInput] = useState('Gauteng');
@@ -107,6 +116,11 @@ export function CustomerDrawer({
     setNotice(null);
     setGeneratedLink(null);
     setReason('');
+    setIsEditingIdentity(false);
+    setNewEmailInput('');
+    setEmailVerifyToken(null);
+    setEmailVerifyCode('');
+    setPendingNewEmail(null);
     void loadCustomer();
   }, [userId]);
 
@@ -154,6 +168,7 @@ export function CustomerDrawer({
     setNotice(null);
     try {
       const res = await updateCustomerDetails(userId, {
+        ...(isEditingIdentity ? { displayName: displayNameInput.trim() } : {}),
         phone: phoneInput.trim(),
         province: provinceInput,
         reason,
@@ -163,6 +178,58 @@ export function CustomerDrawer({
       onUpdated();
     } catch (err: any) {
       setNotice({ type: 'err', text: err?.message || 'Failed to update customer details.' });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleRequestEmailChange = async () => {
+    const targetEmail = newEmailInput.trim().toLowerCase();
+    if (!targetEmail || !targetEmail.includes('@')) {
+      setNotice({ type: 'err', text: 'Enter a valid new email address first.' });
+      return;
+    }
+    setBusyAction('email-change-req');
+    setNotice(null);
+    try {
+      const res = await requestCustomerEmailChange(userId, targetEmail, reason);
+      setEmailVerifyToken(res.verificationToken);
+      setPendingNewEmail(res.newEmail);
+      setEmailVerifyCode('');
+      setNotice({ type: 'ok', text: res.message });
+    } catch (err: any) {
+      setNotice({ type: 'err', text: err?.message || 'Could not send verification code.' });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleConfirmEmailChange = async () => {
+    if (!emailVerifyToken || !pendingNewEmail) return;
+    const cleanCode = emailVerifyCode.replace(/[^0-9]/g, '');
+    if (cleanCode.length !== 6) {
+      setNotice({ type: 'err', text: 'Enter the 6-digit verification code sent to the new email.' });
+      return;
+    }
+    setBusyAction('email-change-confirm');
+    setNotice(null);
+    try {
+      const res = await confirmCustomerEmailChange(userId, {
+        newEmail: pendingNewEmail,
+        code: cleanCode,
+        verificationToken: emailVerifyToken,
+        reason,
+      });
+      setNotice({ type: 'ok', text: res.message });
+      setEmailVerifyToken(null);
+      setPendingNewEmail(null);
+      setEmailVerifyCode('');
+      setNewEmailInput('');
+      setIsEditingIdentity(false);
+      await loadCustomer();
+      onUpdated();
+    } catch (err: any) {
+      setNotice({ type: 'err', text: err?.message || 'Could not verify new email.' });
     } finally {
       setBusyAction(null);
     }
@@ -533,86 +600,200 @@ export function CustomerDrawer({
               )}
 
               {tab === 'details' && (
-                <form onSubmit={handleSaveDetails} className="space-y-4">
-                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600 flex items-start gap-2">
-                    <Lock className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
-                    <span>
-                      <strong>Name</strong> and <strong>Email</strong> are permanently locked once an account is created.
-                      You can update the customer&apos;s phone number and preferred province below.
-                    </span>
+                <div className="space-y-4">
+                  {/* Protected Identity Card: Name & Email blurred until Edit is clicked */}
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-xs font-bold text-slate-900">
+                          Protected Identity Details (Locked on Client)
+                        </h3>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Blurred until you click Edit. Changing email requires verifying the new address with a 6-digit code.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isEditingIdentity) {
+                            setIsEditingIdentity(false);
+                            setDisplayNameInput(customer.displayName || '');
+                            setNewEmailInput('');
+                            setEmailVerifyToken(null);
+                            setPendingNewEmail(null);
+                            setEmailVerifyCode('');
+                          } else {
+                            setIsEditingIdentity(true);
+                          }
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors ${
+                          isEditingIdentity
+                            ? 'bg-slate-200 text-slate-800 hover:bg-slate-300'
+                            : 'bg-[#0A0A0A] text-white hover:bg-slate-800'
+                        }`}
+                      >
+                        {isEditingIdentity ? (
+                          <>
+                            <Lock className="w-3.5 h-3.5" />
+                            Cancel Edit
+                          </>
+                        ) : (
+                          <>
+                            <Pencil className="w-3.5 h-3.5" />
+                            Edit
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    {/* Display Name */}
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Display Name
+                      </label>
+                      <input
+                        type="text"
+                        readOnly={!isEditingIdentity}
+                        disabled={!isEditingIdentity}
+                        value={displayNameInput}
+                        onChange={(e) => setDisplayNameInput(e.target.value)}
+                        className={`w-full px-3 py-2.5 text-sm rounded-xl border transition-all ${
+                          isEditingIdentity
+                            ? 'border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0A0A0A]/15'
+                            : 'border-slate-200 bg-white/80 text-slate-700 blur-[4px] select-none cursor-not-allowed'
+                        }`}
+                      />
+                    </div>
+
+                    {/* Current Primary Email */}
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Current Primary Email
+                      </label>
+                      <input
+                        type="email"
+                        readOnly
+                        disabled
+                        value={emailInput}
+                        className={`w-full px-3 py-2.5 text-sm rounded-xl border transition-all ${
+                          isEditingIdentity
+                            ? 'border-slate-200 bg-slate-100 text-slate-600'
+                            : 'border-slate-200 bg-white/80 text-slate-700 blur-[4px] select-none cursor-not-allowed'
+                        }`}
+                      />
+                    </div>
+
+                    {/* Verified New Email Replacement Flow (visible once Edit is clicked) */}
+                    {isEditingIdentity && (
+                      <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-800 mb-1">
+                            Change to New Email Address
+                          </label>
+                          <div className="flex gap-2">
+                            <input
+                              type="email"
+                              value={newEmailInput}
+                              onChange={(e) => setNewEmailInput(e.target.value)}
+                              placeholder="Enter customer's new email..."
+                              className="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0A0A0A]/15"
+                            />
+                            <button
+                              type="button"
+                              disabled={Boolean(busyAction) || !newEmailInput.trim()}
+                              onClick={() => void handleRequestEmailChange()}
+                              className="px-3 py-2 rounded-xl bg-[#FFE600] hover:bg-[#F2DA00] disabled:opacity-40 text-[#0A0A0A] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                            >
+                              <Send className="w-3.5 h-3.5" />
+                              {busyAction === 'email-change-req'
+                                ? 'Sending...'
+                                : emailVerifyToken
+                                  ? 'Resend Code'
+                                  : 'Send Code'}
+                            </button>
+                          </div>
+                        </div>
+
+                        {emailVerifyToken && pendingNewEmail && (
+                          <div className="pt-2 border-t border-slate-100 space-y-2">
+                            <label className="block text-xs font-semibold text-emerald-800">
+                              Verify New Email ({pendingNewEmail})
+                            </label>
+                            <div className="flex gap-2">
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={6}
+                                value={emailVerifyCode}
+                                onChange={(e) =>
+                                  setEmailVerifyCode(e.target.value.replace(/[^0-9]/g, ''))
+                                }
+                                placeholder="6-digit code"
+                                className="flex-1 px-3 py-2 text-sm font-mono font-bold tracking-[0.25em] rounded-xl border border-emerald-300 bg-emerald-50/40 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-200"
+                              />
+                              <button
+                                type="button"
+                                disabled={Boolean(busyAction) || emailVerifyCode.length !== 6}
+                                onClick={() => void handleConfirmEmailChange()}
+                                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer shrink-0"
+                              >
+                                {busyAction === 'email-change-confirm'
+                                  ? 'Verifying...'
+                                  : 'Verify & Update Email'}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
-                  <div>
-                    <label className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1">
-                      <span>Primary Email Address</span>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
-                        <Lock className="w-3 h-3" /> Locked
-                      </span>
-                    </label>
-                    <input
-                      type="email"
-                      readOnly
-                      disabled
-                      value={emailInput}
-                      className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed"
-                    />
-                  </div>
+                  {/* Phone & Province Form */}
+                  <form onSubmit={handleSaveDetails} className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Phone Number (SA 082... or +27...)
+                      </label>
+                      <input
+                        type="tel"
+                        value={phoneInput}
+                        onChange={(e) => setPhoneInput(e.target.value)}
+                        placeholder="+27821234567"
+                        className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0A0A0A]/15"
+                      />
+                    </div>
 
-                  <div>
-                    <label className="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1">
-                      <span>Display Name</span>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
-                        <Lock className="w-3 h-3" /> Locked
-                      </span>
-                    </label>
-                    <input
-                      type="text"
-                      readOnly
-                      disabled
-                      value={displayNameInput}
-                      className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed"
-                    />
-                  </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        Province / Preferred Region
+                      </label>
+                      <select
+                        value={provinceInput}
+                        onChange={(e) => setProvinceInput(e.target.value)}
+                        className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0A0A0A]/15"
+                      >
+                        {SA_PROVINCES.map((p) => (
+                          <option key={p} value={p}>
+                            {p}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Phone Number (SA 082... or +27...)
-                    </label>
-                    <input
-                      type="tel"
-                      value={phoneInput}
-                      onChange={(e) => setPhoneInput(e.target.value)}
-                      placeholder="+27821234567"
-                      className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0A0A0A]/15"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Province / Preferred Region
-                    </label>
-                    <select
-                      value={provinceInput}
-                      onChange={(e) => setProvinceInput(e.target.value)}
-                      className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#0A0A0A]/15"
+                    <button
+                      type="submit"
+                      disabled={Boolean(busyAction)}
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#0A0A0A] hover:bg-slate-800 disabled:opacity-50 text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
                     >
-                      {SA_PROVINCES.map((p) => (
-                        <option key={p} value={p}>
-                          {p}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={Boolean(busyAction)}
-                    className="w-full py-2.5 px-4 rounded-xl bg-[#0A0A0A] hover:bg-slate-800 disabled:opacity-50 text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Save className="w-4 h-4" />
-                    {busyAction === 'save-details' ? 'Saving changes...' : 'Save Phone & Region'}
-                  </button>
-                </form>
+                      <Save className="w-4 h-4" />
+                      {busyAction === 'save-details'
+                        ? 'Saving changes...'
+                        : isEditingIdentity
+                          ? 'Save Name, Phone & Region'
+                          : 'Save Phone & Region'}
+                    </button>
+                  </form>
+                </div>
               )}
 
               {tab === 'loyalty' && (
