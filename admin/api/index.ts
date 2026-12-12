@@ -693,22 +693,32 @@ app.patch('/api/admin/users/:id/details', sensitiveActionLimiter, async (req, re
     const metadataPatch: Record<string, any> = { ...(u.user_metadata || {}) };
     const changes: Record<string, { before: unknown; after: unknown }> = {};
 
-    // 1. Primary Email (locked on client side)
-    if (typeof req.body?.email === 'string') {
-      const nextEmail = req.body.email.trim().toLowerCase();
-      if (!EMAIL_RE.test(nextEmail) || nextEmail.length > 254) {
-        res.status(400).json({ error: 'Please enter a valid email address.' });
-        return;
-      }
-      if (nextEmail !== (u.email || '').toLowerCase()) {
-        authUpdate.email = nextEmail;
-        authUpdate.email_confirm = true;
-        profileUpdate.email = nextEmail;
-        changes.email = { before: u.email || '', after: nextEmail };
-      }
+    // 1. Primary Email & Display Name are strictly immutable once an account is created
+    if (
+      typeof req.body?.email === 'string' &&
+      req.body.email.trim().toLowerCase() !== (u.email || '').toLowerCase()
+    ) {
+      res.status(400).json({
+        error: 'Primary email is locked once an account is created and cannot be changed.',
+      });
+      return;
     }
 
-    // 2. Phone number (locked on client side)
+    if (
+      typeof req.body?.displayName === 'string' &&
+      sanitizeText(req.body.displayName, 80) !==
+        (existingProfile?.display_name ||
+          u.user_metadata?.displayName ||
+          u.user_metadata?.full_name ||
+          '')
+    ) {
+      res.status(400).json({
+        error: 'Customer name is locked once an account is created and cannot be changed.',
+      });
+      return;
+    }
+
+    // 2. Phone number (locked on client side, editable by admin)
     if (typeof req.body?.phone === 'string') {
       const rawPhone = req.body.phone.trim();
       if (rawPhone) {
@@ -727,18 +737,7 @@ app.patch('/api/admin/users/:id/details', sensitiveActionLimiter, async (req, re
       }
     }
 
-    // 3. Display Name
-    if (typeof req.body?.displayName === 'string') {
-      const nextName = sanitizeText(req.body.displayName, 80);
-      if (nextName && nextName !== (existingProfile?.display_name || '')) {
-        profileUpdate.display_name = nextName;
-        metadataPatch.displayName = nextName;
-        authUpdate.user_metadata = metadataPatch;
-        changes.displayName = { before: existingProfile?.display_name || '', after: nextName };
-      }
-    }
-
-    // 4. Province / Preferred Store Location
+    // 3. Province / Preferred Store Location
     if (typeof req.body?.province === 'string') {
       const nextProvince = sanitizeText(req.body.province, 64);
       if (nextProvince && nextProvince !== (existingProfile?.preferred_store_location || '')) {
