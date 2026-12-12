@@ -1,4 +1,5 @@
-﻿import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { BrowserMultiFormatReader } from '@zxing/browser';
 import {
   Camera,
   ImagePlus,
@@ -14,6 +15,11 @@ import { StoreBrandLogo } from '../../components/ui/RetailerLogos';
 import { ResponsiveModal } from '../../components/ui/responsive-modal';
 import { LoyaltyBarcodePreview } from './LoyaltyBarcodePreview';
 import type { LoyaltyProgramMeta } from './constants';
+import {
+  LOYALTY_CARD_RULES,
+  LoyaltyRetailerId,
+  matchLoyaltyBarcode,
+} from '../../lib/loyaltyCards';
 
 interface LoyaltyCardModalProps {
   program: LoyaltyProgramMeta | null;
@@ -59,12 +65,109 @@ export function LoyaltyCardModal({
   scannerVideoRef,
   onStartCameraScan,
   onStopCameraScan,
-  onScanImageFile,
   onSubmitLink,
   onUnlink,
   onClose,
 }: LoyaltyCardModalProps) {
   const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const [localScanHint, setLocalScanHint] = useState('');
+
+  const retailerRuleKey = program?.key as LoyaltyRetailerId | undefined;
+  const retailerRule =
+    retailerRuleKey && retailerRuleKey in LOYALTY_CARD_RULES
+      ? LOYALTY_CARD_RULES[retailerRuleKey]
+      : undefined;
+
+  // Full-frame continuous camera decoder with exact retailer prefix & digit-length validation
+  useEffect(() => {
+    if (!isScanningBarcode || !program) return;
+    const reader = new BrowserMultiFormatReader();
+    let controls: { stop: () => void } | null = null;
+    let active = true;
+    setLocalScanHint('');
+
+    async function startFullFrameScan() {
+      try {
+        if (!scannerVideoRef.current) return;
+        controls = await reader.decodeFromConstraints(
+          {
+            video: {
+              facingMode: { ideal: 'environment' },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
+          },
+          scannerVideoRef.current,
+          (result) => {
+            if (!active || !result) return;
+            const rawText = result.getText();
+            const digitsOnly = rawText.replace(/\D/g, '');
+            const matched = matchLoyaltyBarcode(rawText, retailerRule?.id);
+
+            if (matched) {
+              active = false;
+              if (navigator.vibrate) navigator.vibrate(80);
+              setIdentifierInput(matched.cardNumber);
+              setLocalScanHint('');
+              controls?.stop();
+              onStopCameraScan();
+            } else if (!retailerRule && digitsOnly.length >= 10) {
+              // Fallback for Woolworths / Food Lover's until prefix rules are added
+              active = false;
+              if (navigator.vibrate) navigator.vibrate(80);
+              setIdentifierInput(digitsOnly);
+              setLocalScanHint('');
+              controls?.stop();
+              onStopCameraScan();
+            } else if (digitsOnly.length > 0) {
+              setLocalScanHint(
+                `Ignored secondary barcode (${digitsOnly}) — hold card steady for ${
+                  retailerRule ? `${retailerRule.expectedLength}-digit` : 'main'
+                } card number...`
+              );
+            }
+          }
+        );
+      } catch {
+        setLocalScanHint('Camera unavailable — tap "Snap / Upload Card Photo" instead.');
+      }
+    }
+
+    startFullFrameScan();
+    return () => {
+      active = false;
+      controls?.stop();
+    };
+  }, [isScanningBarcode, program, retailerRule, scannerVideoRef, setIdentifierInput, onStopCameraScan]);
+
+  async function handleCardPhotoScan(file: File) {
+    const imgUrl = URL.createObjectURL(file);
+    try {
+      const reader = new BrowserMultiFormatReader();
+      const result = await reader.decodeFromImageUrl(imgUrl);
+      const rawText = result.getText();
+      const digitsOnly = rawText.replace(/\D/g, '');
+      const matched = matchLoyaltyBarcode(rawText, retailerRule?.id);
+
+      if (matched) {
+        setIdentifierInput(matched.cardNumber);
+        setLocalScanHint('');
+      } else if (!retailerRule && digitsOnly.length >= 10) {
+        setIdentifierInput(digitsOnly);
+        setLocalScanHint('');
+      } else {
+        setLocalScanHint(
+          `Read "${digitsOnly || rawText}", which does not match a ${
+            program?.storeName
+          } card number. Try clearer lighting without glare.`
+        );
+      }
+    } catch {
+      setLocalScanHint('Could not detect a barcode in that photo. Hold closer with less glare.');
+    } finally {
+      URL.revokeObjectURL(imgUrl);
+    }
+  }
 
   if (!program) return null;
 
@@ -83,7 +186,7 @@ export function LoyaltyCardModal({
               {program.fullTitle}
             </span>
             <span className="block text-[11px] font-normal text-[var(--text-secondary)]">
-              {isLinked ? 'Manage linked rewards card' : 'Scan your physical card or app screenshot'}
+              {isLinked ? 'Manage linked rewards card' : 'Scan your physical card or snap a photo'}
             </span>
           </div>
         </div>
@@ -101,7 +204,10 @@ export function LoyaltyCardModal({
               {existingRecord.maskedLast4}
             </span>
           </div>
-          <LoyaltyBarcodePreview code={existingRecord.barcodeDigits} />
+          <LoyaltyBarcodePreview
+            code={existingRecord.barcodeDigits}
+            retailerId={retailerRule?.id}
+          />
         </div>
       )}
 
@@ -117,57 +223,66 @@ export function LoyaltyCardModal({
               <span>Scan Card Barcode</span>
             </button>
 
-            {onScanImageFile && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => imageInputRef.current?.click()}
-                  className="py-3 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-muted)] text-xs font-semibold text-[var(--text-primary)] flex items-center justify-center gap-2 cursor-pointer transition-colors"
-                >
-                  <ImagePlus className="w-4 h-4" />
-                  <span>Scan Screenshot</span>
-                </button>
-                <input
-                  ref={imageInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) onScanImageFile(file);
-                    e.target.value = '';
-                  }}
-                  className="hidden"
-                />
-              </>
-            )}
+            <button
+              type="button"
+              onClick={() => imageInputRef.current?.click()}
+              className="py-3 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] hover:bg-[var(--surface-muted)] text-xs font-semibold text-[var(--text-primary)] flex items-center justify-center gap-2 cursor-pointer transition-colors"
+            >
+              <ImagePlus className="w-4 h-4" />
+              <span>Snap / Upload Card</span>
+            </button>
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleCardPhotoScan(file);
+                e.target.value = '';
+              }}
+              className="hidden"
+            />
           </div>
         ) : (
-          <div className="relative rounded-2xl overflow-hidden border-2 border-[#FFE600] bg-black shadow-md">
+          <div className="relative rounded-2xl overflow-hidden border border-slate-700 bg-black shadow-md">
             <video
               ref={scannerVideoRef}
-              className="w-full h-52 object-cover"
+              className="w-full h-56 object-cover"
               playsInline
               muted
             />
-            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6">
-              <div className="w-full h-24 rounded-xl border-2 border-[#FFE600]/90 bg-[#FFE600]/5 flex items-center justify-center">
-                <div className="w-11/12 h-0.5 bg-red-500/90 shadow-[0_0_8px_rgba(239,68,68,0.9)] animate-pulse" />
-              </div>
+            {/* Full-frame guide — no restrictive tiny box */}
+            <div className="pointer-events-none absolute inset-3 rounded-xl border border-white/40 flex flex-col justify-between p-2.5">
+              <span className="text-[11px] font-medium text-white bg-black/60 px-2.5 py-1 rounded-full self-start">
+                Point camera at card barcode — auto-captures anywhere in frame
+              </span>
+              {retailerRule && (
+                <span className="text-[10px] text-white/80 bg-black/50 px-2 py-0.5 rounded self-end">
+                  Expects {retailerRule.expectedLength} digits ({retailerRule.prefixes.join('/')}...)
+                </span>
+              )}
             </div>
             <div className="flex items-center justify-between px-3.5 py-2.5 bg-slate-950/95 text-white text-xs">
               <span className="flex items-center gap-1.5 font-medium">
-                <Camera className="w-3.5 h-3.5 text-[#FFE600] shrink-0" />
-                <span>{scannerStatus || 'Align barcode inside the box...'}</span>
+                <Camera className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span>{localScanHint || scannerStatus || 'Scanning full camera frame...'}</span>
               </span>
               <button
                 type="button"
                 onClick={onStopCameraScan}
-                className="text-xs font-bold text-[#FFE600] hover:underline cursor-pointer shrink-0 ml-2"
+                className="text-xs font-bold text-amber-300 hover:underline cursor-pointer shrink-0 ml-2"
               >
                 Cancel
               </button>
             </div>
           </div>
+        )}
+
+        {!isScanningBarcode && localScanHint && (
+          <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl px-3 py-2">
+            {localScanHint}
+          </p>
         )}
       </div>
 
@@ -286,7 +401,11 @@ export function SingleBarcodeSheet({ program, record, onClose }: SingleBarcodeSh
         <span>Tip: Turn screen brightness up for faster scanning at the till.</span>
       </div>
 
-      <LoyaltyBarcodePreview code={record.barcodeDigits} large />
+      <LoyaltyBarcodePreview
+        code={record.barcodeDigits}
+        retailerId={program.key as LoyaltyRetailerId}
+        large
+      />
 
       {record.nickname && (
         <p className="text-center text-xs text-[var(--text-secondary)]">
