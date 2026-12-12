@@ -110,6 +110,33 @@ export function updateCustomerDetails(
   });
 }
 
+export function requestCustomerEmailChange(userId: string, newEmail: string, reason: string) {
+  return adminFetch<{
+    success: boolean;
+    verificationToken: string;
+    newEmail: string;
+    expiresInMinutes: number;
+    message: string;
+  }>(`/api/admin/users/${encodeURIComponent(userId)}/email-change/request`, {
+    method: 'POST',
+    body: JSON.stringify({ newEmail, reason }),
+  });
+}
+
+export function confirmCustomerEmailChange(
+  userId: string,
+  payload: { newEmail: string; code: string; verificationToken: string; reason: string }
+) {
+  return adminFetch<{
+    success: boolean;
+    newEmail: string;
+    message: string;
+  }>(`/api/admin/users/${encodeURIComponent(userId)}/email-change/confirm`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 export function setCustomerAccountStatus(userId: string, suspend: boolean, reason: string) {
   return adminFetch<{ success: boolean; message: string }>(
     `/api/admin/users/${encodeURIComponent(userId)}/account-status`,

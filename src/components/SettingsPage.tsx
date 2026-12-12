@@ -948,6 +948,7 @@ export default function SettingsPage({
               theme={theme}
               onChangeTheme={setTheme}
               onLogout={onLogout}
+              onRequestDetailChange={() => setIsHelpOpen(true)}
             />
           )}
 

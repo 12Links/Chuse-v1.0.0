@@ -14,6 +14,8 @@ import {
   Monitor,
   ShieldCheck,
   Check,
+  Lock,
+  LifeBuoy,
 } from 'lucide-react';
 import type { StoreId, UserProfile } from '../../types';
 import type { FulfillmentSettings } from '../../components/FulfillmentModal';
@@ -67,60 +69,88 @@ interface ProfileSectionProps {
   theme: ThemePreference;
   onChangeTheme: (t: ThemePreference) => void;
   onLogout: () => void;
+  onRequestDetailChange?: () => void;
 }
 
 export function ProfileSection({
   displayName,
-  setDisplayName,
   email,
-  setEmail,
   theme,
   onChangeTheme,
+  onRequestDetailChange,
 }: ProfileSectionProps) {
   return (
     <section className="space-y-4">
       <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-elevated)] overflow-hidden">
-        <div className="px-4 sm:px-5 py-3.5 border-b border-[var(--border-subtle)]">
-          <h3 className="text-sm font-bold text-[var(--text-primary)] font-display">
-            Account Details
-          </h3>
-          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-            Update how your name and email appear across synced devices.
-          </p>
+        <div className="px-4 sm:px-5 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-[var(--text-primary)] font-display">
+              Account Details
+            </h3>
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+              Your name and email are locked after signup for account security.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[var(--surface-muted)] text-[var(--text-secondary)] shrink-0">
+            <Lock className="w-3 h-3" />
+            Locked
+          </span>
         </div>
 
-        <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5 min-w-0">
-            <label
-              htmlFor="settings-display-name"
-              className="block text-xs font-semibold text-[var(--text-primary)]"
-            >
-              Display name
-            </label>
-            <input
-              id="settings-display-name"
-              type="text"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full min-w-0 h-11 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[#111827] dark:focus:border-white transition-colors"
-            />
+        <div className="p-4 sm:p-5 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5 min-w-0">
+              <label
+                htmlFor="settings-display-name"
+                className="flex items-center justify-between text-xs font-semibold text-[var(--text-primary)]"
+              >
+                <span>Display name</span>
+                <Lock className="w-3 h-3 text-[var(--text-tertiary)]" />
+              </label>
+              <input
+                id="settings-display-name"
+                type="text"
+                readOnly
+                disabled
+                value={displayName}
+                className="w-full min-w-0 h-11 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] text-sm text-[var(--text-secondary)] cursor-not-allowed"
+              />
+            </div>
+
+            <div className="space-y-1.5 min-w-0">
+              <label
+                htmlFor="settings-email"
+                className="flex items-center justify-between text-xs font-semibold text-[var(--text-primary)]"
+              >
+                <span>Email address</span>
+                <Lock className="w-3 h-3 text-[var(--text-tertiary)]" />
+              </label>
+              <input
+                id="settings-email"
+                type="email"
+                readOnly
+                disabled
+                value={email}
+                className="w-full min-w-0 h-11 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)] text-sm text-[var(--text-secondary)] cursor-not-allowed"
+              />
+            </div>
           </div>
 
-          <div className="space-y-1.5 min-w-0">
-            <label
-              htmlFor="settings-email"
-              className="block text-xs font-semibold text-[var(--text-primary)]"
-            >
-              Email address
-            </label>
-            <input
-              id="settings-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full min-w-0 h-11 px-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-sm text-[var(--text-primary)] focus:outline-none focus:border-[#111827] dark:focus:border-white transition-colors"
-            />
-          </div>
+          {onRequestDetailChange && (
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+              <span className="text-[var(--text-secondary)]">
+                Need to update your name or email address? Contact Chuse Support to verify and update it.
+              </span>
+              <button
+                type="button"
+                onClick={onRequestDetailChange}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#111827] dark:bg-white text-white dark:text-[#0A0A0A] text-xs font-semibold cursor-pointer shrink-0 hover:opacity-90 transition-opacity"
+              >
+                <LifeBuoy className="w-3.5 h-3.5" />
+                <span>Request Change</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

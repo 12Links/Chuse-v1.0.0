@@ -214,12 +214,7 @@ export function registerAuthRoutes(app: express.Express): void {
         preferredStoreLocation,
       } = req.body || {};
 
-      if (displayName !== undefined) {
-        const cleaned = sanitizePlainText(displayName, 80);
-        if (cleaned) profile.displayName = cleaned;
-      }
-
-      // Keep email bound to the authenticated Supabase identity
+      // Name and email are locked after account creation; only Support Admin can update them.
       if (verifiedEmail) {
         profile.email = verifiedEmail;
       }
