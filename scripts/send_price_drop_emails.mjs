@@ -72,49 +72,150 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-function buildDigestHtml(drops) {
+export function buildDigestText(drops) {
+  const totalSaved = drops.reduce((sum, d) => sum + Math.max(0, d.oldPrice - d.newPrice), 0);
+  const lines = [
+    `CHUSE - Durban Grocery Price Watch`,
+    `Price drop on ${drops.length} saved item(s) — Save R${totalSaved.toFixed(2)} today:`,
+    ``,
+    ...drops.map((d) => {
+      const saved = Math.max(0, d.oldPrice - d.newPrice);
+      return `• ${d.name}: R${d.newPrice.toFixed(2)} (was R${d.oldPrice.toFixed(2)}, save R${saved.toFixed(2)}) at ${d.storeName}`;
+    }),
+    ``,
+    `Compare your basket split in Chuse: ${APP_URL}/lists`,
+  ];
+  return lines.join('\n');
+}
+
+export function buildDigestHtml(drops) {
+  const totalSaved = drops.reduce((sum, d) => sum + Math.max(0, d.oldPrice - d.newPrice), 0);
+
   const rows = drops
-    .map(
-      (d) => `
+    .map((d) => {
+      const saved = Math.max(0, d.oldPrice - d.newPrice);
+      const pct = d.oldPrice > 0 ? Math.round((saved / d.oldPrice) * 100) : 0;
+      return `
       <tr>
-        <td style="padding:12px 0;border-bottom:1px solid #e5e7eb;">
-          <div style="font-weight:700;color:#111827;font-size:15px;">${escapeHtml(d.name)}</div>
-          <div style="color:#4b5563;font-size:13px;margin-top:2px;">
-            Lowest at <strong>${escapeHtml(d.storeName)}</strong>
-            ${d.promoBadge ? `<span style="background:#fef08a;color:#854d0e;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:700;margin-left:6px;">${escapeHtml(d.promoBadge)}</span>` : ''}
+        <td style="padding:14px 0;border-bottom:1px solid #f1f5f9;">
+          <div style="font-weight:700;color:#0f172a;font-size:15px;line-height:1.35;">${escapeHtml(d.name)}</div>
+          <div style="color:#475569;font-size:13px;margin-top:4px;">
+            Lowest at <strong style="color:#0f172a;">${escapeHtml(d.storeName)}</strong>
+            ${
+              d.promoBadge
+                ? `<span style="display:inline-block;background:#fef9c3;color:#854d0e;border:1px solid #fde047;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;margin-left:6px;">${escapeHtml(d.promoBadge)}</span>`
+                : ''
+            }
           </div>
+          ${
+            saved > 0
+              ? `<div style="margin-top:5px;">
+                  <span style="display:inline-block;background:#dcfce7;color:#15803d;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;">
+                    Save R${saved.toFixed(2)}${pct > 0 ? ` (${pct}% OFF)` : ''}
+                  </span>
+                </div>`
+              : ''
+          }
         </td>
-        <td style="padding:12px 0;border-bottom:1px solid #e5e7eb;text-align:right;white-space:nowrap;">
-          <div style="font-weight:800;color:#16a34a;font-size:16px;">R${d.newPrice.toFixed(2)}</div>
-          <div style="color:#9ca3af;text-decoration:line-through;font-size:12px;">R${d.oldPrice.toFixed(2)}</div>
+        <td style="padding:14px 0 14px 12px;border-bottom:1px solid #f1f5f9;text-align:right;white-space:nowrap;vertical-align:top;">
+          <div style="font-weight:800;color:#16a34a;font-size:17px;">R${d.newPrice.toFixed(2)}</div>
+          <div style="color:#94a3b8;text-decoration:line-through;font-size:12px;margin-top:2px;">R${d.oldPrice.toFixed(2)}</div>
         </td>
-      </tr>`
-    )
+      </tr>`;
+    })
     .join('');
 
   return `
-  <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#ffffff;color:#111827;">
-    <div style="margin-bottom:16px;">
-      <span style="font-size:22px;font-weight:900;letter-spacing:-0.5px;">chuse<span style="color:#eab308;">.</span></span>
-      <span style="font-size:12px;color:#6b7280;margin-left:8px;">Durban Grocery Price Watch</span>
+  <div style="background:#f8fafc;padding:24px 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+    <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
+      <div style="background:#0f172a;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:22px;font-weight:900;letter-spacing:-0.5px;color:#ffffff;">chuse<span style="color:#FFE600;">.</span></span>
+        <span style="font-size:12px;color:#cbd5e1;font-weight:600;">Durban Price Watch</span>
+      </div>
+
+      <div style="padding:24px;">
+        <h2 style="font-size:19px;font-weight:800;color:#0f172a;margin:0 0 6px;">
+          Price drop on ${drops.length} saved item${drops.length > 1 ? 's' : ''}
+        </h2>
+        <p style="font-size:14px;color:#475569;margin:0 0 18px;line-height:1.5;">
+          Good news &mdash; we spotted lower supermarket prices on your watchlist this morning${
+            totalSaved > 0 ? `, saving you <strong style="color:#15803d;">R${totalSaved.toFixed(2)}</strong>` : ''
+          }:
+        </p>
+
+        <table style="width:100%;border-collapse:collapse;">${rows}</table>
+
+        <div style="margin-top:24px;text-align:center;">
+          <a href="${escapeHtml(APP_URL)}/lists" style="display:inline-block;background:#FFE600;color:#0f172a;font-weight:800;text-decoration:none;padding:13px 26px;border-radius:12px;font-size:14px;">
+            Open My Watchlist &amp; Compare Stores
+          </a>
+        </div>
+
+        <p style="font-size:11px;color:#94a3b8;margin-top:24px;line-height:1.5;text-align:center;">
+          You received this alert because you saved these groceries in Chuse.<br/>
+          Manage email alerts anytime in <strong>Account &amp; Settings</strong>.
+        </p>
+      </div>
     </div>
-    <h2 style="font-size:18px;margin:0 0 8px;">Price drop on ${drops.length} saved item${drops.length > 1 ? 's' : ''}</h2>
-    <p style="font-size:14px;color:#4b5563;margin:0 0 16px;">
-      Good news — we spotted lower supermarket prices on items in your Chuse watchlist this morning:
-    </p>
-    <table style="width:100%;border-collapse:collapse;">${rows}</table>
-    <div style="margin-top:24px;text-align:center;">
-      <a href="${escapeHtml(APP_URL)}/lists" style="display:inline-block;background:#FFE600;color:#111827;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:10px;font-size:14px;">
-        Compare Basket Split in Chuse
-      </a>
-    </div>
-    <p style="font-size:11px;color:#9ca3af;margin-top:24px;">
-      You received this alert because you saved these items in Chuse. Manage alerts anytime in Account &amp; Settings.
-    </p>
   </div>`;
 }
 
 async function main() {
+  const args = process.argv.slice(2);
+  const testEmailArg = args.find((a) => a.startsWith('--test-email='))?.split('=')[1];
+
+  // Local preview mode: generates email_preview.html and optionally sends a real test email via Resend
+  if (testEmailArg || args.includes('--preview')) {
+    const sampleDrops = [
+      {
+        rowId: 'test-1',
+        name: 'Ace Super Maize Meal 10kg',
+        oldPrice: 119.99,
+        newPrice: 99.99,
+        storeName: 'Boxer Superstores',
+        promoBadge: 'BOXER REWARDS',
+      },
+      {
+        rowId: 'test-2',
+        name: 'Clover Full Cream Fresh Milk 2L',
+        oldPrice: 39.99,
+        newPrice: 34.99,
+        storeName: 'Pick n Pay',
+        promoBadge: 'SMART SHOPPER',
+      },
+    ];
+    const html = buildDigestHtml(sampleDrops);
+    const previewPath = path.join(process.cwd(), 'scripts', 'email_preview.html');
+    fs.writeFileSync(previewPath, html, 'utf8');
+    console.log(`✓ Saved visual preview to ${previewPath}`);
+
+    if (testEmailArg) {
+      if (!RESEND_API_KEY) {
+        console.error('Set RESEND_API_KEY in your environment first to send a live test email.');
+        process.exit(1);
+      }
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: FROM_EMAIL,
+          to: [testEmailArg],
+          subject: 'Price drops on 2 of your saved Chuse items (Save R25.00)',
+          html,
+          text: buildDigestText(sampleDrops),
+        }),
+      });
+      if (!res.ok) {
+        throw new Error(`Resend test failed (${res.status}): ${await res.text()}`);
+      }
+      console.log(`✓ Live test email sent to ${testEmailArg}!`);
+    }
+    return;
+  }
+
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !RESEND_API_KEY) {
     console.log('Skipping price-drop emails: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, or RESEND_API_KEY not configured.');
     return;
@@ -124,7 +225,6 @@ async function main() {
   const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
   const productMap = new Map(catalog.map((p) => [p.id, p]));
 
-  // Fetch active saved items from Supabase REST API
   const queryUrl = `${SUPABASE_URL}/rest/v1/user_saved_products?email_alerts_enabled=eq.true&select=id,user_id,email,product_id,product_name,last_known_price,target_price`;
   const res = await fetch(queryUrl, {
     headers: {
@@ -155,7 +255,6 @@ async function main() {
     const prevPrice = Number(row.last_known_price);
     const targetPrice = Number(row.target_price);
 
-    // Initialize baseline price if first time tracked
     if (!Number.isFinite(prevPrice) || prevPrice <= 0) {
       baselineUpdates.push({
         id: row.id,
@@ -181,18 +280,17 @@ async function main() {
         promoBadge: best.promoBadge,
       });
     } else if (best.price > prevPrice) {
-      // Update upward baseline silently so future drops from the new price trigger alerts
       baselineUpdates.push({ id: row.id, last_known_price: best.price });
     }
   }
 
-  // Send one consolidated digest email per user via Resend
   let sentCount = 0;
   for (const [email, drops] of userDrops.entries()) {
+    const totalSaved = drops.reduce((sum, d) => sum + Math.max(0, d.oldPrice - d.newPrice), 0);
     const subject =
       drops.length === 1
         ? `Price drop: ${drops[0].name} is now R${drops[0].newPrice.toFixed(2)} at ${drops[0].storeName}`
-        : `Price drops on ${drops.length} of your saved Chuse items`;
+        : `Price drops on ${drops.length} saved Chuse items (Save R${totalSaved.toFixed(2)})`;
 
     const mailRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -205,6 +303,7 @@ async function main() {
         to: [email],
         subject,
         html: buildDigestHtml(drops),
+        text: buildDigestText(drops),
       }),
     });
 
@@ -222,7 +321,6 @@ async function main() {
     }
   }
 
-  // Persist updated baselines back to Supabase
   let updatedCount = 0;
   for (const upd of baselineUpdates) {
     const patchUrl = `${SUPABASE_URL}/rest/v1/user_saved_products?id=eq.${encodeURIComponent(upd.id)}`;
