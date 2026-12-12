@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import {
   BrowserRouter as Router,
   Routes,
@@ -179,12 +179,14 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
   const {
     products,
     isLoadingCatalog,
+    isCatalogFullyLoaded,
     isSearchingRealTime,
     searchError,
     saveProducts,
     searchRealStorePricing,
   } = useCatalogData();
   const [basket, setBasket] = useState<BasketItem[]>([]);
+  const lastLocalBasketMutationRef = useRef<number>(0);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
 
   // Drawers & Modals
@@ -277,14 +279,18 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
 
     initNotificationService();
 
+    const initialFetchAt = Date.now();
     fetchLatestBasket().then((latest) => {
-      if (latest && latest.length > 0) {
+      if (lastLocalBasketMutationRef.current > initialFetchAt) return;
+      if (latest) {
         setBasket(latest);
       }
     });
 
     const cleanupResume = setupAutoSyncOnResume(() => {
+      const resumeFetchAt = Date.now();
       fetchLatestBasket().then((refreshed) => {
+        if (lastLocalBasketMutationRef.current > resumeFetchAt) return;
         if (refreshed) {
           setBasket(refreshed);
         }
@@ -319,12 +325,14 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
   }, [products]);
 
   const saveBasket = async (updatedBasket: BasketItem[]) => {
-    setBasket(updatedBasket);
-    await pushBasketUpdate(updatedBasket);
+    const sanitized = updatedBasket.filter(item => item && item.productId && item.quantity > 0);
+    lastLocalBasketMutationRef.current = Date.now();
+    setBasket(sanitized);
+    await pushBasketUpdate(sanitized);
 
     if (!user || user.isGuest) return;
     try {
-      await syncBasket(updatedBasket);
+      await syncBasket(sanitized);
     } catch {
       // Local and Supabase already updated
     }
@@ -411,16 +419,33 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
     }
   };
 
+  // Only count/price basket items that exist in the loaded catalog (prevents "R0.00 (3)" from retired IDs)
+  const validBasketItems = useMemo(() => {
+    const positiveItems = basket.filter(item => item && item.productId && item.quantity > 0);
+    if (products.length === 0) return [];
+    const productIds = new Set(products.map(p => p.id));
+    return positiveItems.filter(item => productIds.has(item.productId));
+  }, [basket, products]);
+
+  // Once all catalog shards have finished loading, prune any retired/orphaned product IDs
+  // from both localStorage and Supabase so stale counts never reappear.
+  useEffect(() => {
+    if (!isCatalogFullyLoaded || products.length === 0 || basket.length === 0) return;
+    if (validBasketItems.length < basket.length) {
+      saveBasket(validBasketItems);
+    }
+  }, [isCatalogFullyLoaded, products.length, basket, validBasketItems]);
+
   // Live basket metrics
   const basketItemCount = useMemo(
-    () => basket.reduce((acc, item) => acc + item.quantity, 0),
-    [basket]
+    () => validBasketItems.reduce((acc, item) => acc + item.quantity, 0),
+    [validBasketItems]
   );
 
   const basketLowestTotal = useMemo(() => {
-    if (basket.length === 0) return 0;
+    if (validBasketItems.length === 0) return 0;
     let sum = 0;
-    basket.forEach(item => {
+    validBasketItems.forEach(item => {
       const prod = products.find(p => p.id === item.productId);
       if (!prod) return;
       const validPrices = prod.prices.filter(p => p.inStock && p.price > 0);
@@ -429,12 +454,12 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
       }
     });
     return sum;
-  }, [basket, products]);
+  }, [validBasketItems, products]);
 
   const basketTotalSavings = useMemo(() => {
-    if (basket.length === 0) return 0;
+    if (validBasketItems.length === 0) return 0;
     let savings = 0;
-    basket.forEach(item => {
+    validBasketItems.forEach(item => {
       const prod = products.find(p => p.id === item.productId);
       if (!prod) return;
       const validPrices = prod.prices.filter(p => p.inStock && p.price > 0).map(p => p.price);
@@ -443,11 +468,11 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
       }
     });
     return savings;
-  }, [basket, products]);
+  }, [validBasketItems, products]);
 
   const bestSplitSummary = useMemo(
-    () => computeBestSplitSummary(basket, products),
-    [basket, products]
+    () => computeBestSplitSummary(validBasketItems, products),
+    [validBasketItems, products]
   );
 
   const handleSaveFulfillment = (newSettings: FulfillmentSettings) => {
