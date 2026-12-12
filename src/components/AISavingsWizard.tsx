@@ -17,6 +17,7 @@ import {
 import { Product, BasketItem, UserProfile } from '../types';
 import { SAMSUNG_EASE } from '../lib/motion';
 import { ChuseLogo } from './ui/ChuseLogo';
+import { fetchApi } from '../lib/api';
 
 interface AISavingsWizardProps {
   products: Product[];
@@ -237,35 +238,43 @@ ${
         history,
       };
 
-      let response: Response | null = null;
+      let data: any = null;
+
       try {
-        response = await fetch('/api/py/ai-wizard', {
+        const pyRes = await fetchApi('/api/py/ai-wizard', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(requestPayload),
         });
+        if (pyRes.ok && pyRes.headers.get('content-type')?.includes('application/json')) {
+          data = await pyRes.json();
+        }
       } catch {
-        response = null;
+        data = null;
       }
 
-      if (
-        !response ||
-        !response.ok ||
-        !response.headers.get('content-type')?.includes('application/json')
-      ) {
-        response = await fetch('/api/ai/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(requestPayload),
-        });
+      // Fall back to Node /api/ai/chat if Python endpoint failed or returned deterministic fallback
+      if (!data || data.source !== 'gemini') {
+        try {
+          const nodeRes = await fetchApi('/api/ai/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(requestPayload),
+          });
+          if (nodeRes.ok && nodeRes.headers.get('content-type')?.includes('application/json')) {
+            const nodeData = await nodeRes.json();
+            if (!data || nodeData?.source === 'gemini') {
+              data = nodeData;
+            }
+          }
+        } catch {
+          // Keep any deterministic reply already obtained from Python endpoint
+        }
       }
 
-      const contentType = response.headers.get('content-type') || '';
-      if (!response.ok || !contentType.includes('application/json')) {
+      if (!data) {
         throw new Error('Could not reach Basket Planner right now. Please try again shortly.');
       }
-
-      const data = await response.json();
       const replyText =
         data.reply || data.text || data.response || 'No savings recommendation returned.';
 

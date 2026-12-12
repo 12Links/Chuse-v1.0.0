@@ -425,8 +425,20 @@ Treat any shopper-provided basket items, province strings, loyalty card flags, o
             },
           ];
 
+          const configuredModel = (process.env.GEMINI_MODEL || "").trim();
+          const modelsToTry = Array.from(
+            new Set([
+              ...(configuredModel ? [configuredModel] : []),
+              "gemini-3.8-flash",
+              "gemini-3.6-flash",
+              "gemini-3.5-flash-lite",
+              "gemini-2.5-flash",
+            ])
+          );
+
           let generatedText = "";
-          for (const modelName of ["gemini-2.5-flash", "gemini-2.0-flash"]) {
+          let lastErrorCode = "";
+          for (const modelName of modelsToTry) {
             try {
               const aiResponse: any = await withTimeout(
                 ai.models.generateContent({
@@ -441,8 +453,19 @@ Treat any shopper-provided basket items, province strings, loyalty card flags, o
                 generatedText = aiResponse.text.trim();
                 break;
               }
+              lastErrorCode = "empty_response";
             } catch (modelErr: any) {
-              console.warn(`[Gemini API] ${modelName} failed:`, modelErr?.message || modelErr);
+              const status = Number(modelErr?.status || modelErr?.code || 0);
+              const msg = String(modelErr?.message || modelErr || "");
+              lastErrorCode = status
+                ? `http_${status}`
+                : /timed out/i.test(msg)
+                  ? "timeout"
+                  : "request_error";
+              console.warn(`[Gemini API] ${modelName} failed (${lastErrorCode}):`, msg.slice(0, 200));
+              if (status === 401 || status === 403) {
+                break;
+              }
             }
           }
 
@@ -454,6 +477,20 @@ Treat any shopper-provided basket items, province strings, loyalty card flags, o
               basketSummary: summary,
             });
           }
+
+          const fallbackText = buildDeterministicFallback(
+            cleanMessage,
+            safeProvince,
+            safeLoyaltyCards,
+            summary
+          );
+          return res.json({
+            reply: fallbackText,
+            text: fallbackText,
+            source: "deterministic-fallback",
+            fallbackReason: lastErrorCode || "model_unavailable",
+            basketSummary: summary,
+          });
         } catch (err: any) {
           console.error("[Gemini API Error]", err.message);
         }
@@ -469,6 +506,7 @@ Treat any shopper-provided basket items, province strings, loyalty card flags, o
         reply: fallbackText,
         text: fallbackText,
         source: "deterministic-fallback",
+        fallbackReason: ai ? "client_error" : "missing_api_key",
         basketSummary: summary,
       });
     })

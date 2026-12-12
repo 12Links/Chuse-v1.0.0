@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Product, StoreId, BasketItem, UserProfile } from '../types';
 import { STORES } from '../data/catalog';
+import { fetchApi } from '../lib/api';
 import {
   ShoppingBag,
   TrendingDown,
@@ -155,7 +156,7 @@ export default function BasketOptimizer({
           includeDelivery
         };
 
-        const res = await fetch('/api/py/optimize', {
+        const res = await fetchApi('/api/py/optimize', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
