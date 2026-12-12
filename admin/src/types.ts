@@ -75,6 +75,35 @@ export interface DirectoryStats {
   totalUsers: number;
   unverifiedCount: number;
   suspendedCount: number;
+  adminStaffCount?: number;
+}
+
+export interface SupportTicket {
+  id: string;
+  ticket_number: string;
+  user_id: string | null;
+  customer_email: string;
+  customer_name: string | null;
+  category: string;
+  subject: string;
+  message: string;
+  status: 'open' | 'in_progress' | 'resolved' | 'closed';
+  priority: 'low' | 'normal' | 'high' | 'urgent';
+  assigned_admin_email: string | null;
+  admin_notes: string | null;
+  last_reply_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SupportTicketMessage {
+  id: string;
+  ticket_id: string;
+  sender_type: 'customer' | 'admin' | 'system';
+  sender_email: string;
+  body: string;
+  sent_via_email: boolean;
+  created_at: string;
 }
 
 export interface DiscrepancyItem {
@@ -134,6 +163,8 @@ export interface AdminTeamMember {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  lastSignInAt?: string | null;
+  emailConfirmed?: boolean;
 }
 
 export interface HealthOverview {

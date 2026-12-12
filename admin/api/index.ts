@@ -251,6 +251,36 @@ function requireRole(...allowedRoles: Array<AdminActor['role']>) {
   };
 }
 
+async function isAdminAccount(userId: string): Promise<boolean> {
+  if (!supabaseAdmin || !UUID_RE.test(userId)) return false;
+  const { data } = await supabaseAdmin
+    .from('admin_users')
+    .select('user_id')
+    .eq('user_id', userId)
+    .maybeSingle();
+  return Boolean(data);
+}
+
+// Middleware to strictly isolate staff/admin accounts from customer-support routes
+async function ensureTargetIsCustomer(
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction
+): Promise<void> {
+  const userId = String(req.params.id || '').trim();
+  if (!UUID_RE.test(userId)) {
+    res.status(400).json({ error: 'Invalid customer ID format.' });
+    return;
+  }
+  if (await isAdminAccount(userId)) {
+    res.status(403).json({
+      error: 'Admin staff accounts are isolated from the customer directory. Manage them under Admin Team.',
+    });
+    return;
+  }
+  next();
+}
+
 // GET /api/admin/me
 app.get('/api/admin/me', (req, res) => {
   res.json({
@@ -304,12 +334,15 @@ app.get('/api/admin/users', async (req, res) => {
       savedCountMap.set(s.user_id, (savedCountMap.get(s.user_id) || 0) + 1);
     }
 
-    const adminRoleMap = new Map<string, string>();
+    const adminUserIds = new Set<string>();
     for (const a of (adminsRes.data || []) as any[]) {
-      if (a.is_active) adminRoleMap.set(a.user_id, a.role);
+      adminUserIds.add(a.user_id);
     }
 
-    let customers = authUsers.map((u) => {
+    // Strictly exclude staff/admin accounts from the customer directory
+    const shopperUsers = authUsers.filter((u) => !adminUserIds.has(u.id));
+
+    let customers = shopperUsers.map((u) => {
       const prof = profileMap.get(u.id);
       const displayName =
         prof?.display_name ||
@@ -334,7 +367,7 @@ app.get('/api/admin/users', async (req, res) => {
         providers: (u.app_metadata?.providers as string[]) || (u.app_metadata?.provider ? [u.app_metadata.provider] : ['email']),
         linkedCardsCount,
         savedProductsCount: savedCountMap.get(u.id) || 0,
-        adminRole: adminRoleMap.get(u.id) || null,
+        adminRole: null,
       };
     });
 
@@ -353,9 +386,10 @@ app.get('/api/admin/users', async (req, res) => {
       users: customers,
       total: customers.length,
       stats: {
-        totalUsers: authUsers.length,
-        unverifiedCount: authUsers.filter((u) => !u.email_confirmed_at).length,
-        suspendedCount: authUsers.filter((u) => isUserBanned(u)).length,
+        totalUsers: shopperUsers.length,
+        unverifiedCount: shopperUsers.filter((u) => !u.email_confirmed_at).length,
+        suspendedCount: shopperUsers.filter((u) => isUserBanned(u)).length,
+        adminStaffCount: adminUserIds.size,
       },
     });
   } catch (err: any) {
@@ -363,6 +397,9 @@ app.get('/api/admin/users', async (req, res) => {
     res.status(500).json({ error: 'Failed to load customers.' });
   }
 });
+
+// Enforce strict customer-only isolation on all /api/admin/users/:id* endpoints
+app.use('/api/admin/users/:id', ensureTargetIsCustomer);
 
 // GET /api/admin/users/:id
 app.get('/api/admin/users/:id', async (req, res) => {
@@ -1553,16 +1590,34 @@ app.post('/api/admin/watchlists/test-email', sensitiveActionLimiter, async (req,
 
 app.get('/api/admin/team', async (_req, res) => {
   try {
-    const { data, error } = await supabaseAdmin!
-      .from('admin_users')
-      .select('user_id, email, role, is_active, created_at, updated_at')
-      .order('created_at', { ascending: true });
+    const [{ data, error }, { data: authList }] = await Promise.all([
+      supabaseAdmin!
+        .from('admin_users')
+        .select('user_id, email, role, is_active, created_at, updated_at')
+        .order('created_at', { ascending: true }),
+      supabaseAdmin!.auth.admin.listUsers({ page: 1, perPage: 200 }),
+    ]);
 
     if (error) {
       res.status(500).json({ error: error.message });
       return;
     }
-    res.json({ team: data || [] });
+
+    const authMap = new Map<string, any>();
+    for (const u of authList?.users || []) {
+      authMap.set(u.id, u);
+    }
+
+    const enriched = (data || []).map((m) => {
+      const authUser = authMap.get(m.user_id);
+      return {
+        ...m,
+        lastSignInAt: authUser?.last_sign_in_at || null,
+        emailConfirmed: Boolean(authUser?.email_confirmed_at),
+      };
+    });
+
+    res.json({ team: enriched });
   } catch (err: any) {
     console.error('[GET /api/admin/team]', err?.message || err);
     res.status(500).json({ error: 'Failed to load admin team.' });
@@ -1844,6 +1899,278 @@ app.get('/api/admin/health-overview', async (req, res) => {
   } catch (err: any) {
     console.error('[GET /api/admin/health-overview]', err?.message || err);
     res.status(500).json({ error: 'Failed to collect platform health overview.' });
+  }
+});
+
+// ============================================================================
+// 7. SUPPORT TICKETS & HELP CENTER INBOX
+// ============================================================================
+
+app.get('/api/admin/tickets', async (req, res) => {
+  try {
+    const statusFilter = sanitizeText(req.query.status, 24).toLowerCase() || 'all';
+    const q = sanitizeText(req.query.q, 120).toLowerCase();
+
+    const { data: allRows, error } = await supabaseAdmin!
+      .from('support_tickets')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(200);
+
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
+    }
+
+    const rows = allRows || [];
+    const counts = {
+      total: rows.length,
+      open: rows.filter((r) => r.status === 'open').length,
+      in_progress: rows.filter((r) => r.status === 'in_progress').length,
+      resolved: rows.filter((r) => r.status === 'resolved').length,
+      closed: rows.filter((r) => r.status === 'closed').length,
+    };
+
+    let filtered = rows;
+    if (['open', 'in_progress', 'resolved', 'closed'].includes(statusFilter)) {
+      filtered = filtered.filter((r) => r.status === statusFilter);
+    }
+    if (q) {
+      filtered = filtered.filter(
+        (r) =>
+          String(r.ticket_number || '').toLowerCase().includes(q) ||
+          String(r.customer_email || '').toLowerCase().includes(q) ||
+          String(r.customer_name || '').toLowerCase().includes(q) ||
+          String(r.subject || '').toLowerCase().includes(q) ||
+          String(r.message || '').toLowerCase().includes(q)
+      );
+    }
+
+    res.json({
+      tickets: filtered,
+      counts,
+      resendConfigured: Boolean(RESEND_API_KEY),
+    });
+  } catch (err: any) {
+    console.error('[GET /api/admin/tickets]', err?.message || err);
+    res.status(500).json({ error: 'Failed to load support tickets.' });
+  }
+});
+
+app.get('/api/admin/tickets/:id', async (req, res) => {
+  const ticketId = String(req.params.id || '').trim();
+  if (!UUID_RE.test(ticketId)) {
+    res.status(400).json({ error: 'Invalid ticket ID format.' });
+    return;
+  }
+
+  try {
+    const [{ data: ticket, error: ticketErr }, { data: messages }] = await Promise.all([
+      supabaseAdmin!.from('support_tickets').select('*').eq('id', ticketId).maybeSingle(),
+      supabaseAdmin!
+        .from('support_ticket_messages')
+        .select('*')
+        .eq('ticket_id', ticketId)
+        .order('created_at', { ascending: true }),
+    ]);
+
+    if (ticketErr || !ticket) {
+      res.status(404).json({ error: 'Support ticket not found.' });
+      return;
+    }
+
+    // Resolve linked customer account (only if non-admin customer)
+    let linkedCustomerId: string | null = ticket.user_id || null;
+    if (!linkedCustomerId && ticket.customer_email) {
+      const { data: prof } = await supabaseAdmin!
+        .from('profiles')
+        .select('id')
+        .ilike('email', ticket.customer_email)
+        .maybeSingle();
+      if (prof?.id) linkedCustomerId = prof.id;
+    }
+    if (linkedCustomerId && (await isAdminAccount(linkedCustomerId))) {
+      linkedCustomerId = null;
+    }
+
+    res.json({
+      ticket,
+      messages: messages || [],
+      linkedCustomerId,
+      resendConfigured: Boolean(RESEND_API_KEY),
+    });
+  } catch (err: any) {
+    console.error('[GET /api/admin/tickets/:id]', err?.message || err);
+    res.status(500).json({ error: 'Failed to load ticket details.' });
+  }
+});
+
+app.post('/api/admin/tickets/:id/reply', sensitiveActionLimiter, async (req, res) => {
+  const ticketId = String(req.params.id || '').trim();
+  if (!UUID_RE.test(ticketId)) {
+    res.status(400).json({ error: 'Invalid ticket ID format.' });
+    return;
+  }
+
+  const body = sanitizeText(req.body?.body, 3000);
+  const sendEmail = req.body?.sendEmail !== false;
+  const nextStatus = ['open', 'in_progress', 'resolved', 'closed'].includes(req.body?.nextStatus)
+    ? req.body.nextStatus
+    : 'in_progress';
+
+  if (!body || body.length < 2) {
+    res.status(400).json({ error: 'Reply message cannot be empty.' });
+    return;
+  }
+
+  try {
+    const { data: ticket, error: ticketErr } = await supabaseAdmin!
+      .from('support_tickets')
+      .select('*')
+      .eq('id', ticketId)
+      .maybeSingle();
+
+    if (ticketErr || !ticket) {
+      res.status(404).json({ error: 'Support ticket not found.' });
+      return;
+    }
+
+    let emailed = false;
+    let emailError: string | null = null;
+    if (sendEmail && RESEND_API_KEY && EMAIL_RE.test(ticket.customer_email)) {
+      const mailRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: ALERT_FROM_EMAIL.replace('Price Alerts', 'Support'),
+          reply_to: 'info@12links.co.za',
+          to: [ticket.customer_email],
+          subject: `[${ticket.ticket_number}] Re: ${ticket.subject}`,
+          html: `
+            <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#ffffff;color:#111827;">
+              <div style="margin-bottom:16px;">
+                <span style="font-size:22px;font-weight:900;letter-spacing:-0.5px;">chuse<span style="color:#eab308;">.</span></span>
+                <span style="font-size:12px;color:#6b7280;margin-left:8px;">Customer Support · ${escapeHtml(ticket.ticket_number)}</span>
+              </div>
+              <p style="font-size:14px;color:#111827;margin:0 0 12px;">
+                Hi ${escapeHtml(ticket.customer_name || 'there')},
+              </p>
+              <div style="font-size:14px;color:#1f2937;line-height:1.6;white-space:pre-line;background:#f8f9fa;border:1px solid #e5e7eb;border-radius:12px;padding:16px;">
+                ${escapeHtml(body)}
+              </div>
+              <p style="font-size:12px;color:#6b7280;margin-top:18px;">
+                Ticket reference: <strong>${escapeHtml(ticket.ticket_number)}</strong> (${escapeHtml(ticket.subject)})<br />
+                You can reply directly to this email or open Chuse → Settings → Help &amp; Support.
+              </p>
+            </div>`,
+        }),
+      });
+      if (mailRes.ok) {
+        emailed = true;
+      } else {
+        emailError = `Resend error (${mailRes.status})`;
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+    const { data: insertedMsg, error: msgErr } = await supabaseAdmin!
+      .from('support_ticket_messages')
+      .insert({
+        ticket_id: ticketId,
+        sender_type: 'admin',
+        sender_email: req.adminActor!.email,
+        body,
+        sent_via_email: emailed,
+      })
+      .select('*')
+      .single();
+
+    if (msgErr) {
+      res.status(500).json({ error: msgErr.message });
+      return;
+    }
+
+    await supabaseAdmin!
+      .from('support_tickets')
+      .update({
+        status: nextStatus,
+        assigned_admin_email: req.adminActor!.email,
+        last_reply_at: nowIso,
+        updated_at: nowIso,
+      })
+      .eq('id', ticketId);
+
+    await writeAuditLog({
+      actor: req.adminActor!,
+      targetUserId: ticket.user_id || undefined,
+      targetEmail: ticket.customer_email,
+      action: 'support_ticket_reply',
+      reason: `${ticket.ticket_number}: ${ticket.subject}`,
+      changes: { ticketId, nextStatus, sentViaEmail: emailed },
+    });
+
+    res.json({
+      success: true,
+      messageRecord: insertedMsg,
+      emailed,
+      emailError,
+      message: emailed
+        ? `Reply saved and emailed to ${ticket.customer_email}.`
+        : `Reply saved to ticket ${ticket.ticket_number}.`,
+    });
+  } catch (err: any) {
+    console.error('[POST /api/admin/tickets/:id/reply]', err?.message || err);
+    res.status(500).json({ error: 'Failed to send ticket reply.' });
+  }
+});
+
+app.patch('/api/admin/tickets/:id', sensitiveActionLimiter, async (req, res) => {
+  const ticketId = String(req.params.id || '').trim();
+  if (!UUID_RE.test(ticketId)) {
+    res.status(400).json({ error: 'Invalid ticket ID format.' });
+    return;
+  }
+
+  const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (typeof req.body?.status === 'string' && ['open', 'in_progress', 'resolved', 'closed'].includes(req.body.status)) {
+    patch.status = req.body.status;
+  }
+  if (typeof req.body?.priority === 'string' && ['low', 'normal', 'high', 'urgent'].includes(req.body.priority)) {
+    patch.priority = req.body.priority;
+  }
+  if (typeof req.body?.adminNotes === 'string') {
+    patch.admin_notes = sanitizeText(req.body.adminNotes, 1000);
+  }
+
+  try {
+    const { data: updated, error } = await supabaseAdmin!
+      .from('support_tickets')
+      .update(patch)
+      .eq('id', ticketId)
+      .select('*')
+      .maybeSingle();
+
+    if (error || !updated) {
+      res.status(404).json({ error: error?.message || 'Support ticket not found.' });
+      return;
+    }
+
+    await writeAuditLog({
+      actor: req.adminActor!,
+      targetUserId: updated.user_id || undefined,
+      targetEmail: updated.customer_email,
+      action: 'support_ticket_update',
+      reason: updated.ticket_number,
+      changes: patch,
+    });
+
+    res.json({ success: true, ticket: updated });
+  } catch (err: any) {
+    console.error('[PATCH /api/admin/tickets/:id]', err?.message || err);
+    res.status(500).json({ error: 'Failed to update support ticket.' });
   }
 });
 

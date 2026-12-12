@@ -185,7 +185,12 @@ export function TeamManagementView({ currentAdmin }: TeamManagementViewProps) {
                       {m.is_active ? 'Active' : 'Disabled'}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 font-mono mt-0.5">{m.user_id}</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    <span className="font-mono">{m.user_id}</span>
+                    {m.lastSignInAt
+                      ? ` · Last login ${new Date(m.lastSignInAt).toLocaleString()}`
+                      : ' · Never signed in'}
+                  </p>
                 </div>
 
                 <div className="flex items-center gap-2">

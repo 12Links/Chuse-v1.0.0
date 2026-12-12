@@ -20,6 +20,7 @@ import { registerSyncRoutes } from "./_routes/sync.js";
 import { registerAlertRoutes } from "./_routes/alerts.js";
 import { registerOptimizerRoutes } from "./_routes/optimizer.js";
 import { registerIngestRoutes } from "./_routes/ingest.js";
+import { registerSupportRoutes } from "./_routes/support.js";
 
 export const app = express();
 
@@ -72,6 +73,7 @@ registerSyncRoutes(app);
 registerAlertRoutes(app);
 registerOptimizerRoutes(app);
 registerIngestRoutes(app);
+registerSupportRoutes(app);
 
 // Catch unknown /api/* routes cleanly as JSON (never fall through to HTML)
 app.use("/api", apiNotFoundHandler);

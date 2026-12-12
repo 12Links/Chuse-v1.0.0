@@ -9,6 +9,8 @@ import type {
   DirectoryStats,
   DiscrepancyItem,
   HealthOverview,
+  SupportTicket,
+  SupportTicketMessage,
   WatchlistRow,
 } from '../types';
 
@@ -255,4 +257,54 @@ export function removeAdminMember(userId: string, reason?: string) {
 // Platform Health
 export function fetchHealthOverview(testAi = false) {
   return adminFetch<HealthOverview>(`/api/admin/health-overview${testAi ? '?testAi=true' : ''}`);
+}
+
+// Support Tickets
+export function fetchSupportTickets(status = 'all', q = '') {
+  const params = new URLSearchParams();
+  if (status) params.set('status', status);
+  if (q.trim()) params.set('q', q.trim());
+  return adminFetch<{
+    tickets: SupportTicket[];
+    counts: { total: number; open: number; in_progress: number; resolved: number; closed: number };
+    resendConfigured: boolean;
+  }>(`/api/admin/tickets?${params.toString()}`);
+}
+
+export function fetchSupportTicketDetail(ticketId: string) {
+  return adminFetch<{
+    ticket: SupportTicket;
+    messages: SupportTicketMessage[];
+    linkedCustomerId: string | null;
+    resendConfigured: boolean;
+  }>(`/api/admin/tickets/${encodeURIComponent(ticketId)}`);
+}
+
+export function replyToSupportTicket(
+  ticketId: string,
+  payload: { body: string; sendEmail: boolean; nextStatus: SupportTicket['status'] }
+) {
+  return adminFetch<{
+    success: boolean;
+    messageRecord: SupportTicketMessage;
+    emailed: boolean;
+    emailError: string | null;
+    message: string;
+  }>(`/api/admin/tickets/${encodeURIComponent(ticketId)}/reply`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateSupportTicket(
+  ticketId: string,
+  payload: { status?: SupportTicket['status']; priority?: SupportTicket['priority']; adminNotes?: string }
+) {
+  return adminFetch<{ success: boolean; ticket: SupportTicket }>(
+    `/api/admin/tickets/${encodeURIComponent(ticketId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }
+  );
 }
