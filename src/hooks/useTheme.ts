@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
@@ -13,12 +14,30 @@ function resolveEffectiveTheme(pref: ThemePreference): 'light' | 'dark' {
   return 'light';
 }
 
+function syncNativeSystemBars(effective: 'light' | 'dark'): void {
+  if (typeof document !== 'undefined') {
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', effective === 'dark' ? '#0A0A0A' : '#F8F9FA');
+    }
+  }
+
+  if (Capacitor.isNativePlatform()) {
+    // SystemBarsStyle.Light = dark icons on light background; Dark = white icons on dark background
+    const style = effective === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light;
+    void SystemBars.setStyle({ style }).catch(() => {
+      // Ignore on unsupported runtimes
+    });
+  }
+}
+
 function applyThemeToDocument(pref: ThemePreference): 'light' | 'dark' {
   const effective = resolveEffectiveTheme(pref);
   if (typeof document !== 'undefined') {
     document.documentElement.classList.toggle('dark', effective === 'dark');
     document.documentElement.style.colorScheme = effective;
   }
+  syncNativeSystemBars(effective);
   return effective;
 }
 
