@@ -3,6 +3,9 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
+  server: {
+    allowedHosts: true,
+  },
   plugins: [react(), tailwindcss()],
   build: {
     chunkSizeWarningLimit: 650,
