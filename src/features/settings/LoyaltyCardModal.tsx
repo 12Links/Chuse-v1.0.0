@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { detectBarcodeFromSource, detectBarcodeFromImageFile } from '../../lib/barcodeScanner';
+import {
+  detectAllBarcodesFromSource,
+  detectAllBarcodesFromImageFile,
+} from '../../lib/barcodeScanner';
 import {
   Camera,
   ImagePlus,
@@ -40,7 +43,7 @@ interface LoyaltyCardModalProps {
   isSavingCard: boolean;
   isScanningBarcode: boolean;
   scannerStatus: string;
-  scannerVideoRef: React.RefObject<HTMLVideoElement>;
+  scannerVideoRef: React.RefObject<HTMLVideoElement | null>;
   onStartCameraScan: () => void;
   onStopCameraScan: () => void;
   onScanImageFile?: (file: File) => void;
@@ -82,50 +85,128 @@ export function LoyaltyCardModal({
       ? LOYALTY_CARD_RULES[retailerRuleKey]
       : undefined;
 
+  // Dual-engine (WASM ZBar + ZXing fallback) full-frame camera scanner with strict retailer rule validation
   useEffect(() => {
-  if (!isScanningBarcode || !program) return;
-  let active = true; let stream: MediaStream | null = null; let timer: number | null = null;
-  setLocalScanHint('Starting camera...');
-  async function run() {
-    try {
-      const video = scannerVideoRef.current; if (!video) return;
-      if (!video.srcObject) {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
-        if (!active) { stream.getTracks().forEach(t => t.stop()); return; }
-        video.srcObject = stream; await video.play();
-      }
-      setLocalScanHint('Hold card barcode in front of camera...');
-      const tick = async () => {
-        if (!active || !scannerVideoRef.current) return;
-        const v = scannerVideoRef.current;
-        if (v.readyState >= 2 && v.videoWidth > 0) {
-          const digits = await detectBarcodeFromSource(v);
-          if (digits && active) {
-            const matched = matchLoyaltyBarcode(digits, retailerRule?.id);
-            const finalCode = matched ? matched.cardNumber : (digits.length >= 10 ? digits : null);
-            if (finalCode) {
-              active = false; if (navigator.vibrate) navigator.vibrate(80);
-              setIdentifierInputRef.current(finalCode); setLocalScanHint(''); onStopCameraScanRef.current(); return;
+    if (!isScanningBarcode || !program) return;
+    let active = true;
+    let stream: MediaStream | null = null;
+    let timer: number | null = null;
+    const videoEl = scannerVideoRef.current;
+    setLocalScanHint('Starting camera...');
+
+    async function run() {
+      try {
+        const video = scannerVideoRef.current;
+        if (!video) return;
+        if (!video.srcObject) {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: { ideal: 'environment' },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
+            audio: false,
+          });
+          if (!active) {
+            stream.getTracks().forEach((t) => t.stop());
+            return;
+          }
+          video.srcObject = stream;
+          await video.play();
+        }
+        setLocalScanHint('Hold card barcode in front of camera...');
+
+        const tick = async () => {
+          if (!active || !scannerVideoRef.current) return;
+          const v = scannerVideoRef.current;
+          if (v.readyState >= 2 && v.videoWidth > 0) {
+            const candidates = await detectAllBarcodesFromSource(v);
+            if (candidates.length > 0 && active) {
+              for (const digits of candidates) {
+                const matched = matchLoyaltyBarcode(digits, retailerRule?.id);
+                if (matched) {
+                  active = false;
+                  if (navigator.vibrate) navigator.vibrate(80);
+                  setIdentifierInputRef.current(matched.cardNumber);
+                  setLocalScanHint('');
+                  onStopCameraScanRef.current();
+                  return;
+                }
+              }
+
+              if (!retailerRule) {
+                const fallbackDigits = candidates.find((d) => d.length >= 10);
+                if (fallbackDigits) {
+                  active = false;
+                  if (navigator.vibrate) navigator.vibrate(80);
+                  setIdentifierInputRef.current(fallbackDigits);
+                  setLocalScanHint('');
+                  onStopCameraScanRef.current();
+                  return;
+                }
+              }
+
+              setLocalScanHint(
+                `Ignored secondary barcode (${candidates[0]}) — hold card steady for ${
+                  retailerRule ? `${retailerRule.expectedLength}-digit` : 'main'
+                } card number...`
+              );
             }
           }
-        }
-        if (active) timer = window.setTimeout(tick, 180);
-      };
-      timer = window.setTimeout(tick, 250);
-    } catch { setLocalScanHint('Camera blocked or busy - tap Snap / Upload Card instead.'); }
-  }
-  run();
-  return () => { active = false; if (timer) clearTimeout(timer); if (stream) stream.getTracks().forEach(t => t.stop()); };
-}, [isScanningBarcode, program?.key, retailerRule, scannerVideoRef]);
+          if (active) timer = window.setTimeout(tick, 180);
+        };
 
-async function handleCardPhotoScan(file: File) {
-  setLocalScanHint('Reading barcode from photo...');
-  const digits = await detectBarcodeFromImageFile(file);
-  if (digits) {
-    const matched = matchLoyaltyBarcode(digits, retailerRule?.id);
-    setIdentifierInputRef.current(matched ? matched.cardNumber : digits); setLocalScanHint('');
-  } else { setLocalScanHint('Could not detect barcode in photo. Hold closer with less glare.'); }
-}
+        timer = window.setTimeout(tick, 250);
+      } catch {
+        setLocalScanHint('Camera blocked or busy — tap "Snap / Upload Card" instead.');
+      }
+    }
+
+    run();
+    return () => {
+      active = false;
+      if (timer) clearTimeout(timer);
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop());
+        if (videoEl && videoEl.srcObject === stream) {
+          videoEl.srcObject = null;
+        }
+      }
+    };
+  }, [isScanningBarcode, program?.key, retailerRule, scannerVideoRef]);
+
+  async function handleCardPhotoScan(file: File) {
+    setLocalScanHint('Reading barcode from photo...');
+    const candidates = await detectAllBarcodesFromImageFile(file);
+    if (candidates.length === 0) {
+      setLocalScanHint('Could not detect a barcode in that photo. Hold closer with less glare.');
+      return;
+    }
+
+    for (const digits of candidates) {
+      const matched = matchLoyaltyBarcode(digits, retailerRule?.id);
+      if (matched) {
+        setIdentifierInputRef.current(matched.cardNumber);
+        setLocalScanHint('');
+        return;
+      }
+    }
+
+    if (!retailerRule) {
+      const fallbackDigits = candidates.find((d) => d.length >= 10);
+      if (fallbackDigits) {
+        setIdentifierInputRef.current(fallbackDigits);
+        setLocalScanHint('');
+        return;
+      }
+    }
+
+    setLocalScanHint(
+      `Read "${candidates[0]}", which does not match a ${
+        program?.storeName || 'loyalty'
+      } card number${retailerRule ? ` (${retailerRule.expectedLength} digits starting with ${retailerRule.prefixes.join('/')})` : ''}. Try clearer lighting without glare.`
+    );
+  }
 
   if (!program) return null;
 
