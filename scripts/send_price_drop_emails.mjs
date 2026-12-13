@@ -5,7 +5,7 @@ import { fileURLToPath } from 'url';
 const SUPABASE_URL = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim().replace(/\/$/, '');
 const SUPABASE_SERVICE_ROLE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 const RESEND_API_KEY = (process.env.RESEND_API_KEY || '').trim();
-const FROM_EMAIL = (process.env.ALERT_FROM_EMAIL || '').trim() || 'Chuse Price Alerts <alerts@chuse.co.za>';
+const FROM_EMAIL = (process.env.ALERT_FROM_EMAIL || '').trim() || 'Chuse Price Alerts <noreply@alerts.12links.co.za>';
 const APP_URL = ((process.env.APP_URL || '').trim() || 'https://chuse-chi.vercel.app').replace(/\/$/, '');
 
 const STORE_LABELS = {
@@ -75,7 +75,7 @@ function escapeHtml(str) {
 export function buildDigestText(drops) {
   const totalSaved = drops.reduce((sum, d) => sum + Math.max(0, d.oldPrice - d.newPrice), 0);
   const lines = [
-    `CHUSE - Durban Grocery Price Watch`,
+    `CHUSE - South Africa Grocery Price Watch`,
     `Price drop on ${drops.length} saved item(s) — Save R${totalSaved.toFixed(2)} today:`,
     ``,
     ...drops.map((d) => {
@@ -130,7 +130,7 @@ export function buildDigestHtml(drops) {
     <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
       <div style="background:#0f172a;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;">
         <span style="font-size:22px;font-weight:900;letter-spacing:-0.5px;color:#ffffff;">chuse<span style="color:#FFE600;">.</span></span>
-        <span style="font-size:12px;color:#cbd5e1;font-weight:600;">Durban Price Watch</span>
+        <span style="font-size:12px;color:#cbd5e1;font-weight:600;">South Africa Price Watch</span>
       </div>
 
       <div style="padding:24px;">

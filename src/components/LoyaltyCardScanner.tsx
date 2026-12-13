@@ -91,6 +91,7 @@ export function LoyaltyCardScanner({
       setErrorMsg('Could not read barcode from photo. Avoid glare and hold closer.');
     } finally {
       URL.revokeObjectURL(imgUrl);
+      e.target.value = '';
     }
   }
 
@@ -138,17 +139,31 @@ export function TillBarcodeDisplay({ card }: { card: SavedLoyaltyCard }) {
 
   useEffect(() => {
     if (!svgRef.current) return;
-    JsBarcode(svgRef.current, card.cardNumber, {
-      format: rule.symbology,
-      lineColor: '#000000',
-      background: '#ffffff',
-      width: 2,
-      height: 64,
-      displayValue: true,
-      text: rule.formatDisplay(card.cardNumber),
-      fontSize: 14,
-      margin: 8,
-    });
+    try {
+      JsBarcode(svgRef.current, card.cardNumber, {
+        format: rule.symbology,
+        lineColor: '#000000',
+        background: '#ffffff',
+        width: 2,
+        height: 64,
+        displayValue: true,
+        text: rule.formatDisplay(card.cardNumber),
+        fontSize: 14,
+        margin: 8,
+      });
+    } catch {
+      JsBarcode(svgRef.current, card.cardNumber, {
+        format: 'CODE128',
+        lineColor: '#000000',
+        background: '#ffffff',
+        width: 2,
+        height: 64,
+        displayValue: true,
+        text: rule.formatDisplay(card.cardNumber),
+        fontSize: 14,
+        margin: 8,
+      });
+    }
   }, [card.cardNumber, rule]);
 
   return (

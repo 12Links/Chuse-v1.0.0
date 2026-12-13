@@ -17,7 +17,7 @@ async function callGeminiExtraction(parts, storeId, badge) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || parts.length === 0) return [];
   const promptText = "Extract EVERY South African supermarket special, multi-buy deal (Buy 2 for R70), loyalty deal (Smart Shopper, Xtra Savings, WRewards, SPAR Rewards, Boxer Rewards), and combo deal. Return ONLY a JSON array of objects with keys: match (string), shelfPrice (number), promoText (string), promoPrice (number), isCombo (boolean), requiresCard (boolean), valid (string).";
-  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash-001", "gemini-flash-latest"];
+  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"];
   let payload = null;
   for (const modelName of models) {
     for (let attempt = 1; attempt <= 2; attempt++) {
@@ -32,8 +32,17 @@ async function callGeminiExtraction(parts, storeId, badge) {
     if (payload) break;
   }
   if (!payload) return [];
-  const raw = payload?.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
-  const parsed = JSON.parse(raw);
+  const raw = (payload?.candidates?.[0]?.content?.parts?.[0]?.text || "[]")
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    console.warn(`[${storeId}] Failed to parse Gemini JSON payload; skipping.`);
+    return [];
+  }
   const items = Array.isArray(parsed) ? parsed : (parsed?.deals || parsed?.specials || []);
   return items.filter((i) => i?.match && Number(i?.promoPrice) > 0).map((i) => {
     const r = parsePromoRule(i.promoText, Number(i.promoPrice));

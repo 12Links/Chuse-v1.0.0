@@ -40,7 +40,7 @@ interface LoyaltyCardModalProps {
   isSavingCard: boolean;
   isScanningBarcode: boolean;
   scannerStatus: string;
-  scannerVideoRef: React.RefObject<HTMLVideoElement | null>;
+  scannerVideoRef: React.RefObject<HTMLVideoElement>;
   onStartCameraScan: () => void;
   onStopCameraScan: () => void;
   onScanImageFile?: (file: File) => void;
@@ -71,6 +71,10 @@ export function LoyaltyCardModal({
 }: LoyaltyCardModalProps) {
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const [localScanHint, setLocalScanHint] = useState('');
+  const setIdentifierInputRef = useRef(setIdentifierInput);
+  const onStopCameraScanRef = useRef(onStopCameraScan);
+  setIdentifierInputRef.current = setIdentifierInput;
+  onStopCameraScanRef.current = onStopCameraScan;
 
   const retailerRuleKey = program?.key as LoyaltyRetailerId | undefined;
   const retailerRule =
@@ -101,7 +105,7 @@ export function LoyaltyCardModal({
             const finalCode = matched ? matched.cardNumber : (digits.length >= 10 ? digits : null);
             if (finalCode) {
               active = false; if (navigator.vibrate) navigator.vibrate(80);
-              setIdentifierInput(finalCode); setLocalScanHint(''); onStopCameraScan(); return;
+              setIdentifierInputRef.current(finalCode); setLocalScanHint(''); onStopCameraScanRef.current(); return;
             }
           }
         }
@@ -112,13 +116,14 @@ export function LoyaltyCardModal({
   }
   run();
   return () => { active = false; if (timer) clearTimeout(timer); if (stream) stream.getTracks().forEach(t => t.stop()); };
-}, [isScanningBarcode, program, retailerRule, scannerVideoRef, setIdentifierInput, onStopCameraScan]);
+}, [isScanningBarcode, program?.key, retailerRule, scannerVideoRef]);
+
 async function handleCardPhotoScan(file: File) {
   setLocalScanHint('Reading barcode from photo...');
   const digits = await detectBarcodeFromImageFile(file);
   if (digits) {
     const matched = matchLoyaltyBarcode(digits, retailerRule?.id);
-    setIdentifierInput(matched ? matched.cardNumber : digits); setLocalScanHint('');
+    setIdentifierInputRef.current(matched ? matched.cardNumber : digits); setLocalScanHint('');
   } else { setLocalScanHint('Could not detect barcode in photo. Hold closer with less glare.'); }
 }
 
@@ -356,7 +361,7 @@ export function SingleBarcodeSheet({ program, record, onClose }: SingleBarcodeSh
 
       <LoyaltyBarcodePreview
         code={record.barcodeDigits}
-        retailerId={program.key as LoyaltyRetailerId}
+        retailerId={program.key}
         large
       />
 

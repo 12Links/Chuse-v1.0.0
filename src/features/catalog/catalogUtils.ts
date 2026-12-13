@@ -92,7 +92,7 @@ export function classifyProductAisle(name: string, rawCategory = ''): string {
     return 'Household & Cleaning';
   }
 
-  // 5. Liquor (strictly genuine alcoholic drinks â€” checked AFTER NON_ALCOHOLIC_RE guard)
+  // 5. Liquor (strictly genuine alcoholic drinks — checked AFTER NON_ALCOHOLIC_RE guard)
   if (!NON_ALCOHOLIC_RE.test(n) && ALCOHOL_NAME_RE.test(n)) {
     return 'Liquor';
   }

@@ -69,7 +69,7 @@ export function TillWalletModal({
                 </div>
 
                 {record?.barcodeDigits ? (
-                  <LoyaltyBarcodePreview code={record.barcodeDigits} large />
+                  <LoyaltyBarcodePreview code={record.barcodeDigits} retailerId={program.key} large />
                 ) : (
                   <p className="text-xs text-[var(--text-secondary)] bg-[var(--surface-elevated)] rounded-xl p-3 border border-[var(--border-subtle)]">
                     Linked via {record?.credentialType === 'sa_id' ? 'SA ID number' : 'mobile number'}{' '}
