@@ -1,57 +1,27 @@
-﻿import { BarcodeDetector } from 'barcode-detector/pure';
-
-const SUPPORTED_FORMATS = [
-  'ean_13',
-  'code_128',
-  'ean_8',
-  'upc_a',
-  'upc_e',
-  'itf',
-  'code_39',
-  'qr_code',
-] as const;
-
-let detectorInstance: BarcodeDetector | null = null;
-
-function getDetector(): BarcodeDetector {
-  if (!detectorInstance) {
-    detectorInstance = new BarcodeDetector({
-      formats: [...SUPPORTED_FORMATS],
-    });
-  }
-  return detectorInstance;
-}
-
-export async function detectBarcodeFromSource(
-  source: HTMLVideoElement | HTMLImageElement | ImageBitmap | HTMLCanvasElement
-): Promise<string | null> {
+import { BarcodeDetector } from "barcode-detector/pure";
+import { BrowserMultiFormatReader } from "@zxing/browser";
+const FORMATS = ["ean_13","code_128","ean_8","upc_a","upc_e","itf","code_39","codabar","qr_code"] as const;
+let det: BarcodeDetector | null = null;
+function getDet() { if (!det) det = new BarcodeDetector({ formats: [...FORMATS] }); return det; }
+export async function detectBarcodeFromSource(src: HTMLVideoElement | HTMLImageElement | ImageBitmap | HTMLCanvasElement): Promise<string | null> {
   try {
-    const detector = getDetector();
-    const results = await detector.detect(source as any);
-    if (!results || results.length === 0) return null;
-    for (const item of results) {
-      const digits = String(item.rawValue || '').replace(/[^0-9]/g, '');
-      if (digits.length >= 8 && digits.length <= 24) {
-        return digits;
-      }
+    const res = await getDet().detect(src as any);
+    for (const r of res || []) { const d = String(r.rawValue || "").replace(/[^0-9]/g, ""); if (d.length >= 8 && d.length <= 24) return d; }
+  } catch {}
+  try {
+    if (src instanceof HTMLVideoElement || src instanceof HTMLImageElement) {
+      const reader = new BrowserMultiFormatReader();
+      const z = src instanceof HTMLVideoElement ? reader.decodeFromVideoElement(src) : await reader.decodeFromImageElement(src);
+      const d = String(z?.getText?.() || "").replace(/[^0-9]/g, "");
+      if (d.length >= 8 && d.length <= 24) return d;
     }
-    return null;
-  } catch {
-    return null;
-  }
+  } catch {}
+  return null;
 }
-
 export async function detectBarcodeFromImageFile(file: File): Promise<string | null> {
-  const objectUrl = URL.createObjectURL(file);
+  const url = URL.createObjectURL(file);
   try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Invalid image'));
-      el.src = objectUrl;
-    });
+    const img = await new Promise<HTMLImageElement>((res, rej) => { const el = new Image(); el.onload = () => res(el); el.onerror = rej; el.src = url; });
     return await detectBarcodeFromSource(img);
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
+  } finally { URL.revokeObjectURL(url); }
 }
