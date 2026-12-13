@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
   User,
@@ -262,16 +262,16 @@ export default function SettingsPage({
     };
   }, [isTillWalletOpen, barcodeSheetProgram]);
 
-  const stopCameraScanner = () => {
+  const stopCameraScanner = useCallback(() => {
     if (scannerStreamRef.current) {
       scannerStreamRef.current.getTracks().forEach((track) => track.stop());
       scannerStreamRef.current = null;
     }
     setIsScanningBarcode(false);
     setScannerStatus('');
-  };
+  }, []);
 
-  useEffect(() => () => stopCameraScanner(), []);
+  useEffect(() => () => stopCameraScanner(), [stopCameraScanner]);
 
   const persistScannedOrTypedCard = async (rawDigits: string) => {
     if (!editingCardKey) return;
@@ -335,48 +335,17 @@ export default function SettingsPage({
     }
   };
 
-  const startCameraBarcodeScanner = async () => {
+  const startCameraBarcodeScanner = useCallback(() => {
     setCardError('');
     if (!navigator.mediaDevices?.getUserMedia) {
-      setCardError('Camera access is blocked in this browser. Use "Scan Screenshot" or type the digits below.');
+      setCardError('Camera access is blocked in this browser. Use "Snap / Upload Card" or type the digits below.');
       return;
     }
-    setScannerStatus('Starting camera...');
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      });
-      scannerStreamRef.current = stream;
-      setIsScanningBarcode(true);
-      setScannerStatus('Hold card barcode steady inside the yellow box...');
-      requestAnimationFrame(() => {
-        if (scannerVideoRef.current) {
-          scannerVideoRef.current.srcObject = stream;
-          scannerVideoRef.current.play().catch(() => {});
-        }
-      });
-
-      const scanLoop = async () => {
-        if (!scannerStreamRef.current || !scannerVideoRef.current) return;
-        try {
-          if (scannerVideoRef.current.readyState >= 2) {
-            const detectedDigits = await detectBarcodeFromSource(scannerVideoRef.current);
-            if (detectedDigits) {
-              setIdentifierInput(detectedDigits);
-              await persistScannedOrTypedCard(detectedDigits);
-              return;
-            }
-          }
-        } catch {}
-        if (scannerStreamRef.current) setTimeout(scanLoop, 250);
-      };
-      setTimeout(scanLoop, 350);
-    } catch {
-      stopCameraScanner();
-      setCardError('Camera permission denied. Use "Scan Screenshot" or type the barcode digits below.');
-    }
-  };
+    // Delegate the rear camera stream exclusively to LoyaltyCardModal's full-frame ZXing decoder
+    // so two concurrent getUserMedia streams never compete for the same camera hardware.
+    setScannerStatus('Scanning full camera frame...');
+    setIsScanningBarcode(true);
+  }, []);
 
   const handleScanBarcodeImageFile = async (file: File) => {
     setCardError('');

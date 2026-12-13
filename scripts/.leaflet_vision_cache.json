@@ -1,0 +1,435 @@
+{
+  "spar": {
+    "hash": "4ea80f467daba96e0ca13b61ead35cf371a2ff557a0a1ef0d6351cfa12b29ad1",
+    "updatedAt": "2026-12-13T11:30:20.612Z",
+    "deals": [
+      {
+        "storeId": "spar",
+        "match": "SPAR Eastern Cape Stokvel Combo Deal - Buy All 5",
+        "price": 130,
+        "requiredQty": 5,
+        "bundlePrice": 650,
+        "isCombo": true,
+        "requiresCard": false,
+        "badge": "COMBO DEAL",
+        "detail": "SPAR REWARDS: COMBO DEAL - BUY ALL 5 FOR R650 00",
+        "valid": "23 Nov 2026 – 20 Dec 2026"
+      },
+      {
+        "storeId": "spar",
+        "match": "Econo IQF Chicken Mixed Portions 5 kg",
+        "price": 199.95,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "SPAR REWARDS",
+        "detail": "SPAR REWARDS: R199,95",
+        "valid": "24 Nov 2026 – 21 Dec 2026"
+      },
+      {
+        "storeId": "spar",
+        "match": "Excella Sunflower Oil 2 L",
+        "price": 68.95,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "SPAR REWARDS",
+        "detail": "SPAR REWARDS: R68,95",
+        "valid": "24 Nov 2026 – 21 Dec 2026"
+      }
+    ]
+  },
+  "checkers": {
+    "hash": "a87bbd15f60bca165dc4e38762138d47191215bee2bc630a0a80930742140d45",
+    "updatedAt": "2026-12-13T09:41:36.565Z",
+    "deals": [
+      {
+        "storeId": "checkers",
+        "match": "Albany Superior White Bread 700g",
+        "price": 17.99,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "XTRA SAVINGS",
+        "detail": "XTRA SAVINGS: SAVE",
+        "valid": ""
+      },
+      {
+        "storeId": "checkers",
+        "match": "Coca-Cola Original Taste Less Sugar Soft Drink 2L",
+        "price": 25,
+        "shelfPrice": 28.99,
+        "requiredQty": 2,
+        "bundlePrice": 50,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "2 FOR R50.00",
+        "detail": "XTRA SAVINGS: BUY 2 FOR R50",
+        "valid": ""
+      },
+      {
+        "storeId": "checkers",
+        "match": "Albany Superior Brown Bread 700g",
+        "price": 15.99,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "XTRA SAVINGS",
+        "detail": "XTRA SAVINGS: SAVE",
+        "valid": ""
+      },
+      {
+        "storeId": "checkers",
+        "match": "Coca-Cola Original Taste Less Sugar Soft Drink 1.5L",
+        "price": 21.99,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "XTRA SAVINGS",
+        "detail": "XTRA SAVINGS: BUNDLE DEAL",
+        "valid": ""
+      },
+      {
+        "storeId": "checkers",
+        "match": "Albany Everyday Toaster White Bread 700g",
+        "price": 17.99,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "XTRA SAVINGS",
+        "detail": "XTRA SAVINGS: SAVE",
+        "valid": ""
+      },
+      {
+        "storeId": "checkers",
+        "match": "Oros Orange Flavoured Concentrated Squash 2L",
+        "price": 42,
+        "shelfPrice": 45.99,
+        "requiredQty": 2,
+        "bundlePrice": 84,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "2 FOR R84.00",
+        "detail": "XTRA SAVINGS: BUY 2 FOR R84",
+        "valid": ""
+      },
+      {
+        "storeId": "checkers",
+        "match": "ALL GOLD Tomato Sauce Bottle 700ml",
+        "price": 39.99,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "XTRA SAVINGS",
+        "detail": "XTRA SAVINGS: BUNDLE DEAL",
+        "valid": ""
+      },
+      {
+        "storeId": "checkers",
+        "match": "Forage And Feast Plain Full Fat Cream Cheese 250g",
+        "price": 89.99,
+        "shelfPrice": 99.99,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "XTRA SAVINGS",
+        "detail": "XTRA SAVINGS: SAVE R10",
+        "valid": ""
+      },
+      {
+        "storeId": "checkers",
+        "match": "Forage And Feast Plain Full Fat Cream Cheese with Caramelised Onion Topper 250g",
+        "price": 89.99,
+        "shelfPrice": 99.99,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "XTRA SAVINGS",
+        "detail": "XTRA SAVINGS: SAVE R10",
+        "valid": ""
+      },
+      {
+        "storeId": "checkers",
+        "match": "Cut Mango & Berry 150g",
+        "price": 34.99,
+        "shelfPrice": 39.99,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "XTRA SAVINGS",
+        "detail": "XTRA SAVINGS: BUY 2 & SAVE R10",
+        "valid": ""
+      },
+      {
+        "storeId": "checkers",
+        "match": "Fresh Cut Watermelon 200g",
+        "price": 27.99,
+        "shelfPrice": 32.99,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "XTRA SAVINGS",
+        "detail": "XTRA SAVINGS: BUY 2 & SAVE R10",
+        "valid": ""
+      },
+      {
+        "storeId": "checkers",
+        "match": "Everysun SPF50 Sunscreen Lotion 100ml",
+        "price": 132.99,
+        "shelfPrice": 189.99,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "XTRA SAVINGS",
+        "detail": "XTRA SAVINGS: SAVE 30%",
+        "valid": ""
+      },
+      {
+        "storeId": "checkers",
+        "match": "Amigo Confidence All Adult Dry Dog Food 20kg",
+        "price": 1279.99,
+        "shelfPrice": 1599.99,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "XTRA SAVINGS",
+        "detail": "XTRA SAVINGS: SAVE 20%",
+        "valid": ""
+      },
+      {
+        "storeId": "checkers",
+        "match": "Montego Classic Chicken Maintenance Diet Adult Dry Dog Food 25kg",
+        "price": 1199.99,
+        "shelfPrice": 1269.99,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "XTRA SAVINGS",
+        "detail": "XTRA SAVINGS: SAVE R70",
+        "valid": ""
+      },
+      {
+        "storeId": "checkers",
+        "match": "Montego Karoo Adult Wet Dog Food 380g",
+        "price": 219.99,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "XTRA SAVINGS",
+        "detail": "XTRA SAVINGS: BUNDLE DEAL",
+        "valid": ""
+      },
+      {
+        "storeId": "checkers",
+        "match": "Montego Karoo Venison & Lamb Adult Dry Dog Food 15kg",
+        "price": 1199.99,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "XTRA SAVINGS",
+        "detail": "XTRA SAVINGS: BUNDLE DEAL",
+        "valid": ""
+      },
+      {
+        "storeId": "checkers",
+        "match": "Montego Paw Patrol Smoked BBQ Flavoured Dog Biscuits 800g",
+        "price": 94.99,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "XTRA SAVINGS",
+        "detail": "XTRA SAVINGS: BUNDLE DEAL",
+        "valid": ""
+      }
+    ]
+  },
+  "shoprite": {
+    "hash": "f7b80ce6259c63e9b3a25ec86d68ea8da5ecdebf99c89a89b9b5460912084524",
+    "updatedAt": "2026-12-13T11:33:40.296Z",
+    "deals": [
+      {
+        "storeId": "shoprite",
+        "match": "SPAR Eastern Cape Stokvel Combo Deal: Buy All 5",
+        "price": 130,
+        "requiredQty": 5,
+        "bundlePrice": 650,
+        "isCombo": true,
+        "requiresCard": false,
+        "badge": "COMBO DEAL",
+        "detail": "XTRA SAVINGS: COMBO DEAL: BUY ALL 5 FOR R650.00",
+        "valid": "23 Nov 2026 – 20 Dec 2026"
+      },
+      {
+        "storeId": "shoprite",
+        "match": "Econo IQF Chicken Mixed Portions 5 kg",
+        "price": 199.95,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "XTRA SAVINGS",
+        "detail": "XTRA SAVINGS: R199,95",
+        "valid": "24 Nov 2026 – 21 Dec 2026"
+      },
+      {
+        "storeId": "shoprite",
+        "match": "Excella Sunflower Oil 2 L",
+        "price": 68.95,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "XTRA SAVINGS",
+        "detail": "XTRA SAVINGS: R68,95",
+        "valid": "24 Nov 2026 – 21 Dec 2026"
+      },
+      {
+        "storeId": "shoprite",
+        "match": "Beautiful 1.7 L Electric Kettle Black, White or Blue",
+        "price": 799,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "XTRA SAVINGS",
+        "detail": "XTRA SAVINGS: R799",
+        "valid": "24 Nov 2026 – 21 Dec 2026"
+      },
+      {
+        "storeId": "shoprite",
+        "match": "Hisense 100\" QLED 144Hz Smart TV",
+        "price": 29999,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "XTRA SAVINGS",
+        "detail": "XTRA SAVINGS: R29 999",
+        "valid": "24 Nov 2026 – 21 Dec 2026"
+      }
+    ]
+  },
+  "woolworths": {
+    "hash": "d5ad940edba5d05cd832014af4188b7b5eebd3a21023560d530418dea2483432",
+    "updatedAt": "2026-12-13T09:45:12.042Z",
+    "deals": [
+      {
+        "storeId": "woolworths",
+        "match": "Woolworths Prepared Meals",
+        "price": 70,
+        "shelfPrice": 79.99,
+        "requiredQty": 2,
+        "bundlePrice": 140,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "2 FOR R140.00",
+        "detail": "WREWARDS: BUY 2 FOR 140.00",
+        "valid": "2026-12-06"
+      }
+    ]
+  },
+  "boxer": {
+    "hash": "16a9b42969f1506782ec7f72ed413a3c204cff7c2b8ddd6a35c2e29d552fac00",
+    "updatedAt": "2026-12-13T11:28:58.806Z",
+    "deals": [
+      {
+        "storeId": "boxer",
+        "match": "Econo IQF Chicken Mixed Portions 5 kg",
+        "price": 199.95,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "BOXER SPECIAL",
+        "detail": "BOXER SPECIAL: R199,95",
+        "valid": "24 Nov 2026 – 21 Dec 2026"
+      },
+      {
+        "storeId": "boxer",
+        "match": "Excella Sunflower Oil 2 L",
+        "price": 68.95,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "BOXER SPECIAL",
+        "detail": "BOXER SPECIAL: R68,95",
+        "valid": "24 Nov 2026 – 21 Dec 2026"
+      }
+    ]
+  },
+  "pnp": {
+    "hash": "6553d2a75a2c890cc68fb35e6b0b85e40a5df974dd6bdae7ac3ea8a616ff4a4c",
+    "updatedAt": "2026-12-13T11:31:25.116Z",
+    "deals": [
+      {
+        "storeId": "pnp",
+        "match": "SPAR Eastern Cape Stokvel Combo Deal (Buy All 5)",
+        "price": 130,
+        "requiredQty": 5,
+        "bundlePrice": 650,
+        "isCombo": true,
+        "requiresCard": false,
+        "badge": "COMBO DEAL",
+        "detail": "SMART SHOPPER: COMBO DEAL - BUY ALL 5 FOR R650",
+        "valid": "23 Nov 2026 – 20 Dec 2026"
+      },
+      {
+        "storeId": "pnp",
+        "match": "Econo IQF Chicken Mixed Portions 5 kg",
+        "price": 199.95,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "SMART SHOPPER",
+        "detail": "SMART SHOPPER: R199,95",
+        "valid": "24 Nov 2026 – 21 Dec 2026"
+      },
+      {
+        "storeId": "pnp",
+        "match": "Excella Sunflower Oil 2 L",
+        "price": 68.95,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "SMART SHOPPER",
+        "detail": "SMART SHOPPER: R68,95",
+        "valid": "24 Nov 2026 – 21 Dec 2026"
+      }
+    ]
+  },
+  "foodlovers": {
+    "hash": "104e42df81678b21a18b815af1913d14e1986b58aa800d992348839d337c590d",
+    "updatedAt": "2026-12-13T11:34:59.500Z",
+    "deals": [
+      {
+        "storeId": "foodlovers",
+        "match": "SPAR Eastern Cape Stokvel Combo Deal",
+        "price": 130,
+        "requiredQty": 5,
+        "bundlePrice": 650,
+        "isCombo": true,
+        "requiresCard": false,
+        "badge": "COMBO DEAL",
+        "detail": "FRESH DEAL: COMBO DEAL - BUY ALL 5 FOR R650.00",
+        "valid": "23 Nov 2026 – 20 Dec 2026"
+      },
+      {
+        "storeId": "foodlovers",
+        "match": "Econo IQF Chicken Mixed Portions 5 kg",
+        "price": 199.95,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "FRESH DEAL",
+        "detail": "FRESH DEAL: R199,95",
+        "valid": "24 Nov 2026 – 21 Dec 2026"
+      },
+      {
+        "storeId": "foodlovers",
+        "match": "Excella Sunflower Oil 2 L",
+        "price": 68.95,
+        "requiredQty": 1,
+        "isCombo": false,
+        "requiresCard": false,
+        "badge": "FRESH DEAL",
+        "detail": "FRESH DEAL: R68,95",
+        "valid": "24 Nov 2026 – 21 Dec 2026"
+      }
+    ]
+  }
+}

@@ -9,7 +9,10 @@ import { triggerHaptic } from '../../lib/haptics';
 
 type TimingResult = ReturnType<typeof analyzePriceTiming>;
 
+import type { StoreId } from '../../types';
+
 interface ProductCardProps {
+  selectedStoreId?: StoreId | 'all';
   product: Product;
   basketQty: number;
   isTracked: boolean;
@@ -24,6 +27,7 @@ interface ProductCardProps {
 
 export const ProductCard = React.memo(function ProductCard({
   product,
+  selectedStoreId = 'all',
   basketQty,
   isTracked,
   matchesUserCard,
@@ -37,10 +41,33 @@ export const ProductCard = React.memo(function ProductCard({
 
   const validPrices = product.prices.filter((pr) => pr.inStock && pr.price > 0);
   const sortedPrices = [...validPrices].sort((a, b) => a.price - b.price);
-  const cheapest = sortedPrices[0];
+  const selectedStorePrice =
+    selectedStoreId && selectedStoreId !== 'all'
+      ? sortedPrices.find((pr) => pr.storeId === selectedStoreId)
+      : undefined;
+  const cheapest = selectedStorePrice || sortedPrices[0];
   const highest = sortedPrices[sortedPrices.length - 1];
   const bestRetailer = cheapest ? RETAILER_THEMES[cheapest.storeId] : null;
   const highestRetailer = highest ? RETAILER_THEMES[highest.storeId] : null;
+
+  // Find any active multi-buy ("2 for R70") or loyalty special across stores
+  const promoPool = selectedStorePrice ? [selectedStorePrice] : sortedPrices;
+  const activePromo =
+    promoPool.find(
+      (pr) =>
+        pr.onSpecial &&
+        ((Number(pr.requiredQty) > 1 && Number(pr.bundlePrice) > 0) || Boolean(pr.promoType))
+    ) || (cheapest?.onSpecial ? cheapest : undefined);
+  const promoRetailer = activePromo ? RETAILER_THEMES[activePromo.storeId] : null;
+
+  const isMultiBuy =
+    activePromo && Number(activePromo.requiredQty) > 1 && Number(activePromo.bundlePrice) > 0;
+
+  const multiBuyLabel = isMultiBuy
+    ? `${activePromo.requiredQty} for R${Number(activePromo.bundlePrice).toFixed(0)}${
+        promoRetailer ? ` · ${promoRetailer.shortName}` : ''
+      }`
+    : '';
 
   const unitPriceInfo = calculateNormalizedUnitPrice(cheapest?.price || 0, product.unit);
 
@@ -49,8 +76,12 @@ export const ProductCard = React.memo(function ProductCard({
       ? Math.round(((highest.price - cheapest.price) / highest.price) * 100)
       : 0;
 
-  // Top-left micro badge ONLY when item is genuinely on special
-  const specialBadgeLabel = cheapest?.onSpecial
+  // Top-left micro badge when item is on special or multi-buy
+  const specialBadgeLabel = isMultiBuy
+    ? multiBuyLabel
+    : activePromo?.promoType
+    ? `${activePromo.promoType}${promoRetailer ? ` · ${promoRetailer.shortName}` : ''}`
+    : cheapest?.onSpecial
     ? realSavingsPct >= 5
       ? `-${realSavingsPct}% · Best Price`
       : 'Special · Best Price'
@@ -94,7 +125,14 @@ export const ProductCard = React.memo(function ProductCard({
               </span>
             )}
             {specialBadgeLabel && (
-              <span className="text-[10px] font-sans font-semibold whitespace-nowrap truncate px-2 py-0.5 rounded-full bg-emerald-50 text-[#059669] dark:bg-emerald-950/80 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/70 tabular-nums">
+              <span
+                title={activePromo?.specialDetail || specialBadgeLabel}
+                className={`text-[10px] font-sans font-bold whitespace-nowrap truncate px-2 py-0.5 rounded-full tabular-nums ${
+                  isMultiBuy
+                    ? 'bg-[#FFD600] text-[#111827] border border-[#E6C200]'
+                    : 'bg-emerald-50 text-[#059669] dark:bg-emerald-950/80 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/70'
+                }`}
+              >
                 {specialBadgeLabel}
               </span>
             )}
@@ -180,9 +218,11 @@ export const ProductCard = React.memo(function ProductCard({
               type="button"
               onClick={() => onInspect(product)}
               className="mt-1 text-[11px] font-sans text-[var(--text-secondary)] hover:text-[var(--text-primary)] truncate block max-w-full text-left cursor-pointer tabular-nums"
-              title="Compare prices across supermarkets"
+              title={activePromo?.specialDetail || 'Compare prices across supermarkets'}
             >
-              {showComparisonVs
+              {isMultiBuy && activePromo?.promoUnitPrice
+                ? `R${Number(activePromo.promoUnitPrice).toFixed(2)} ea when you buy ${activePromo.requiredQty}`
+                : showComparisonVs
                 ? `vs R${highest.price.toFixed(2)} at ${highestRetailer.shortName}`
                 : `${sortedPrices.length} ${sortedPrices.length === 1 ? 'store' : 'stores'} compared`}
             </button>

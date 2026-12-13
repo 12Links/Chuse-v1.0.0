@@ -222,7 +222,7 @@ export default function ProductCatalog({
   }, [products, timingAnalyses, trackedIds]);
 
   const activeAisles = useMemo(() => {
-    const productCategories = new Set(products.map((p) => normalizeCategory(p.category)));
+    const productCategories = new Set(products.map((p) => normalizeCategory(p.category, p.name)));
     return SUPERMARKET_AISLES.filter(
       (aisle) => aisle.id === 'All' || productCategories.has(aisle.id)
     );
@@ -245,7 +245,7 @@ export default function ProductCatalog({
           if (!searchTokens.every((token) => searchableText.includes(token))) return false;
         }
         if (selectedCategoryFilter !== 'All') {
-          const norm = normalizeCategory(p.category);
+          const norm = normalizeCategory(p.category, p.name);
           if (norm !== selectedCategoryFilter && p.category !== selectedCategoryFilter) return false;
         }
         if (selectedStoreFilter !== 'all') {
@@ -254,7 +254,15 @@ export default function ProductCatalog({
           }
         }
         if (activePromoFilter === 'specials') {
-          if (!p.prices.some((pr) => pr.inStock && pr.onSpecial)) return false;
+          if (
+            !p.prices.some(
+              (pr) =>
+                pr.inStock &&
+                pr.onSpecial &&
+                (selectedStoreFilter === 'all' || pr.storeId === selectedStoreFilter)
+            )
+          )
+            return false;
         } else if (activePromoFilter === 'multibuys') {
           if (
             !p.prices.some(
@@ -399,6 +407,7 @@ export default function ProductCatalog({
               <ProductCard
                 key={product.id}
                 product={product}
+                selectedStoreId={selectedStoreFilter}
                 basketQty={basketQtyMap.get(product.id) || 0}
                 isTracked={trackedIds.includes(product.id)}
                 matchesUserCard={hasLoyaltyCardForStore(cheapest?.storeId)}

@@ -14,8 +14,16 @@ export interface Store {
 export interface StorePrice {
   storeId: StoreId;
   price: number;
+  originalPrice?: number;
   onSpecial?: boolean;
   specialDetail?: string;
+  promoType?: string;
+  requiredQty?: number;
+  bundlePrice?: number;
+  promoUnitPrice?: number;
+  requiresCard?: boolean;
+  validUntil?: string;
+  isEstimated?: boolean;
   inStock: boolean;
 }
 
@@ -55,12 +63,14 @@ export type LoyaltyRetailerKey =
   | 'boxer';
 
 export interface LoyaltyCardRecord {
+  retailerKey?: LoyaltyRetailerKey;
   maskedLast4: string;
   barcodeDigits?: string;
   credentialType?: 'barcode' | 'sa_id';
   nickname?: string;
-  linkedAt: string;
-  verified: boolean;
+  linkedAt?: string;
+  verifiedAt?: string;
+  verified?: boolean;
   verificationStatus?: 'pending_otp' | 'verified';
 }
 
