@@ -138,9 +138,9 @@ for (const d of dealsToApply) {
       target = {
         id: slug,
         name: d.match,
-        category: d.category || 'Food Cupboard',
+        category: d.category || 'Pantry Staples',
         unit: 'combo',
-        image: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=80',
+        imageUrl: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=80',
         prices: [
           {
             storeId: d.storeId,
@@ -196,13 +196,13 @@ for (const p of products) {
         pr.onSpecial = true;
         const pct = Math.round(((pr.originalPrice - pr.price) / pr.originalPrice) * 100);
         if (!pr.promoType) pr.promoType = `SAVE ${pct}%`;
-        if (!pr.specialDetail) pr.specialDetail = `Was R${pr.originalPrice.toFixed(2)} ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Now R${pr.price.toFixed(2)}`;
+        if (!pr.specialDetail) pr.specialDetail = `Was R${pr.originalPrice.toFixed(2)} — Now R${pr.price.toFixed(2)}`;
       }
       catalogDropSpecials++;
     }
   }
 }
-console.log(`ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ Active specials across all 7 SA retailers: ${applied} loyalty/multi-buy deals + ${catalogDropSpecials} catalog price-drop specials.`);
+console.log(`✓ Active specials across all 7 SA retailers: ${applied} loyalty/multi-buy deals + ${catalogDropSpecials} catalog price-drop specials.`);
 
 // Promote genuine nationwide price drops from priceHistory (>= 10% below historical peak) across all 7 stores
 let historyDropSpecials = 0;
@@ -223,13 +223,13 @@ for (const p of products) {
         pr.onSpecial = true;
         const pct = Math.round(((pr.originalPrice - pr.price) / pr.originalPrice) * 100);
         if (!pr.promoType) pr.promoType = `SAVE ${pct}%`;
-        if (!pr.specialDetail) pr.specialDetail = `Was R${pr.originalPrice.toFixed(2)} â€” Now R${pr.price.toFixed(2)}`;
+        if (!pr.specialDetail) pr.specialDetail = `Was R${pr.originalPrice.toFixed(2)} — Now R${pr.price.toFixed(2)}`;
       }
       historyDropSpecials++;
     }
   }
 }
-console.log(`âœ“ Total verified specials across all 7 SA retailers: ${applied} loyalty/multi-buy/Gemini deals + ${historyDropSpecials} historical price-drop specials.`);
+console.log(`✓ Total verified specials across all 7 SA retailers: ${applied} loyalty/multi-buy/Gemini deals + ${historyDropSpecials} historical price-drop specials.`);
 
 let steepDropSpecials = 0; for (const p of products) { if (!Array.isArray(p.prices)) continue; const activePrices = p.prices.filter((pr) => pr.inStock && pr.price > 0); if (activePrices.length < 4) continue; const avg = activePrices.reduce((sum, pr) => sum + pr.price, 0) / activePrices.length; for (const pr of activePrices) { if (pr.price <= avg * 0.78) { if (!pr.originalPrice || pr.originalPrice <= pr.price) pr.originalPrice = Number(avg.toFixed(2)); if (!pr.onSpecial) { pr.onSpecial = true; const pct = Math.round(((pr.originalPrice - pr.price) / pr.originalPrice) * 100); if (!pr.promoType) pr.promoType = 'SAVE ' + pct + '%'; if (!pr.specialDetail) pr.specialDetail = 'Store Price Drop: Save ' + pct + '% vs SA avg R' + pr.originalPrice.toFixed(2); } steepDropSpecials++; } } } console.log('Nationwide steep store price drops promoted:', steepDropSpecials);
 fs.writeFileSync(INITIAL_PATH, JSON.stringify(products, null, 2));
@@ -238,5 +238,5 @@ if (fs.existsSync(path.dirname(PUB_CATALOG_PATH))) {
   fs.copyFileSync(INITIAL_PATH, PUB_CATALOG_PATH);
 }
 
-console.log(`ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“ Synced ${applied} live retailer specials, multi-buy deals & loyalty promos across all 7 stores.`);
+console.log(`✓ Synced ${applied} live retailer specials, multi-buy deals & loyalty promos across all 7 stores.`);
 execFileSync(process.execPath, [path.join(process.cwd(), 'scripts', 'normalize_categories.mjs')], { stdio: 'inherit' });

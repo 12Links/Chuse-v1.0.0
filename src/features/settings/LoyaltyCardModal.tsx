@@ -71,6 +71,10 @@ export function LoyaltyCardModal({
 }: LoyaltyCardModalProps) {
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const [localScanHint, setLocalScanHint] = useState('');
+  const setIdentifierInputRef = useRef(setIdentifierInput);
+  const onStopCameraScanRef = useRef(onStopCameraScan);
+  setIdentifierInputRef.current = setIdentifierInput;
+  onStopCameraScanRef.current = onStopCameraScan;
 
   const retailerRuleKey = program?.key as LoyaltyRetailerId | undefined;
   const retailerRule =
@@ -107,18 +111,18 @@ export function LoyaltyCardModal({
             if (matched) {
               active = false;
               if (navigator.vibrate) navigator.vibrate(80);
-              setIdentifierInput(matched.cardNumber);
+              setIdentifierInputRef.current(matched.cardNumber);
               setLocalScanHint('');
               controls?.stop();
-              onStopCameraScan();
+              onStopCameraScanRef.current();
             } else if (!retailerRule && digitsOnly.length >= 10) {
               // Fallback for Woolworths / Food Lover's until prefix rules are added
               active = false;
               if (navigator.vibrate) navigator.vibrate(80);
-              setIdentifierInput(digitsOnly);
+              setIdentifierInputRef.current(digitsOnly);
               setLocalScanHint('');
               controls?.stop();
-              onStopCameraScan();
+              onStopCameraScanRef.current();
             } else if (digitsOnly.length > 0) {
               setLocalScanHint(
                 `Ignored secondary barcode (${digitsOnly}) — hold card steady for ${
@@ -129,7 +133,7 @@ export function LoyaltyCardModal({
           }
         );
       } catch {
-        setLocalScanHint('Camera unavailable — tap "Snap / Upload Card Photo" instead.');
+        setLocalScanHint('Camera unavailable — tap "Snap / Upload Card" instead.');
       }
     }
 
@@ -138,7 +142,7 @@ export function LoyaltyCardModal({
       active = false;
       controls?.stop();
     };
-  }, [isScanningBarcode, program, retailerRule, scannerVideoRef, setIdentifierInput, onStopCameraScan]);
+  }, [isScanningBarcode, program?.key, retailerRule, scannerVideoRef]);
 
   async function handleCardPhotoScan(file: File) {
     const imgUrl = URL.createObjectURL(file);
@@ -403,7 +407,7 @@ export function SingleBarcodeSheet({ program, record, onClose }: SingleBarcodeSh
 
       <LoyaltyBarcodePreview
         code={record.barcodeDigits}
-        retailerId={program.key as LoyaltyRetailerId}
+        retailerId={program.key}
         large
       />
 

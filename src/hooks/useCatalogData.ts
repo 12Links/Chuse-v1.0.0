@@ -124,7 +124,7 @@ export function useCatalogData() {
             : manifest?.categories && typeof manifest.categories === 'object'
               ? Object.entries(manifest.categories).map(([name, entry]) => ({
                   name,
-                  slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+                  slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
                   ...entry,
                 }))
               : [];

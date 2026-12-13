@@ -1,10 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import JsBarcode from 'jsbarcode';
+import type { LoyaltyRetailerKey } from '../../types';
 import { LOYALTY_CARD_RULES, LoyaltyRetailerId } from '../../lib/loyaltyCards';
 
 interface LoyaltyBarcodePreviewProps {
   code: string;
-  retailerId?: LoyaltyRetailerId;
+  retailerId?: LoyaltyRetailerKey;
   large?: boolean;
 }
 
@@ -16,7 +17,10 @@ export function LoyaltyBarcodePreview({
   const svgRef = useRef<SVGSVGElement | null>(null);
   const digits = code.replace(/[^0-9]/g, '') || '6001234567890';
 
-  const rule = retailerId ? LOYALTY_CARD_RULES[retailerId] : undefined;
+  const rule =
+    retailerId && retailerId in LOYALTY_CARD_RULES
+      ? LOYALTY_CARD_RULES[retailerId as LoyaltyRetailerId]
+      : undefined;
   const format =
     rule?.symbology ||
     (digits.length === 13 && digits.startsWith('889') ? 'EAN13' : 'CODE128');

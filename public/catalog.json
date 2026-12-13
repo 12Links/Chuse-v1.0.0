@@ -4,7 +4,6 @@
     "name": "SPAR Eastern Cape Stokvel Combo Deal - Buy All 5",
     "category": "Pantry Staples",
     "unit": "combo",
-    "image": "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=80",
     "prices": [
       {
         "storeId": "spar",
@@ -22,7 +21,8 @@
         "validUntil": "23 Nov 2026 – 20 Dec 2026"
       }
     ],
-    "isAgeRestricted": false
+    "isAgeRestricted": false,
+    "imageUrl": "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=80"
   },
   {
     "id": "prod-spar-combo-tastic-long-grain-white-rice-10kg-sp",
@@ -651834,7 +651834,7 @@
     "id": "prod-pnp-starbucks-nespresso-creamy-vanilla-coffee-capsules-12-x-51g-000000000000943167_EA",
     "sku": "000000000000943167_EA",
     "barcode": "",
-    "name": "StarbucksÂ® Nespresso Creamy Vanilla Coffee Capsules 12 x 51g",
+    "name": "Starbucks® Nespresso Creamy Vanilla Coffee Capsules 12 x 51g",
     "category": "Beverages",
     "unit": "51g",
     "isPopular": false,
