@@ -11,11 +11,14 @@ import {
 import {
   requestUserLocation,
   findNearestBranches,
+  fetchNearbyLiveBranches,
+  geocodeSuburbQuery,
   getSavedOrFallbackCoordinates,
   saveUserCoordinates,
   resolveLocationFromCoordinates,
   resolveLocationWithReverseGeocode,
   subscribeToLocationUpdates,
+  subscribeToBranchUpdates,
   getAccuracyBadge,
   searchSuburbs,
   SA_SUBURBS,
@@ -24,7 +27,6 @@ import {
   BranchWithDistance,
   UserCoordinates
 } from '../lib/locationService';
-import { SUPERMARKET_BRANCHES } from '../data/supermarketBranches';
 import { StoreBrandLogo } from './ui/RetailerLogos';
 import { ResponsiveModal } from './ui/responsive-modal';
 import { triggerHaptic } from '../lib/haptics';
@@ -73,6 +75,8 @@ export function FulfillmentModal({
     return findNearestBranches(coords, { maxDistanceKm: 35, limit: 3, fallbackToNearest: true });
   });
   const [gpsError, setGpsError] = useState<string | null>(null);
+  const [liveSuburbMatches, setLiveSuburbMatches] = useState<SuburbEntry[]>([]);
+  const [isSearchingSuburb, setIsSearchingSuburb] = useState(false);
 
   // Sync modal state whenever it opens or external settings update (e.g. after background GPS)
   useEffect(() => {
@@ -85,13 +89,50 @@ export function FulfillmentModal({
     setNearbyBranches(
       findNearestBranches(coords, { maxDistanceKm: 35, limit: 3, fallbackToNearest: true })
     );
-    return subscribeToLocationUpdates((nextCoords) => {
+    fetchNearbyLiveBranches(coords, { radiusKm: 15 }).catch(() => {});
+    const unsubLoc = subscribeToLocationUpdates((nextCoords) => {
       setGpsCoords(nextCoords);
       setNearbyBranches(
         findNearestBranches(nextCoords, { maxDistanceKm: 35, limit: 3, fallbackToNearest: true })
       );
     });
+    const unsubBranches = subscribeToBranchUpdates(() => {
+      const latest = getSavedOrFallbackCoordinates();
+      setNearbyBranches(
+        findNearestBranches(latest, { maxDistanceKm: 35, limit: 3, fallbackToNearest: true })
+      );
+    });
+    return () => {
+      unsubLoc();
+      unsubBranches();
+    };
   }, [isOpen, settings]);
+
+  // Live South African suburb/township/postal-code geocoding when query isn't in the quick list
+  useEffect(() => {
+    if (!isOpen) return;
+    const q = searchQuery.trim();
+    if (q.length < 3 || searchSuburbs(q).length >= 3) {
+      setLiveSuburbMatches([]);
+      setIsSearchingSuburb(false);
+      return;
+    }
+    let active = true;
+    setIsSearchingSuburb(true);
+    const t = window.setTimeout(() => {
+      geocodeSuburbQuery(q)
+        .then((res) => {
+          if (active) setLiveSuburbMatches(res);
+        })
+        .finally(() => {
+          if (active) setIsSearchingSuburb(false);
+        });
+    }, 350);
+    return () => {
+      active = false;
+      clearTimeout(t);
+    };
+  }, [isOpen, searchQuery]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -105,7 +146,18 @@ export function FulfillmentModal({
   if (!isOpen) return null;
 
   const trimmedQuery = searchQuery.trim();
-  const filteredSuburbs = searchSuburbs(searchQuery);
+  const localFilteredSuburbs = searchSuburbs(searchQuery);
+  const filteredSuburbs = [
+    ...localFilteredSuburbs,
+    ...liveSuburbMatches.filter(
+      (live) =>
+        !localFilteredSuburbs.some(
+          (loc) =>
+            loc.suburb.toLowerCase() === live.suburb.toLowerCase() &&
+            loc.province.toLowerCase() === live.province.toLowerCase()
+        )
+    )
+  ];
   const isShowingRegionalFallback = nearbyBranches.length > 0 && Boolean(nearbyBranches[0].isOutsideRadius);
 
   const handleApply = (suburbItem?: SuburbEntry, branch?: BranchWithDistance) => {
@@ -137,9 +189,13 @@ export function FulfillmentModal({
         lat: suburbItem.lat,
         lng: suburbItem.lng,
         suburbName: suburbItem.suburb,
+        city: suburbItem.hub,
+        province: suburbItem.province,
+        postalCode: suburbItem.postalCode,
         source: 'saved' as const
       };
       saveUserCoordinates(suburbCoords);
+      fetchNearbyLiveBranches(suburbCoords, { radiusKm: 15 }).catch(() => {});
       const closestForSuburb = findNearestBranches(suburbCoords, {
         maxDistanceKm: 35,
         limit: 1,
@@ -167,8 +223,24 @@ export function FulfillmentModal({
     onClose();
   };
 
-  const handleApplyCustomTown = () => {
+  const handleApplyCustomTown = async () => {
     if (!trimmedQuery) return;
+    setIsSearchingSuburb(true);
+    try {
+      const geocoded = await geocodeSuburbQuery(`${trimmedQuery}, ${customProvince}`);
+      const best = geocoded[0];
+      if (best) {
+        await fetchNearbyLiveBranches(
+          { lat: best.lat, lng: best.lng, suburbName: best.suburb, source: 'saved' },
+          { radiusKm: 15 }
+        ).catch(() => {});
+        handleApply(best);
+        return;
+      }
+    } finally {
+      setIsSearchingSuburb(false);
+    }
+
     const isPostalCode = /^\d{4}$/.test(trimmedQuery);
     const formattedName = trimmedQuery.replace(/\b\w/g, (c) => c.toUpperCase());
 
@@ -206,8 +278,9 @@ export function FulfillmentModal({
         }
       });
 
-      setGpsStatusText('Checking suburb...');
+      setGpsStatusText('Finding nearby shops...');
       setGpsCoords(coords);
+      await fetchNearbyLiveBranches(coords, { radiusKm: 15, force: true }).catch(() => {});
       const branches = findNearestBranches(coords, {
         maxDistanceKm: 35,
         limit: 3,
@@ -442,7 +515,7 @@ export function FulfillmentModal({
               }}
               className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 pt-0.5 cursor-pointer transition-colors"
             >
-              <span>View all {SUPERMARKET_BRANCHES.length} nearby stores →</span>
+              <span>Browse all nearby stores →</span>
             </button>
           )}
         </div>
@@ -515,8 +588,14 @@ export function FulfillmentModal({
           {filteredSuburbs.length === 0 && (
             <div className="p-4 text-center space-y-3 bg-[var(--surface-muted)]/40">
               <p className="text-xs text-[var(--text-secondary)]">
-                <span className="font-semibold text-[var(--text-primary)]">&ldquo;{trimmedQuery}&rdquo;</span>{' '}
-                isn&apos;t in our quick list yet—you can still set it as your area below.
+                {isSearchingSuburb ? (
+                  <>Searching South African areas for &ldquo;{trimmedQuery}&rdquo;...</>
+                ) : (
+                  <>
+                    <span className="font-semibold text-[var(--text-primary)]">&ldquo;{trimmedQuery}&rdquo;</span>{' '}
+                    isn&apos;t in our quick list yet—we&apos;ll pinpoint its coordinates below.
+                  </>
+                )}
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-2">
                 <select

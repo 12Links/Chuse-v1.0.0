@@ -1,19 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  SupermarketBranch, 
-  SUPERMARKET_BRANCHES 
-} from '../data/supermarketBranches';
-import { 
   UserCoordinates, 
   BranchWithDistance, 
   findNearestBranches, 
+  fetchNearbyLiveBranches,
   requestUserLocation, 
   getSavedOrFallbackCoordinates,
   getGoogleMapsDirectionsUrl,
   formatCoordinates,
   getAccuracyBadge,
   resolveLocationWithReverseGeocode,
-  subscribeToLocationUpdates
+  subscribeToLocationUpdates,
+  subscribeToBranchUpdates
 } from '../lib/locationService';
 import { StoreId } from '../types';
 import { RETAILER_THEMES } from '../lib/retailerTokens';
@@ -46,15 +44,44 @@ export function NearbyStoresModal({
   const [locatingStatus, setLocatingStatus] = useState('');
   const [locationError, setLocationError] = useState<string | null>(null);
   const [selectedChainFilter, setSelectedChainFilter] = useState<StoreId | 'all'>('all');
-  const [radiusKm, setRadiusKm] = useState<number>(35);
+  const [radiusKm, setRadiusKm] = useState<number>(15);
+  const [branchVersion, setBranchVersion] = useState<number>(0);
+  const [isLoadingLiveStores, setIsLoadingLiveStores] = useState<boolean>(false);
 
   useEffect(() => {
     if (!isOpen) return;
     setUserCoords(getSavedOrFallbackCoordinates());
-    return subscribeToLocationUpdates((nextCoords) => {
+    const unsubLoc = subscribeToLocationUpdates((nextCoords) => {
       setUserCoords(nextCoords);
     });
+    const unsubBranches = subscribeToBranchUpdates(() => {
+      setBranchVersion((v) => v + 1);
+    });
+    return () => {
+      unsubLoc();
+      unsubBranches();
+    };
   }, [isOpen]);
+
+  // Fetch live real-world OpenStreetMap supermarket branches around the active coordinates
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    setIsLoadingLiveStores(true);
+    fetchNearbyLiveBranches(userCoords, {
+      radiusKm: radiusKm === 0 ? 50 : radiusKm,
+      storeId: selectedChainFilter
+    })
+      .then(() => {
+        if (active) setBranchVersion((v) => v + 1);
+      })
+      .finally(() => {
+        if (active) setIsLoadingLiveStores(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, userCoords.lat, userCoords.lng, selectedChainFilter, radiusKm]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -73,17 +100,29 @@ export function NearbyStoresModal({
     try {
       const coords = await requestUserLocation({
         desiredAccuracyMeters: 20,
-        maxWaitMs: 10000,
+        maxWaitMs: 12000,
         allowCoarseFallback: true,
         onProgress: (liveCoords) => {
           setUserCoords(liveCoords);
-          setLocatingStatus('Pinpointing location...');
+          setLocatingStatus(
+            liveCoords.accuracy
+              ? `Pinpointing (±${Math.round(liveCoords.accuracy)} m)...`
+              : 'Pinpointing location...'
+          );
         }
       });
       setUserCoords(coords);
-      setLocatingStatus('Checking suburb...');
-      await resolveLocationWithReverseGeocode(coords, 35);
+      setLocatingStatus('Finding nearby shops...');
+      await Promise.all([
+        resolveLocationWithReverseGeocode(coords, 35),
+        fetchNearbyLiveBranches(coords, {
+          radiusKm: radiusKm === 0 ? 50 : radiusKm,
+          storeId: selectedChainFilter,
+          force: true
+        })
+      ]);
       setUserCoords(getSavedOrFallbackCoordinates());
+      setBranchVersion((v) => v + 1);
     } catch (err: any) {
       setLocationError(err.message || 'Could not detect your location.');
     } finally {
@@ -102,7 +141,7 @@ export function NearbyStoresModal({
       limit: 30,
       fallbackToNearest: false
     });
-  }, [userCoords, selectedChainFilter, radiusKm]);
+  }, [userCoords, selectedChainFilter, radiusKm, branchVersion]);
 
   if (!isOpen) return null;
 
@@ -157,8 +196,9 @@ export function NearbyStoresModal({
                   (userCoords.source === 'gps' ? 'Current area' : 'Sandton City')}
               </strong>
               {userCoords.source === 'gps' && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 bg-[var(--surface-muted)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 bg-[var(--surface-muted)] text-[var(--text-secondary)] border border-[var(--border-subtle)] tabular-nums">
                   {accuracyInfo.label}
+                  {accuracyInfo.metersText ? ` · ${accuracyInfo.metersText}` : ''}
                 </span>
               )}
             </div>
@@ -234,10 +274,10 @@ export function NearbyStoresModal({
             onChange={(e) => setRadiusKm(Number(e.target.value))}
             className="bg-[var(--surface-elevated)] border border-[var(--border-subtle)] text-xs rounded px-1.5 py-1 font-semibold text-[var(--text-primary)] cursor-pointer focus:outline-none tabular-nums"
           >
-            <option value={10}>10 km</option>
+            <option value={5}>5 km</option>
+            <option value={15}>15 km</option>
             <option value={35}>35 km</option>
             <option value={100}>100 km</option>
-            <option value={250}>250 km</option>
             <option value={0}>All SA</option>
           </select>
         </div>
@@ -249,6 +289,7 @@ export function NearbyStoresModal({
           <span>
             {nearestBranches.length} stores found{' '}
             {radiusKm === 0 ? 'across South Africa' : `within ${radiusKm} km`}
+            {isLoadingLiveStores ? ' · Updating live...' : ''}
           </span>
           <span>Sorted by distance</span>
         </div>

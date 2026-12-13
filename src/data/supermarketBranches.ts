@@ -18,6 +18,7 @@ export interface SupermarketBranch {
     open: string; // e.g. "08:00"
     close: string; // e.g. "20:00"
   };
+  openingHoursRaw?: string;
   phone: string;
   hasSixty60?: boolean;
   hasAsap?: boolean;
@@ -25,6 +26,7 @@ export interface SupermarketBranch {
   hasBakery?: boolean;
   hasDeli?: boolean;
   hasLiquorShop?: boolean;
+  isLiveOsm?: boolean;
 }
 
 export const SUPERMARKET_BRANCHES: SupermarketBranch[] = [
@@ -156,12 +158,12 @@ export const SUPERMARKET_BRANCHES: SupermarketBranch[] = [
     id: 'pnp-on-nicol',
     storeId: 'pnp',
     name: 'Pick n Pay On Nicol',
-    mallOrCenter: 'Nicolway Centre',
-    suburb: 'Bryanston',
+    mallOrCenter: 'Pick n Pay On Nicol',
+    suburb: 'Hurlingham',
     city: 'Johannesburg',
     province: 'Gauteng',
-    postalCode: '2191',
-    address: 'William Nicol Dr & Republic Rd, Hurlingham, Sandton, 2196',
+    postalCode: '2196',
+    address: 'Winnie Mandela Dr & Republic Rd, Hurlingham, Sandton, 2196',
     coordinates: { lat: -26.1032, lng: 28.0289 },
     tradingHours: { open: '07:30', close: '20:00' },
     phone: '011 998 3300',
