@@ -1,276 +1,94 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs/promises';
-import path from 'node:path';
-
-const BOXER_CACHE_PATH = path.join(process.cwd(), 'scripts', '.boxer_vision_cache.json');
-
-function parseMultiBuy(text, fallbackUnitPrice) {
-  const clean = String(text || '').replace(/\s+/g, ' ').trim();
-  const m = clean.match(/(?:any\s*)?(\d+)\s*for\s*R?\s*(\d+(?:\.\d+)?)/i);
-  if (m) {
-    const qty = Number(m[1]);
-    const total = Number(m[2]);
-    if (qty > 0 && total > 0) {
-      return {
-        requiredQty: qty,
-        bundlePrice: total,
-        effectiveUnitPrice: Number((total / qty).toFixed(2)),
-      };
-    }
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+const LEAFLET_CACHE_PATH = path.join(process.cwd(), "scripts", ".leaflet_vision_cache.json");
+const JUNK_PDF_RE = /terms|conditions|t-?and-?c|tcs|privacy|policy|credit|competition|disclaimer|application|popia|paia|manual/i;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export function parsePromoRule(text, shelfPrice) {
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  const m = clean.match(/(?:buy\s+|any\s+)?(\d+)\s*for\s*R?\s*(\d+(?:\.\d+)?)/i);
+  if (m && Number(m[1]) >= 2 && Number(m[2]) > 0) {
+    const q = Number(m[1]), b = Number(m[2]);
+    return { isMultiBuy: true, requiredQty: q, bundlePrice: Number(b.toFixed(2)), effectiveUnitPrice: Number((b / q).toFixed(2)), label: `${q} for R${b.toFixed(2)}` };
   }
-  return {
-    requiredQty: 1,
-    bundlePrice: fallbackUnitPrice,
-    effectiveUnitPrice: fallbackUnitPrice,
-  };
+  return { isMultiBuy: false, requiredQty: 1, bundlePrice: shelfPrice, effectiveUnitPrice: shelfPrice, label: clean };
 }
-
-/**
- * 1. BOXER (B-Rewards): Checks KZN specials PDF on boxer.co.za/specials.
- * Calls Gemini Vision ONLY when a new monthly/weekly leaflet PDF URL appears.
- */
-export async function fetchBoxerLoyaltyDeals() {
-  try {
-    const html = await fetch('https://www.boxer.co.za/specials', {
-      headers: { 'User-Agent': 'ChusePriceSync/1.0' },
-    }).then((r) => r.text());
-
-    const pdfUrls = [...html.matchAll(/href="(https?:\/\/[^"]+\.pdf)"/gi)].map((m) => m[1]);
-    const kznPdf = pdfUrls.find((u) => /kzn|kwazulu/i.test(u)) || pdfUrls[0];
-    if (!kznPdf) {
-      console.log('[Boxer] No PDF leaflet link found on boxer.co.za/specials.');
-      return [];
-    }
-
-    const hash = crypto.createHash('sha256').update(kznPdf).digest('hex');
-    let cache = {};
-    try {
-      cache = JSON.parse(await fs.readFile(BOXER_CACHE_PATH, 'utf8'));
-    } catch {}
-
-    if (cache.hash === hash && Array.isArray(cache.deals)) {
-      console.log(`[Boxer] Reusing ${cache.deals.length} cached Gemini Vision deals.`);
-      return cache.deals;
-    }
-
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      console.log('[Boxer] GEMINI_API_KEY not configured; returning cached deals.');
-      return cache.deals || [];
-    }
-
-    console.log(`[Boxer] New KZN leaflet detected -> running Gemini Vision extraction: ${kznPdf}`);
-    const pdfBuf = Buffer.from(await fetch(kznPdf).then((r) => r.arrayBuffer()));
-
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                {
-                  inline_data: {
-                    mime_type: 'application/pdf',
-                    data: pdfBuf.toString('base64'),
-                  },
-                },
-                {
-                  text: `Extract every grocery special from this Boxer South Africa leaflet.
-Return ONLY a JSON array of objects with fields:
-- "match": string (brand + product + pack size, e.g. "Ace Super Maize Meal 10kg")
-- "price": number (effective unit price in ZAR; if "2 for R50", return 25.00)
-- "was": number or null (previous price if shown)
-- "detail": string (exact promo description, e.g. "Boxer Rewards: 2 for R50" or "KZN Weekly Saver")
-- "valid": string (YYYY-MM-DD expiry date)`,
-                },
-              ],
-            },
-          ],
-          generationConfig: { responseMimeType: 'application/json' },
-        }),
-      }
-    );
-
-    const payload = await res.json();
-    const rawJson = payload?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
-    const extracted = JSON.parse(rawJson);
-
-    const deals = (Array.isArray(extracted) ? extracted : [])
-      .filter((item) => item?.match && Number(item?.price) > 0)
-      .map((item) => ({
-        storeId: 'boxer',
-        match: String(item.match).trim(),
-        price: Number(item.price),
-        was: Number(item.was) || undefined,
-        badge: 'BOXER REWARDS',
-        detail: String(item.detail || 'Boxer Rewards Club Special'),
-        valid: String(item.valid || ''),
-      }));
-
-    await fs.writeFile(
-      BOXER_CACHE_PATH,
-      JSON.stringify({ hash, url: kznPdf, updatedAt: new Date().toISOString(), deals }, null, 2)
-    );
-    console.log(`[Boxer] Extracted ${deals.length} deals via Gemini Vision.`);
-    return deals;
-  } catch (err) {
-    console.warn('[Boxer] Vision sync skipped:', err.message);
-    return [];
-  }
-}
-
-/**
- * 2. SHOPRITE & CHECKERS (Xtra Savings): Fetches live KZN promo & multi-buy JSON feeds.
- */
-export async function fetchShopriteGroupDeals(domain = 'www.shoprite.co.za', storeId = 'shoprite') {
-  try {
-    const url = `https://${domain}/c-2256/All-Departments?q=%3Arelevance%3AbrowseAllStoresFacetOff%3AbrowseAllStoresFacetOff&pageSize=100`;
-    const res = await fetch(url, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
-        Accept: 'application/json',
-      },
-    });
-    if (!res.ok) return [];
-    const data = await res.json().catch(() => null);
-    const items = data?.results || [];
-
-    const deals = [];
-    for (const item of items) {
-      if (!Array.isArray(item.promotions) || item.promotions.length === 0) continue;
-      const promo = item.promotions[0];
-      const promoText = promo.name || promo.description || 'Xtra Savings Deal';
-      const basePrice = Number(item.price?.value || 0);
-      if (!basePrice) continue;
-
-      const parsed = parseMultiBuy(promoText, basePrice);
-      deals.push({
-        storeId,
-        barcode: String(item.ean || item.code || '').trim(),
-        match: String(item.name || '').trim(),
-        price: parsed.effectiveUnitPrice,
-        was: basePrice > parsed.effectiveUnitPrice ? basePrice : undefined,
-        badge: 'XTRA SAVINGS',
-        detail:
-          parsed.requiredQty > 1
-            ? `Xtra Savings: ${promoText} (R${parsed.effectiveUnitPrice.toFixed(2)} ea)`
-            : `Xtra Savings: ${promoText}`,
-        valid: promo.endDate ? String(promo.endDate).slice(0, 10) : '',
+async function callGeminiExtraction(parts, storeId, badge) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey || parts.length === 0) return [];
+  const promptText = "Extract EVERY South African supermarket special, multi-buy deal (Buy 2 for R70), loyalty deal (Smart Shopper, Xtra Savings, WRewards, SPAR Rewards, Boxer Rewards), and combo deal. Return ONLY a JSON array of objects with keys: match (string), shelfPrice (number), promoText (string), promoPrice (number), isCombo (boolean), requiresCard (boolean), valid (string).";
+  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash-001", "gemini-flash-latest"];
+  let payload = null;
+  for (const modelName of models) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [...parts, { text: promptText }] }], generationConfig: { responseMimeType: "application/json" } }),
       });
+      if (res.ok) { payload = await res.json(); break; }
+      if (res.status === 503 || res.status === 429) { await sleep(2500 * attempt); continue; }
+      break;
     }
-    console.log(`[${storeId}] Fetched ${deals.length} live Xtra Savings deals.`);
-    return deals;
-  } catch (err) {
-    console.warn(`[${storeId}] Live feed skipped:`, err.message);
-    return [];
+    if (payload) break;
   }
+  if (!payload) return [];
+  const raw = payload?.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
+  const parsed = JSON.parse(raw);
+  const items = Array.isArray(parsed) ? parsed : (parsed?.deals || parsed?.specials || []);
+  return items.filter((i) => i?.match && Number(i?.promoPrice) > 0).map((i) => {
+    const r = parsePromoRule(i.promoText, Number(i.promoPrice));
+    return { storeId, match: String(i.match).trim(), price: r.effectiveUnitPrice, shelfPrice: Number(i.shelfPrice) > r.effectiveUnitPrice ? Number(i.shelfPrice) : undefined, requiredQty: r.requiredQty, bundlePrice: r.isMultiBuy ? r.bundlePrice : undefined, isCombo: Boolean(i.isCombo), requiresCard: Boolean(i.requiresCard), badge: i.isCombo ? "COMBO DEAL" : r.isMultiBuy ? r.label.toUpperCase() : badge, detail: `${badge}: ${i.promoText || r.label}`, valid: String(i.valid || "") };
+  });
 }
-
-/**
- * 3. SPAR (SPAR Rewards): Fetches KZN regional & SPAR2U promotions.
- */
-export async function fetchSparLoyaltyDeals() {
-  try {
-    const res = await fetch('https://www.spar.co.za/regional-specials/KZN', {
-      headers: { 'User-Agent': 'Mozilla/5.0' },
-    });
-    if (!res.ok) return [];
-    const html = await res.text();
-
-    // Extract embedded JSON promo cards if present on KZN regional specials page
-    const jsonMatch = html.match(/window\.__INITIAL_STATE__\s*=\s*(\{.+?\});/s);
-    if (!jsonMatch) {
-      console.log('[SPAR] KZN regional page checked (no embedded state JSON).');
-      return [];
-    }
-
-    const state = JSON.parse(jsonMatch[1]);
-    const rawPromos = state?.specials?.items || [];
-    const deals = rawPromos
-      .filter((p) => p?.title && Number(p?.price) > 0)
-      .map((p) => {
-        const basePrice = Number(p.price);
-        const parsed = parseMultiBuy(p.promoText || p.title, basePrice);
-        return {
-          storeId: 'spar',
-          barcode: String(p.gtin || p.barcode || '').trim(),
-          match: String(p.title).trim(),
-          price: parsed.effectiveUnitPrice,
-          was: Number(p.wasPrice) > parsed.effectiveUnitPrice ? Number(p.wasPrice) : undefined,
-          badge: 'SPAR REWARDS',
-          detail: p.promoText ? `SPAR Rewards: ${p.promoText}` : 'SPAR Rewards KZN Special',
-          valid: p.validTo ? String(p.validTo).slice(0, 10) : '',
-        };
-      });
-
-    console.log(`[SPAR] Fetched ${deals.length} KZN SPAR Rewards deals.`);
-    return deals;
-  } catch (err) {
-    console.warn('[SPAR] Live feed skipped:', err.message);
-    return [];
-  }
-}
-
-/**
- * 4. PICK N PAY (Smart Shopper): Fetches KZN Smart Shopper deals.
- */
-export async function fetchPnpSmartShopperDeals() {
-  try {
-    const res = await fetch(
-      'https://www.pnp.co.za/pnphybris/v2/pnp-spa/products/search?query=:relevance:allCategories:pnpbase:isOnPromotion:true&pageSize=100',
-      {
-        headers: {
-          'User-Agent': 'Mozilla/5.0',
-          Accept: 'application/json',
-        },
-      }
-    );
-    if (!res.ok) return [];
-    const data = await res.json().catch(() => null);
-    const products = data?.products || [];
-
-    const deals = [];
-    for (const item of products) {
-      const promoText =
-        item.potentialPromotions?.[0]?.description ||
-        item.potentialPromotions?.[0]?.name ||
-        '';
-      const basePrice = Number(item.price?.value || 0);
-      if (!basePrice || !promoText) continue;
-
-      const parsed = parseMultiBuy(promoText, basePrice);
-      deals.push({
-        storeId: 'pnp',
-        barcode: String(item.ean || item.code || '').trim(),
-        match: String(item.name || '').trim(),
-        price: parsed.effectiveUnitPrice,
-        was: basePrice > parsed.effectiveUnitPrice ? basePrice : undefined,
-        badge: 'SMART SHOPPER',
-        detail:
-          parsed.requiredQty > 1
-            ? `Smart Shopper: ${promoText} (R${parsed.effectiveUnitPrice.toFixed(2)} ea)`
-            : `Smart Shopper: ${promoText}`,
-        valid: '',
-      });
-    }
-    console.log(`[PnP] Fetched ${deals.length} Smart Shopper deals.`);
-    return deals;
-  } catch (err) {
-    console.warn('[PnP] Live feed skipped:', err.message);
-    return [];
-  }
-}
-
+const RETAILER_TARGETS = [
+  { storeId: "boxer", badge: "BOXER SPECIAL", urls: ["https://www.guzzle.co.za/catalogues/boxer-superstores", "https://www.boxer.co.za/specials"] },
+  { storeId: "spar", badge: "SPAR REWARDS", urls: ["https://www.spar.co.za/specials", "https://www.guzzle.co.za/catalogues/spar"] },
+  { storeId: "pnp", badge: "SMART SHOPPER", urls: ["https://www.guzzle.co.za/catalogues/pick-n-pay", "https://www.pnp.co.za/specials"] },
+  { storeId: "checkers", badge: "XTRA SAVINGS", urls: ["https://www.guzzle.co.za/checkers", "https://www.guzzle.co.za/catalogues/checkers"] },
+  { storeId: "shoprite", badge: "XTRA SAVINGS", urls: ["https://www.guzzle.co.za/shoprite", "https://www.guzzle.co.za/catalogues/shoprite"] },
+  { storeId: "woolworths", badge: "WREWARDS", urls: ["https://www.guzzle.co.za/woolworths", "https://www.guzzle.co.za/catalogues/woolworths"] },
+  { storeId: "foodlovers", badge: "FRESH DEAL", urls: ["https://www.guzzle.co.za/catalogues/food-lovers-market", "https://foodloversmarket.co.za/specials/"] },
+];
 export async function fetchAllAutomatedLoyaltyDeals() {
-  const [boxer, shoprite, checkers, spar, pnp] = await Promise.all([
-    fetchBoxerLoyaltyDeals(),
-    fetchShopriteGroupDeals('www.shoprite.co.za', 'shoprite'),
-    fetchShopriteGroupDeals('www.checkers.co.za', 'checkers'),
-    fetchSparLoyaltyDeals(),
-    fetchPnpSmartShopperDeals(),
-  ]);
-  return [...boxer, ...shoprite, ...checkers, ...spar, ...pnp];
+  const apiKey = process.env.GEMINI_API_KEY;
+  let cache = {}; try { cache = JSON.parse(await fs.readFile(LEAFLET_CACHE_PATH, "utf8")); } catch {}
+  if (!apiKey) return Object.values(cache).flatMap((e) => e?.deals || []);
+  let browser;
+  try { const { chromium } = await import("playwright"); browser = await chromium.launch({ headless: true }); } catch { return Object.values(cache).flatMap((e) => e?.deals || []); }
+  const all = [];
+  try {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1080 } });
+    for (const target of RETAILER_TARGETS) {
+      const pdfUrls = new Set(), promoTexts = [], screenshots = [];
+      for (const url of target.urls) {
+        const page = await context.newPage();
+        try {
+          await page.goto(url, { waitUntil: "domcontentloaded", timeout: 25000 });
+          await page.waitForTimeout(2000);
+          for (let s = 0; s < 4; s++) { await page.evaluate(() => window.scrollBy(0, window.innerHeight * 0.9)); await page.waitForTimeout(500); }
+          const links = await page.$$eval("a[href]", (as) => as.map((a) => a.href).filter((h) => /\.pdf(\?|$)/i.test(h)));
+          for (const l of links) if (!JUNK_PDF_RE.test(l)) pdfUrls.add(l);
+          const txt = await page.evaluate(() => document.body?.innerText || "");
+          if (txt && txt.length > 300) promoTexts.push(`--- ${url} ---\n${txt.slice(0, 22000)}`);
+          if (screenshots.length < 2) {
+            const shot = await page.screenshot({ type: "jpeg", quality: 75, fullPage: true });
+            if (shot.byteLength < 4 * 1024 * 1024) screenshots.push({ inline_data: { mime_type: "image/jpeg", data: shot.toString("base64") } });
+          }
+        } catch {} finally { await page.close(); }
+      }
+      const uniquePdfs = [...pdfUrls].slice(0, 3);
+      const hash = crypto.createHash("sha256").update(`${uniquePdfs.join("|")}::${promoTexts.join("|").slice(0, 2500)}` || target.storeId).digest("hex");
+      if (cache[target.storeId]?.hash === hash && cache[target.storeId]?.deals?.length > 0) { console.log(`[${target.storeId}] Reusing ${cache[target.storeId].deals.length} cached deals.`); all.push(...cache[target.storeId].deals); continue; }
+      const parts = [];
+      for (const pUrl of uniquePdfs) { try { const r = await fetch(pUrl); if (r.ok) { const b = Buffer.from(await r.arrayBuffer()); if (b.byteLength > 20000 && b.byteLength < 18 * 1024 * 1024) parts.push({ inline_data: { mime_type: "application/pdf", data: b.toString("base64") } }); } } catch {} }
+      parts.push(...screenshots);
+      if (promoTexts.length > 0) parts.push({ text: promoTexts.join("\n\n").slice(0, 32000) });
+      console.log(`[${target.storeId}] Extracting nationwide deals via Gemini Vision (${uniquePdfs.length} PDFs, ${screenshots.length} captures)...`);
+      const deals = await callGeminiExtraction(parts, target.storeId, target.badge);
+      if (deals.length > 0) { console.log(`[${target.storeId}] Extracted ${deals.length} deals.`); cache[target.storeId] = { hash, updatedAt: new Date().toISOString(), deals }; await fs.writeFile(LEAFLET_CACHE_PATH, JSON.stringify(cache, null, 2)); all.push(...deals); }
+      else if (cache[target.storeId]?.deals?.length > 0) { console.log(`[${target.storeId}] Retaining ${cache[target.storeId].deals.length} last-good deals.`); all.push(...cache[target.storeId].deals); }
+      else { console.log(`[${target.storeId}] Extracted 0 deals.`); }
+    }
+  } finally { await browser.close(); }
+  return all;
 }

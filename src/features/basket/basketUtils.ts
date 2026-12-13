@@ -1,6 +1,7 @@
-import type { BasketItem, Product, StoreId } from '../../types';
+import type { BasketItem, Product, StoreId, StorePrice } from '../../types';
 import { STORES } from '../../data/catalog';
 import { RETAILER_THEMES } from '../../lib/retailerTokens';
+import { extractLoyaltyDeal, getEffectiveStoreUnitPrice } from '../../lib/loyaltyPricing';
 
 export const DELIVERY_FEES_ZAR: Record<StoreId, number> = {
   checkers: 35,
@@ -51,6 +52,14 @@ export const HOUSE_BRAND_SWAPS: Record<string, { targetId: string; reason: strin
   },
 };
 
+export interface LoyaltyNudge {
+  productId: string;
+  productName: string;
+  storeId: StoreId;
+  text: string;
+  potentialSavings: number;
+}
+
 export interface BestSplitSummary {
   itemCount: number;
   splitTotal: number;
@@ -60,12 +69,31 @@ export interface BestSplitSummary {
   savingsVsHighest: number;
   storeCount: number;
   storeIds: StoreId[];
+  unlockableLoyaltySavings: number;
+  loyaltyNudges: LoyaltyNudge[];
+}
+
+export function evaluateStoreLinePrice(
+  sp: StorePrice,
+  quantity: number,
+  linkedStoreSet?: Set<StoreId>
+) {
+  const deal = extractLoyaltyDeal(sp);
+  const hasLinkedCard = linkedStoreSet ? linkedStoreSet.has(sp.storeId) : true;
+  return getEffectiveStoreUnitPrice({
+    basePrice: sp.price,
+    shelfPrice: sp.originalPrice,
+    quantity,
+    deal,
+    hasLinkedCard,
+  });
 }
 
 export function computeBestSplitSummary(
   basket: BasketItem[],
   products: Product[],
-  excludedStores: StoreId[] = []
+  excludedStores: StoreId[] = [],
+  linkedStores?: StoreId[]
 ): BestSplitSummary {
   if (basket.length === 0) {
     return {
@@ -77,15 +105,21 @@ export function computeBestSplitSummary(
       savingsVsHighest: 0,
       storeCount: 0,
       storeIds: [],
+      unlockableLoyaltySavings: 0,
+      loyaltyNudges: [],
     };
   }
 
   const productMap = new Map(products.map((p) => [p.id, p]));
   const excludedSet = new Set(excludedStores);
+  const linkedStoreSet = linkedStores ? new Set(linkedStores) : undefined;
+
   let itemCount = 0;
   let splitTotal = 0;
   let highestTotal = 0;
+  let unlockableLoyaltySavings = 0;
   const usedStores = new Set<StoreId>();
+  const loyaltyNudges: LoyaltyNudge[] = [];
 
   const hydrated: Array<{ product: Product; quantity: number }> = [];
   for (const item of basket) {
@@ -94,17 +128,37 @@ export function computeBestSplitSummary(
     hydrated.push({ product, quantity: item.quantity });
     itemCount += item.quantity;
 
-    const valid = product.prices
+    const evaluated = product.prices
       .filter((pr) => pr.inStock && pr.price > 0 && !excludedSet.has(pr.storeId))
-      .sort((a, b) => a.price - b.price);
-    if (valid.length > 0) {
-      splitTotal += valid[0].price * item.quantity;
-      highestTotal += valid[valid.length - 1].price * item.quantity;
-      usedStores.add(valid[0].storeId);
+      .map((pr) => ({
+        sp: pr,
+        evalResult: evaluateStoreLinePrice(pr, item.quantity, linkedStoreSet),
+      }))
+      .sort((a, b) => a.evalResult.lineTotal - b.evalResult.lineTotal);
+
+    if (evaluated.length > 0) {
+      const winner = evaluated[0];
+      const highest = evaluated[evaluated.length - 1];
+      splitTotal += winner.evalResult.lineTotal;
+      highestTotal += highest.evalResult.lineTotal;
+      usedStores.add(winner.sp.storeId);
+
+      // Surface multi-buy ("Add 1 more for 2 for R34") or card-linking nudges
+      const bestNudgeOffer = evaluated.find((e) => e.evalResult.nudgeText);
+      if (bestNudgeOffer?.evalResult.nudgeText) {
+        unlockableLoyaltySavings += bestNudgeOffer.evalResult.potentialSavings;
+        loyaltyNudges.push({
+          productId: product.id,
+          productName: product.name,
+          storeId: bestNudgeOffer.sp.storeId,
+          text: bestNudgeOffer.evalResult.nudgeText,
+          potentialSavings: bestNudgeOffer.evalResult.potentialSavings,
+        });
+      }
     }
   }
 
-  // Cheapest single-store trip across allowed stores
+  // Cheapest single-store trip across allowed stores (with multi-buy & loyalty discounts applied)
   const singleTotals = STORES.filter((s) => !excludedSet.has(s.id))
     .map((store) => {
       let total = 0;
@@ -114,14 +168,14 @@ export function computeBestSplitSummary(
           (p) => p.storeId === store.id && p.inStock && p.price > 0
         );
         if (pr) {
-          total += pr.price * quantity;
+          total += evaluateStoreLinePrice(pr, quantity, linkedStoreSet).lineTotal;
           available += 1;
         }
       }
       return {
         storeId: store.id,
         name: RETAILER_THEMES[store.id]?.shortName || store.name,
-        total,
+        total: Number(total.toFixed(2)),
         missing: hydrated.length - available,
         available,
       };
@@ -131,17 +185,19 @@ export function computeBestSplitSummary(
 
   const cheapestSingle = singleTotals[0];
   const cheapestSingleStoreTotal = cheapestSingle ? cheapestSingle.total : splitTotal;
-  const savingsVsSingleStore = Math.max(0, cheapestSingleStoreTotal - splitTotal);
-  const savingsVsHighest = Math.max(0, highestTotal - splitTotal);
+  const savingsVsSingleStore = Math.max(0, Number((cheapestSingleStoreTotal - splitTotal).toFixed(2)));
+  const savingsVsHighest = Math.max(0, Number((highestTotal - splitTotal).toFixed(2)));
 
   return {
     itemCount,
-    splitTotal,
+    splitTotal: Number(splitTotal.toFixed(2)),
     cheapestSingleStoreTotal,
     cheapestSingleStoreName: cheapestSingle?.name || '',
     savingsVsSingleStore,
     savingsVsHighest,
     storeCount: usedStores.size,
     storeIds: Array.from(usedStores),
+    unlockableLoyaltySavings: Number(unlockableLoyaltySavings.toFixed(2)),
+    loyaltyNudges,
   };
 }
