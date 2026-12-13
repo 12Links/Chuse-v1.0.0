@@ -131,9 +131,15 @@ async function main() {
       "Optimizer consolidates duplicate SKUs and handles case-insensitive excludedStores"
     );
 
-    // 6. Reverse geocode rejects empty lat/lng strings (does not coerce to 0,0)
+    // 6. Reverse geocode, forward search & nearby stores reject invalid params
     const emptyGeoRes = await fetch(`${base}/api/location/reverse?lat=&lng=`);
     assert(emptyGeoRes.status === 400, "Empty lat/lng rejected with 400 (no 0,0 coercion)");
+
+    const badNearbyRes = await fetch(`${base}/api/stores/nearby?lat=&lng=`);
+    assert(badNearbyRes.status === 400, "GET /api/stores/nearby rejects empty lat/lng with 400");
+
+    const shortSearchRes = await fetch(`${base}/api/location/search?q=a`);
+    assert(shortSearchRes.status === 400, "GET /api/location/search rejects 1-char query with 400");
 
     // 7. Ingest endpoint handles duplicate (productId, storeId) cleanly and updates O(1) index
     const unauthIngest = await fetch(`${base}/api/internal/ingest-prices`, {

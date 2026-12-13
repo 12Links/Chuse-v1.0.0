@@ -18,6 +18,7 @@ export function isAgeRestrictedProduct(name: string, category?: string): boolean
 import {
   getSavedOrFallbackCoordinates,
   subscribeToLocationUpdates,
+  subscribeToBranchUpdates,
   UserCoordinates,
 } from '../lib/locationService';
 import {
@@ -109,9 +110,16 @@ export default function ProductCatalog({
   );
 
   useEffect(() => {
-    return subscribeToLocationUpdates((nextCoords) => {
+    const unsubLoc = subscribeToLocationUpdates((nextCoords) => {
       setUserCoords(nextCoords);
     });
+    const unsubBranches = subscribeToBranchUpdates(() => {
+      setUserCoords((prev) => ({ ...prev }));
+    });
+    return () => {
+      unsubLoc();
+      unsubBranches();
+    };
   }, []);
 
   const openInspectProduct = useCallback(

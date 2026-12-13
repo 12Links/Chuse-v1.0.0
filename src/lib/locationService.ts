@@ -273,41 +273,110 @@ export function formatDistance(distanceKm: number): string {
 }
 
 /**
- * Determines whether a supermarket branch is currently open according to South African Standard Time (SAST, UTC+2)
+ * Determines whether a supermarket branch is currently open according to South African Standard Time (SAST, UTC+2).
+ * Supports real OpenStreetMap opening_hours rules (e.g. "24/7", "Mo-Fr 08:00-19:00; Sa 08:00-17:00; Su 09:00-16:00").
  */
-export function getBranchTradingStatus(hours: { open: string; close: string }): {
+export function getBranchTradingStatus(
+  hours: { open: string; close: string },
+  rawHours?: string
+): {
   isOpen: boolean;
   label: string;
 } {
   try {
-    // Current SA time
+    const raw = (rawHours || '').trim();
+    if (/^24\/7$/i.test(raw)) {
+      return { isOpen: true, label: 'Open 24 hours' };
+    }
+
     const now = new Date();
-    // Get SAST time string in HH:mm
     const sastTimeStr = now.toLocaleTimeString('en-ZA', {
       timeZone: 'Africa/Johannesburg',
       hour: '2-digit',
       minute: '2-digit',
       hour12: false
     });
+    const sastDayStr = now.toLocaleDateString('en-US', {
+      timeZone: 'Africa/Johannesburg',
+      weekday: 'short'
+    });
+    const dayMap: Record<string, number> = {
+      Sun: 0,
+      Mon: 1,
+      Tue: 2,
+      Wed: 3,
+      Thu: 4,
+      Fri: 5,
+      Sat: 6
+    };
+    const todayIdx = dayMap[sastDayStr] ?? now.getDay();
+
+    let effectiveOpen = hours.open;
+    let effectiveClose = hours.close;
+
+    if (raw) {
+      const osmDayMap: Record<string, number> = {
+        su: 0,
+        mo: 1,
+        tu: 2,
+        we: 3,
+        th: 4,
+        fr: 5,
+        sa: 6
+      };
+      const segments = raw.split(';').map((s) => s.trim()).filter(Boolean);
+      for (const seg of segments) {
+        const timeMatch = seg.match(/(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})/);
+        if (!timeMatch) continue;
+        const pad = (t: string) => {
+          const [h, m] = t.split(':');
+          return `${h.padStart(2, '0')}:${m}`;
+        };
+        const dayPrefix = seg.slice(0, timeMatch.index).trim().toLowerCase();
+        if (!dayPrefix || dayPrefix === 'mo-su') {
+          effectiveOpen = pad(timeMatch[1]);
+          effectiveClose = pad(timeMatch[2]);
+          continue;
+        }
+        const ranges = dayPrefix.split(',').map((p) => p.trim());
+        let matchesToday = false;
+        for (const r of ranges) {
+          const m = r.match(/^(mo|tu|we|th|fr|sa|su)(?:\s*[-–]\s*(mo|tu|we|th|fr|sa|su))?$/);
+          if (!m) continue;
+          const start = osmDayMap[m[1]];
+          const end = m[2] ? osmDayMap[m[2]] : start;
+          if (start <= end) {
+            if (todayIdx >= start && todayIdx <= end) matchesToday = true;
+          } else if (todayIdx >= start || todayIdx <= end) {
+            matchesToday = true;
+          }
+        }
+        if (matchesToday) {
+          effectiveOpen = pad(timeMatch[1]);
+          effectiveClose = pad(timeMatch[2]);
+          break;
+        }
+      }
+    }
 
     const [currentH, currentM] = sastTimeStr.split(':').map(Number);
     const currentMinutes = currentH * 60 + currentM;
 
-    const [openH, openM] = hours.open.split(':').map(Number);
+    const [openH, openM] = effectiveOpen.split(':').map(Number);
     const openMinutes = openH * 60 + openM;
 
-    const [closeH, closeM] = hours.close.split(':').map(Number);
+    const [closeH, closeM] = effectiveClose.split(':').map(Number);
     const closeMinutes = closeH * 60 + closeM;
 
     if (currentMinutes >= openMinutes && currentMinutes < closeMinutes) {
       return {
         isOpen: true,
-        label: `Open · Closes ${hours.close}`
+        label: `Open · Closes ${effectiveClose}`
       };
     } else {
       return {
         isOpen: false,
-        label: `Closed · Opens ${hours.open}`
+        label: `Closed · Opens ${effectiveOpen}`
       };
     }
   } catch {
@@ -319,6 +388,174 @@ export function getBranchTradingStatus(hours: { open: string; close: string }): 
 }
 
 const LOCATION_EVENT_NAME = 'chuse_location_updated';
+const BRANCHES_EVENT_NAME = 'chuse_branches_updated';
+const LIVE_BRANCHES_CACHE_KEY = 'chuse_live_branches_v1';
+const LIVE_BRANCHES_TTL_MS = 30 * 60 * 1000;
+
+const liveBranchesMap = new Map<string, SupermarketBranch>();
+const liveQueryCache = new Map<string, number>();
+
+function hydrateLiveBranchesCache(): void {
+  if (liveBranchesMap.size > 0 || typeof localStorage === 'undefined') return;
+  try {
+    const raw = localStorage.getItem(LIVE_BRANCHES_CACHE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed.expiresAt !== 'number' || parsed.expiresAt < Date.now()) {
+      localStorage.removeItem(LIVE_BRANCHES_CACHE_KEY);
+      return;
+    }
+    if (Array.isArray(parsed.branches)) {
+      for (const b of parsed.branches) {
+        if (b?.id && b?.coordinates && Number.isFinite(b.coordinates.lat) && Number.isFinite(b.coordinates.lng)) {
+          liveBranchesMap.set(b.id, b);
+        }
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function persistLiveBranchesCache(): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    const branches = Array.from(liveBranchesMap.values()).slice(-250);
+    localStorage.setItem(
+      LIVE_BRANCHES_CACHE_KEY,
+      JSON.stringify({
+        expiresAt: Date.now() + LIVE_BRANCHES_TTL_MS,
+        branches
+      })
+    );
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+function getApiEndpoints(pathAndQuery: string): string[] {
+  const isNativeCapacitor =
+    typeof window !== 'undefined' &&
+    (window.location.protocol === 'capacitor:' ||
+      window.location.protocol === 'file:' ||
+      (window.location.protocol === 'https:' && window.location.hostname === 'localhost'));
+  return isNativeCapacitor
+    ? [`https://chuse-chi.vercel.app${pathAndQuery}`]
+    : [pathAndQuery, `https://chuse-chi.vercel.app${pathAndQuery}`];
+}
+
+function isValidCoordinate(lat: number, lng: number): boolean {
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180 &&
+    !(Math.abs(lat) < 0.0001 && Math.abs(lng) < 0.0001)
+  );
+}
+
+/**
+ * Subscribes a component to live nearby-branch registry updates
+ */
+export function subscribeToBranchUpdates(listener: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener(BRANCHES_EVENT_NAME, listener);
+  return () => {
+    window.removeEventListener(BRANCHES_EVENT_NAME, listener);
+  };
+}
+
+/**
+ * Fetches real-world South African supermarket branches near exact GPS coordinates
+ * from OpenStreetMap via /api/stores/nearby and merges them into the live branch registry.
+ */
+export async function fetchNearbyLiveBranches(
+  coords: UserCoordinates,
+  options?: {
+    radiusKm?: number;
+    storeId?: StoreId | 'all';
+    force?: boolean;
+  }
+): Promise<SupermarketBranch[]> {
+  if (!isValidCoordinate(coords.lat, coords.lng)) return [];
+  hydrateLiveBranchesCache();
+
+  const radiusKm = Math.min(100, Math.max(5, options?.radiusKm ?? 15));
+  const storeId = options?.storeId || 'all';
+  const radiusBucket = radiusKm <= 10 ? 10 : radiusKm <= 25 ? 25 : radiusKm <= 50 ? 50 : 100;
+  const queryKey = `${coords.lat.toFixed(2)},${coords.lng.toFixed(2)}::${radiusBucket}::${storeId}`;
+
+  const lastFetched = liveQueryCache.get(queryKey);
+  if (!options?.force && lastFetched && Date.now() - lastFetched < LIVE_BRANCHES_TTL_MS) {
+    return Array.from(liveBranchesMap.values());
+  }
+
+  const qs = `lat=${encodeURIComponent(coords.lat.toFixed(5))}&lng=${encodeURIComponent(
+    coords.lng.toFixed(5)
+  )}&radiusKm=${encodeURIComponent(String(radiusBucket))}&storeId=${encodeURIComponent(storeId)}`;
+
+  for (const url of getApiEndpoints(`/api/stores/nearby?${qs}`)) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(7000) });
+      if (!res.ok || res.headers.get('content-type')?.includes('text/html')) {
+        continue;
+      }
+      const data = await res.json();
+      if (data?.ok && Array.isArray(data.branches)) {
+        let addedAny = false;
+        for (const b of data.branches as SupermarketBranch[]) {
+          if (b?.id && b?.coordinates && isValidCoordinate(b.coordinates.lat, b.coordinates.lng)) {
+            liveBranchesMap.set(b.id, b);
+            addedAny = true;
+          }
+        }
+        liveQueryCache.set(queryKey, Date.now());
+        if (addedAny) {
+          persistLiveBranchesCache();
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent(BRANCHES_EVENT_NAME));
+          }
+        }
+        return data.branches;
+      }
+      return [];
+    } catch {
+      // Try next endpoint
+    }
+  }
+  return [];
+}
+
+/**
+ * Forward-geocodes any South African suburb, township, street, or postal code
+ * into exact GPS coordinates via /api/location/search.
+ */
+export async function geocodeSuburbQuery(query: string): Promise<SuburbEntry[]> {
+  const trimmed = query.trim();
+  if (trimmed.length < 2) return [];
+
+  const qs = `q=${encodeURIComponent(trimmed)}&limit=5`;
+  for (const url of getApiEndpoints(`/api/location/search?${qs}`)) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      if (!res.ok || res.headers.get('content-type')?.includes('text/html')) {
+        continue;
+      }
+      const data = await res.json();
+      if (data?.ok && Array.isArray(data.results)) {
+        return data.results.filter(
+          (r: any) => r && isValidCoordinate(Number(r.lat), Number(r.lng))
+        );
+      }
+      return [];
+    } catch {
+      // Try fallback endpoint
+    }
+  }
+  return [];
+}
 
 /**
  * Formats decimal coordinates properly with hemisphere (fixes double-negative "-26.10° S")
@@ -353,6 +590,7 @@ export function getAccuracyBadge(accuracyMeters?: number): LocationAccuracyInfo 
  * Persists user coordinates to localStorage and notifies all active views immediately
  */
 export function saveUserCoordinates(coords: UserCoordinates): void {
+  if (!isValidCoordinate(coords.lat, coords.lng)) return;
   const stamped: UserCoordinates = {
     ...coords,
     timestamp: coords.timestamp ?? Date.now()
@@ -522,6 +760,8 @@ export function requestUserLocation(options?: GPSRequestOptions): Promise<UserCo
           source: 'gps'
         };
 
+        if (!isValidCoordinate(candidate.lat, candidate.lng)) return;
+
         const candAcc = typeof candidate.accuracy === 'number' ? candidate.accuracy : Infinity;
         const bestAcc =
           bestCoords && typeof bestCoords.accuracy === 'number'
@@ -531,8 +771,11 @@ export function requestUserLocation(options?: GPSRequestOptions): Promise<UserCo
         // Keep the most accurate sample (or accept newer reading if already within tight accuracy)
         if (!bestCoords || candAcc < bestAcc || (candAcc <= desiredAccuracy && candAcc <= bestAcc + 5)) {
           bestCoords = candidate;
-          saveUserCoordinates(candidate);
-          options?.onProgress?.(candidate);
+          // Only broadcast live progress if reasonably accurate so we don't flash a 3km cell-tower jump
+          if (candAcc <= 1500) {
+            saveUserCoordinates(candidate);
+            options?.onProgress?.(candidate);
+          }
         }
 
         // Stop early as soon as we achieve a crisp satellite lock
@@ -745,16 +988,50 @@ export function findNearestBranches(
     fallbackToNearest?: boolean;
   }
 ): BranchWithDistance[] {
+  hydrateLiveBranchesCache();
   const storeFilter = options?.storeId || 'all';
   const maxDistance = options?.maxDistanceKm ?? 50; // default 50km radius
   const limit = options?.limit || 20;
   const fallbackToNearest = options?.fallbackToNearest ?? true;
 
-  const sortedBranches: BranchWithDistance[] = SUPERMARKET_BRANCHES
+  // Merge live real-world OSM branches with curated static branches, deduplicating same-chain
+  // entries within 250m (preferring live OSM coordinates & real opening hours while preserving
+  // extra store features from curated entries).
+  const liveList = Array.from(liveBranchesMap.values());
+  const mergedBranches: SupermarketBranch[] = [...liveList];
+
+  for (const staticBranch of SUPERMARKET_BRANCHES) {
+    const existingIdx = mergedBranches.findIndex(
+      (b) =>
+        b.storeId === staticBranch.storeId &&
+        calculateDistanceKm(
+          b.coordinates.lat,
+          b.coordinates.lng,
+          staticBranch.coordinates.lat,
+          staticBranch.coordinates.lng
+        ) < 0.25
+    );
+    if (existingIdx >= 0) {
+      const live = mergedBranches[existingIdx];
+      mergedBranches[existingIdx] = {
+        ...staticBranch,
+        ...live,
+        phone: live.phone || staticBranch.phone,
+        hasBakery: live.hasBakery ?? staticBranch.hasBakery,
+        hasDeli: live.hasDeli ?? staticBranch.hasDeli,
+        hasLiquorShop: live.hasLiquorShop ?? staticBranch.hasLiquorShop,
+        hasDriveThrough: live.hasDriveThrough ?? staticBranch.hasDriveThrough,
+      };
+    } else {
+      mergedBranches.push(staticBranch);
+    }
+  }
+
+  const sortedBranches: BranchWithDistance[] = mergedBranches
     .filter((b) => storeFilter === 'all' || b.storeId === storeFilter)
     .map((b) => {
       const dist = calculateDistanceKm(coords.lat, coords.lng, b.coordinates.lat, b.coordinates.lng);
-      const status = getBranchTradingStatus(b.tradingHours);
+      const status = getBranchTradingStatus(b.tradingHours, b.openingHoursRaw);
 
       return {
         ...b,
@@ -881,9 +1158,14 @@ export function getGoogleMapsDirectionsUrl(
   originCoords?: UserCoordinates | null
 ): string {
   const dest = `${branch.coordinates.lat},${branch.coordinates.lng}`;
-  const originParam =
-    originCoords && originCoords.source === 'gps'
-      ? `&origin=${originCoords.lat},${originCoords.lng}`
-      : '';
+  // Only anchor origin when we have a tight GPS lock (<= 250m); otherwise let Google Maps use live device GPS
+  const hasTightOrigin =
+    originCoords &&
+    originCoords.source === 'gps' &&
+    isValidCoordinate(originCoords.lat, originCoords.lng) &&
+    (typeof originCoords.accuracy !== 'number' || originCoords.accuracy <= 250);
+  const originParam = hasTightOrigin
+    ? `&origin=${originCoords.lat},${originCoords.lng}`
+    : '';
   return `https://www.google.com/maps/dir/?api=1${originParam}&destination=${dest}&travelmode=driving`;
 }
