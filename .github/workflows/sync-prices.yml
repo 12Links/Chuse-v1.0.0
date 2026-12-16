@@ -1,64 +1,86 @@
-name: Daily Nationwide Specials & Catalog Shard Sync
+﻿name: Daily 7-Store SA Grocery Price Sync
 
 on:
   schedule:
-    # Runs every morning at 03:00 UTC (05:00 SAST)
-    - cron: '0 3 * * *'
+    # Runs daily at 02:00 UTC (04:00 SAST)
+    - cron: '0 2 * * *'
   workflow_dispatch:
-
-permissions:
-  contents: write
+    inputs:
+      skip_pnp:
+        description: 'Skip full PnP department crawl (faster run using existing pnp_full_catalog.json)'
+        required: false
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
 
 concurrency:
-  group: nationwide-specials-sync
+  group: chuse-price-sync
   cancel-in-progress: false
 
 jobs:
-  sync-nationwide-prices:
+  sync-all-stores:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 90
+
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: /usr/bin/chromium
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      - name: Setup Node.js
+      - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
 
-      - name: Install dependencies & Playwright Chromium
+      - name: Install dependencies & Chromium
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          sudo apt-get update
+          sudo apt-get install -y chromium-browser || sudo apt-get install -y chromium
+          npx playwright install chromium
 
-      - name: Sync nationwide specials across all 7 retailers & regenerate shards
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: node scripts/sync_retailer_specials.mjs
+      - name: 1. Sync Pick n Pay (Full Catalog)
+        if: ${{ github.event.inputs.skip_pnp != 'true' }}
+        continue-on-error: true
+        run: node scripts/crawl_all_pnp.mjs
 
-      - name: Send saved-item price drop email alerts via Resend
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          ALERT_FROM_EMAIL: ${{ secrets.ALERT_FROM_EMAIL }}
-        run: node scripts/send_price_drop_emails.mjs
+      - name: 2. Sync Checkers, Woolworths & Shoprite
+        continue-on-error: true
+        run: node scripts/crawl_competitor.mjs all
 
-      - name: Commit & push updated nationwide specials & shards to main
+      - name: 3. Sync Boxer Weekly Flyers
+        continue-on-error: true
+        run: node scripts/crawl_boxer.mjs
+
+      - name: 4. Sync SPAR & Food Lover's Market Flyers
+        continue-on-error: true
+        run: node scripts/crawl_spar_flm.mjs
+
+      - name: 5. Merge All 7 Retailers & Normalize Category Shards
         run: |
-          git config user.name "chuse-price-bot[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/merge_store_catalogs.mjs
+          node scripts/normalize_categories.mjs
 
-          git add src/data/initialProducts.json public/catalog.json public/catalogs/
+      - name: 6. Publish Live Shards to Supabase Storage
+        if: ${{ env.SUPABASE_URL != '' && env.SUPABASE_SERVICE_ROLE_KEY != '' }}
+        run: node scripts/publish_live_catalog.mjs
 
-          if git diff --staged --quiet -- ':!public/catalogs/manifest.json'; then
-            echo "No price or shard changes detected today."
-            exit 0
+      - name: 7. Commit Updated Catalog Shards Back to Repo
+        run: |
+          git config user.name "chuse-price-bot"
+          git config user.email "bot@chuse.co.za"
+          git add public/catalog.json public/catalogs/ scripts/*_catalog.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(catalog): automated 7-store price sync [skip ci]"
+            git push
+          else
+            echo "No price deltas detected today."
           fi
-
-          git commit -m "chore(catalog): automated daily nationwide specials & shard sync [skip ci]"
-          git pull --rebase origin main || true
-          git push origin HEAD:main

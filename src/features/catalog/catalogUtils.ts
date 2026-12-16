@@ -6,7 +6,7 @@ export interface Aisle {
   thumbnail: string;
 }
 
-export type PromoFilter = 'all' | 'specials' | 'multibuys' | 'drops' | 'tracked';
+export type PromoFilter = 'all' | 'compared' | 'specials' | 'multibuys' | 'drops' | 'tracked';
 export type DietaryFilter = 'Halaal' | 'Vegan' | 'Gluten-Free';
 export type CatalogSortOption = 'popular' | 'bestTimeToBuy' | 'lowestPrice' | 'biggestSavings' | 'name';
 

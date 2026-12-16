@@ -14,7 +14,9 @@ const STORE_FILES = [
   { storeId: 'boxer', file: path.join(process.cwd(), 'scripts', 'boxer_catalog.json') }
 ];
 
-const STOP_WORDS = new Set(['the', 'and', 'with', 'for', 'pack', 'each', 'fresh', 'original', 'classic']);
+const FLYER_STORES = new Set(['boxer', 'spar', 'foodlovers']);
+const STOP_WORDS = new Set(['the', 'and', 'with', 'for', 'pack', 'each', 'fresh', 'original', 'classic', 'assorted', 'select', 'value', 'all', 'variants']);
+const STORE_BRAND_TOKENS = new Set(['pnp', 'pick', 'pay', 'no', 'name', 'noname', 'ritebrand', 'housebrand', 'simple', 'truth', 'woolworths', 'woolies', 'spar', 'food', 'lovers', 'market', 'youfirst', 'boxer', 'checkers', 'shoprite']);
 
 function sanitizeHttpsImageUrl(raw) {
   const trimmed = String(raw || '').trim();
@@ -22,170 +24,170 @@ function sanitizeHttpsImageUrl(raw) {
   try {
     const parsed = new URL(trimmed);
     return parsed.protocol === 'https:' ? parsed.href : '';
-  } catch {
-    return '';
-  }
+  } catch { return ''; }
 }
 
-function normalizeSignature(name) {
-  const clean = String(name || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9.\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  const sizeMatch = clean.match(/\b(\d+(?:\.\d+)?\s*(?:kg|g|ml|l|pk|s))\b/);
-  const size = sizeMatch ? sizeMatch[1].replace(/\s+/g, '') : '';
-  const tokens = clean
-    .split(' ')
-    .filter((t) => t.length > 1 && !STOP_WORDS.has(t) && t !== size)
+function normalizeSignature(name, stripStoreBrand = false) {
+  const clean = String(name || '').toLowerCase()
+    .replace(/pick\s*n\s*pay/g, 'pnp').replace(/no\s*name/g, 'noname')
+    .replace(/food\s*lover'?s(?:\s*market)?/g, 'foodlovers')
+    .replace(/\buht\b/g, 'long life').replace(/\blonglife\b/g, 'long life')
+    .replace(/[^a-z0-9.\s]/g, ' ').replace(/\s+/g, ' ').trim();
+
+  const multiMatch = clean.match(/\b(\d+)\s*x\s*(\d+(?:\.\d+)?)\s*(kg|g|ml|l|pk|s)\b/);
+  const singleMatch = clean.match(/\b(\d+(?:\.\d+)?)\s*(kg|g|ml|l|pk|pack|s)\b/);
+  let size = '';
+  if (multiMatch) size = `${multiMatch[1]}x${multiMatch[2]}${multiMatch[3]}`;
+  else if (singleMatch) size = `${singleMatch[1]}${singleMatch[2] === 'pack' || singleMatch[2] === 'pk' ? 's' : singleMatch[2]}`;
+
+  const withoutPack = clean
+    .replace(/\b\d+\s*x\s*\d+(?:\.\d+)?\s*(?:kg|g|ml|l|pk|s)\b/g, ' ')
+    .replace(/\b\d+(?:\.\d+)?\s*(?:kg|g|ml|l|pk|pack|s)\b/g, ' ');
+
+  const tokens = withoutPack.split(' ').map(t => t.trim())
+    .filter(t => t.length > 1 && !STOP_WORDS.has(t) && (!stripStoreBrand || !STORE_BRAND_TOKENS.has(t)))
     .sort();
   return { size, tokens, key: `${tokens.join('|')}::${size}` };
 }
 
 function tokenSimilarity(sigA, sigB) {
-  if (sigA.size && sigB.size && sigA.size !== sigB.size) return 0;
-  if (!sigA.tokens.length || !sigB.tokens.length) return 0;
+  if (!sigA.size || sigA.size !== sigB.size || !sigA.tokens.length || !sigB.tokens.length) return 0;
   const setB = new Set(sigB.tokens);
   let overlap = 0;
   for (const t of sigA.tokens) if (setB.has(t)) overlap++;
   return overlap / Math.max(sigA.tokens.length, sigB.tokens.length);
 }
 
-function copyAtomic(src, dest) {
-  if (!fs.existsSync(path.dirname(dest))) return;
-  try {
-    if (fs.existsSync(dest)) fs.chmodSync(dest, 0o644);
-  } catch {}
-  fs.copyFileSync(src, dest);
-  try {
-    if (fs.existsSync(`${dest}.tmp`)) fs.unlinkSync(`${dest}.tmp`);
-  } catch {}
+function medianPrice(prod) {
+  const vals = (prod.prices || []).map(p => Number(p.price)).filter(n => n > 0).sort((a, b) => a - b);
+  return vals.length ? vals[Math.floor(vals.length / 2)] : 0;
 }
 
+function copyAtomic(src, dest) {
+  if (!fs.existsSync(path.dirname(dest))) return;
+  try { if (fs.existsSync(dest)) fs.chmodSync(dest, 0o644); } catch {}
+  const tmp = `${dest}.tmp`;
+  fs.writeFileSync(tmp, fs.readFileSync(src));
+  try { fs.unlinkSync(dest); } catch {}
+  fs.renameSync(tmp, dest);
+}
+
+function upsertPrice(prod, liveEntry) {
+  const idx = prod.prices.findIndex(p => p.storeId === liveEntry.storeId);
+  if (idx >= 0) prod.prices[idx] = liveEntry;
+  else prod.prices.push(liveEntry);
+}
 function mergeCatalogs() {
-  const master = JSON.parse(fs.readFileSync(INITIAL_PATH, 'utf8'));
-  console.log(`Loaded ${master.length} master SKUs from initialProducts.json`);
+  const rawMaster = JSON.parse(fs.readFileSync(INITIAL_PATH, 'utf8'));
+  const master = [], byEan = new Map(), bySigKey = new Map(), byGenericKey = new Map(), masterSigs = [];
+  let consolidatedExisting = 0;
 
-  const byEan = new Map();
-  const bySigKey = new Map();
-  const masterSigs = [];
+  for (const rawProd of rawMaster) {
+    const validPrices = (rawProd.prices || []).filter(p => !p.isEstimated && Number(p.price) > 0);
+    if (!validPrices.length) continue;
+    const ean = String(rawProd.barcode || '').trim();
+    const exactSig = normalizeSignature(rawProd.name, false);
+    const genericSig = normalizeSignature(rawProd.name, true);
 
-  master.forEach((prod, idx) => {
-    // Normalize imageUrl / verifiedPackshot consistency across existing entries
-    const safeImg = sanitizeHttpsImageUrl(prod.imageUrl);
-    prod.imageUrl = safeImg;
-    if (!safeImg) prod.verifiedPackshot = false;
+    let targetIdx = -1;
+    if (ean && byEan.has(ean)) targetIdx = byEan.get(ean);
+    else if (exactSig.tokens.length > 0 && exactSig.size && bySigKey.has(exactSig.key)) targetIdx = bySigKey.get(exactSig.key);
+    else if (genericSig.tokens.length >= 2 && genericSig.size && byGenericKey.has(genericSig.key)) targetIdx = byGenericKey.get(genericSig.key);
 
-    if (prod.barcode) byEan.set(String(prod.barcode).trim(), idx);
-    const sig = normalizeSignature(prod.name);
-    bySigKey.set(sig.key, idx);
-    masterSigs.push({ idx, sig });
-  });
+    if (targetIdx >= 0) {
+      const existing = master[targetIdx];
+      for (const vp of validPrices) upsertPrice(existing, vp);
+      if (!existing.barcode && ean) { existing.barcode = ean; byEan.set(ean, targetIdx); }
+      if (!existing.imageUrl) {
+        const safeImg = sanitizeHttpsImageUrl(rawProd.imageUrl);
+        if (safeImg) { existing.imageUrl = safeImg; existing.verifiedPackshot = true; }
+      }
+      consolidatedExisting++;
+      continue;
+    }
+
+    const safeImg = sanitizeHttpsImageUrl(rawProd.imageUrl);
+    const newIdx = master.length;
+    master.push({ ...rawProd, barcode: ean, imageUrl: safeImg, verifiedPackshot: Boolean(safeImg), prices: validPrices });
+    if (ean) byEan.set(ean, newIdx);
+    if (exactSig.tokens.length > 0 && exactSig.size) bySigKey.set(exactSig.key, newIdx);
+    if (genericSig.tokens.length >= 2 && genericSig.size && !byGenericKey.has(genericSig.key)) byGenericKey.set(genericSig.key, newIdx);
+    masterSigs.push({ idx: newIdx, exactSig, genericSig, tokenSet: new Set(exactSig.tokens) });
+  }
+
+  console.log(`Loaded ${master.length} unique products (consolidated ${consolidatedExisting} exact/store-brand duplicates)`);
 
   for (const { storeId, file } of STORE_FILES) {
     if (!fs.existsSync(file)) continue;
     const incoming = JSON.parse(fs.readFileSync(file, 'utf8'));
-    let eanMatches = 0;
-    let fuzzyMatches = 0;
-    let exclusivesAdded = 0;
+    const isFlyerStore = FLYER_STORES.has(storeId);
+    let eanMatches = 0, fuzzyMatches = 0, storeBrandMatches = 0, flyerMatches = 0, exclusivesAdded = 0;
 
     for (const item of incoming) {
       let targetIdx = -1;
+      const ean = String(item.ean || '').trim();
+      const itemPrice = Number(item.price) || 0;
+      const exactSig = normalizeSignature(item.name, false);
+      const genericSig = normalizeSignature(item.name, true);
+      const isSpecial = isFlyerStore ? true : Boolean(item.onSpecial);
+      const detailText = String(item.specialDetail || item.promoNote || '').replace(/[<>]/g, '').trim();
+      const rawImg = item.imageUrl || item.image || '';
 
-      // 1. Exact EAN-13 barcode match
-      if (item.ean && byEan.has(String(item.ean).trim())) {
-        targetIdx = byEan.get(String(item.ean).trim());
-        eanMatches++;
-      } else {
-        // 2. Exact normalized signature or high-confidence brand+size overlap
-        const sig = normalizeSignature(item.name);
-        if (bySigKey.has(sig.key)) {
-          targetIdx = bySigKey.get(sig.key);
-          fuzzyMatches++;
-        } else {
-          let bestScore = 0;
-          let bestIdx = -1;
-          for (const m of masterSigs) {
-            const score = tokenSimilarity(sig, m.sig);
-            if (score > bestScore) {
-              bestScore = score;
-              bestIdx = m.idx;
-            }
-          }
-          if (bestScore >= 0.68) {
-            targetIdx = bestIdx;
-            fuzzyMatches++;
-          }
+      if (ean && byEan.has(ean)) { targetIdx = byEan.get(ean); eanMatches++; }
+      else if (exactSig.tokens.length > 0 && exactSig.size && bySigKey.has(exactSig.key)) { targetIdx = bySigKey.get(exactSig.key); fuzzyMatches++; }
+      else if (genericSig.tokens.length >= 2 && genericSig.size && byGenericKey.has(genericSig.key)) { targetIdx = byGenericKey.get(genericSig.key); storeBrandMatches++; }
+      else if (exactSig.tokens.length >= 3 && exactSig.size) {
+        let bestScore = 0, bestIdx = -1;
+        for (const m of masterSigs) {
+          const score = tokenSimilarity(exactSig, m.exactSig);
+          if (score > bestScore) { bestScore = score; bestIdx = m.idx; }
         }
+        if (bestScore >= 0.85) { targetIdx = bestIdx; fuzzyMatches++; }
+      } else if (isFlyerStore && !exactSig.size && exactSig.tokens.length >= 2 && itemPrice > 0) {
+        let bestCandidate = -1, bestRank = -1;
+        for (const m of masterSigs) {
+          if (m.exactSig.tokens.length < exactSig.tokens.length) continue;
+          if (!exactSig.tokens.every(t => m.tokenSet.has(t))) continue;
+          const existingMed = medianPrice(master[m.idx]);
+          if (existingMed <= 0 || itemPrice / existingMed < 0.45 || itemPrice / existingMed > 1.75) continue;
+          const rank = (exactSig.tokens.length / m.exactSig.tokens.length) * 10 + (master[m.idx].prices?.length || 1);
+          if (rank > bestRank) { bestRank = rank; bestCandidate = m.idx; }
+        }
+        if (bestCandidate >= 0) { targetIdx = bestCandidate; flyerMatches++; }
       }
 
       if (targetIdx >= 0) {
-        // Update existing master card's price slot in-place (NO duplicate card!)
         const prod = master[targetIdx];
-        const priceIdx = prod.prices.findIndex((p) => p.storeId === storeId);
-        const liveEntry = {
-          storeId,
-          price: Number(item.price),
-          onSpecial: Boolean(item.onSpecial),
-          specialDetail: String(item.specialDetail || '').replace(/[<>]/g, '').trim(),
-          inStock: true,
-          isEstimated: false
-        };
-        if (priceIdx >= 0) prod.prices[priceIdx] = liveEntry;
-        else prod.prices.push(liveEntry);
-
-        if (!prod.barcode && item.ean) {
-          prod.barcode = item.ean;
-          byEan.set(item.ean, targetIdx);
-        }
-      } else if (item.name && Number(item.price) > 0) {
-        // 3. True store-exclusive item (no duplicate overlap with PnP)
+        upsertPrice(prod, { storeId, price: itemPrice, onSpecial: isSpecial, specialDetail: detailText, inStock: true, isEstimated: false });
+        if (!prod.barcode && ean) { prod.barcode = ean; byEan.set(ean, targetIdx); }
+      } else if (item.name && itemPrice > 0) {
         const newIdx = master.length;
-        const safeImg = sanitizeHttpsImageUrl(item.imageUrl);
-        const category = String(item.category || 'Food Cupboard').trim();
-        const newProd = {
-          id: `sku-${storeId}-${item.sku || newIdx}`,
-          name: String(item.name).replace(/[<>]/g, '').trim(),
-          category,
-          unit: normalizeSignature(item.name).size || 'Each',
-          isPopular: false,
-          isAgeRestricted: category === 'Liquor',
-          barcode: item.ean || '',
-          imageUrl: safeImg,
-          verifiedPackshot: Boolean(safeImg),
-          prices: [
-            {
-              storeId,
-              price: Number(item.price),
-              onSpecial: Boolean(item.onSpecial),
-              specialDetail: String(item.specialDetail || '').replace(/[<>]/g, '').trim(),
-              inStock: true,
-              isEstimated: false
-            }
-          ]
-        };
-        master.push(newProd);
-        const sig = normalizeSignature(newProd.name);
-        if (newProd.barcode) byEan.set(newProd.barcode, newIdx);
-        bySigKey.set(sig.key, newIdx);
-        masterSigs.push({ idx: newIdx, sig });
+        const safeImg = sanitizeHttpsImageUrl(rawImg);
+        const category = String(item.category || 'Pantry Staples').trim();
+        master.push({
+          id: `sku-${storeId}-${item.sku || newIdx}`, name: String(item.name).replace(/[<>]/g, '').trim(),
+          category, unit: exactSig.size || 'Each', isPopular: false, isAgeRestricted: category.toLowerCase() === 'liquor',
+          barcode: ean, imageUrl: safeImg, verifiedPackshot: Boolean(safeImg),
+          prices: [{ storeId, price: itemPrice, onSpecial: isSpecial, specialDetail: detailText, inStock: true, isEstimated: false }]
+        });
+        if (ean) byEan.set(ean, newIdx);
+        if (exactSig.tokens.length > 0 && exactSig.size) bySigKey.set(exactSig.key, newIdx);
+        if (genericSig.tokens.length >= 2 && genericSig.size && !byGenericKey.has(genericSig.key)) byGenericKey.set(genericSig.key, newIdx);
+        masterSigs.push({ idx: newIdx, exactSig, genericSig, tokenSet: new Set(exactSig.tokens) });
         exclusivesAdded++;
       }
     }
-
-    console.log(
-      `✓ [${storeId.toUpperCase()}] Merged ${incoming.length} items -> ${eanMatches} EAN matches, ${fuzzyMatches} title/size matches, +${exclusivesAdded} store exclusives`
-    );
+    console.log(`✓ [${storeId.toUpperCase()}] Merged ${incoming.length} items -> ${eanMatches} EAN, ${fuzzyMatches} exact title/size, ${storeBrandMatches} store-brand, ${flyerMatches} flyer-matched, +${exclusivesAdded} exclusives`);
   }
 
-  const serialized = JSON.stringify(master, null, 2);
-  fs.writeFileSync(`${INITIAL_PATH}.tmp`, serialized);
+  master.sort((a, b) => ((b.prices?.length || 0) - (a.prices?.length || 0)) || (Number(Boolean(b.isPopular)) - Number(Boolean(a.isPopular))));
+  fs.writeFileSync(`${INITIAL_PATH}.tmp`, JSON.stringify(master, null, 2));
   fs.renameSync(`${INITIAL_PATH}.tmp`, INITIAL_PATH);
   copyAtomic(INITIAL_PATH, PUBLIC_CATALOG_PATH);
   copyAtomic(INITIAL_PATH, SYNCED_CATALOG_PATH);
-  console.log(
-    `\n✓ Final Deduplicated Master Catalog: ${master.length} unique products synced across initialProducts.json, public/catalog.json, and synced_products.json.`
-  );
+
+  const multiCount = master.filter(p => (p.prices?.length || 0) > 1).length;
+  console.log(`\n✓ Final Master Catalog: ${master.length} unique products (${multiCount} verified multi-store comparisons) synced across all catalog targets.`);
 }
 
 mergeCatalogs();

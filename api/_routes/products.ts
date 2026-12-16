@@ -461,6 +461,187 @@ export function registerProductRoutes(app: express.Express): void {
     })
   );
 
+
+  // GET /api/products/live-compare — real-time exact retailer price lookup across all 7 stores
+  app.get(
+    ["/api/products/live-compare", "/api/v1/products/live-compare"],
+    asyncHandler(async (req, res) => {
+      const name = sanitizePlainText(req.query.name, 140);
+      const unit = sanitizePlainText(req.query.unit, 40).toLowerCase().replace(/\s+/g, '');
+      const barcode = sanitizePlainText(req.query.barcode, 32).replace(/\D/g, '');
+      if (!name) return res.status(400).json({ error: "name is required" });
+
+      const PRIVATE_LABELS = /\b(pnp|pick\s*n\s*pay|no\s*name|woolworths|woolies|ww|checkers|housebrand|simple\s*truth|shoprite|ritebrand|spar|boxer|food\s*lover'?s?)\b/gi;
+      const NATIONAL_STAPLE_BRANDS = /\b(clover|parmalat|douglasdale|woodlands|albany|sasko|blue\s*ribbon|sunbake|huletts|selati|illovo|tastic|spekko|ace|white\s*star|iwisa|nyala|nulaid|rama|stork|flora|koo|all\s*gold|crosse\s*&\s*blackwell|knorr|royco|sunlight|omo|maQ|twinsaver|baby\s*soft)\b/gi;
+
+      const stripBrands = (s: string, includeNational: boolean) => {
+        let out = s.replace(PRIVATE_LABELS, ' ');
+        if (includeNational) out = out.replace(NATIONAL_STAPLE_BRANDS, ' ');
+        return out.replace(/[^a-z0-9.\s]/gi, ' ').replace(/\s+/g, ' ').trim();
+      };
+
+      const coreQuery = stripBrands(name, false);
+      const stapleQuery = stripBrands(name, true);
+      const sizeMatch = (name + ' ' + unit).toLowerCase().match(/(\d+(?:\.\d+)?)\s*(kg|g|ml|l|pk|s)\b/);
+      const targetSize = sizeMatch ? `${sizeMatch[1]}${sizeMatch[2]}` : '';
+
+      const matchesItem = (candName: string, allowBrandSwap = false) => {
+        const lower = candName.toLowerCase();
+        if (targetSize) {
+          const cSize = lower.match(/(\d+(?:\.\d+)?)\s*(kg|g|ml|l|pk|s)\b/);
+          if (!cSize || `${cSize[1]}${cSize[2]}` !== targetSize) return false;
+        }
+        const qBase = allowBrandSwap && stapleQuery.length >= 4 ? stapleQuery : coreQuery;
+        const tokens = qBase.toLowerCase().split(' ').filter((t) => t.length >= 2 && !/^\d+(g|kg|ml|l|s|pk)$/.test(t));
+        if (tokens.length === 0) return false;
+        const hits = tokens.filter((t) => lower.includes(t)).length;
+        return hits >= Math.max(1, Math.ceil(tokens.length * 0.6));
+      };
+
+      const found: Array<{
+        storeId: RetailerSlug;
+        price: number;
+        inStock: boolean;
+        onSpecial: boolean;
+        specialDetail: string;
+        matchedName: string;
+        source: string;
+      }> = [];
+
+      // A. Match against local indexed catalog (covers merged PnP, Checkers, Shoprite, Woolworths, SPAR, FLM, Boxer)
+      const { items: localHits } = searchCatalogIndexed({ q: coreQuery || name, offset: 0, limit: 25 });
+      for (const item of localHits) {
+        if ((barcode && item.barcode === barcode) || matchesItem(item.name)) {
+          for (const pr of item.prices || []) {
+            if (pr.inStock && Number(pr.price) > 0 && !found.some((f) => f.storeId === pr.storeId)) {
+              found.push({
+                storeId: pr.storeId as RetailerSlug,
+                price: Number(Number(pr.price).toFixed(2)),
+                inStock: true,
+                onSpecial: Boolean(pr.onSpecial),
+                specialDetail: pr.specialDetail || '',
+                matchedName: item.name,
+                source: 'catalog_verified',
+              });
+            }
+          }
+        }
+      }
+
+      // B. Live Constructor.io lookup for Woolworths if still missing
+      if (!found.some((f) => f.storeId === 'woolworths')) {
+        try {
+          const wSearchTerm = stapleQuery.length >= 4 ? stapleQuery : (coreQuery || name);
+          const wUrl = `https://wpkmgeuco-zone.cnstrc.com/v1/search/${encodeURIComponent(wSearchTerm)}?key=key_tw9hKe0fkfgEf36D&num_results_per_page=20&page=1`;
+          const wRes = await withTimeout(fetch(wUrl), 3500, 'Woolworths live search');
+          if (wRes.ok) {
+            const wJson: any = await wRes.json();
+            for (const r of wJson?.response?.results || []) {
+              const d = r?.data || {};
+              if (d.prodtype && d.prodtype !== 'Food') continue;
+              const candName = String(r.value || d.description || '');
+              if (!matchesItem(candName, true)) continue;
+              const shelf = Number(d.p30 || d.p10 || d.p60 || 0);
+              const promo = Number(d.p30_wp || d.p10_wp || d.p60_wp || 0);
+              const finalPrice = promo > 0 && promo < shelf ? promo : shelf;
+              if (finalPrice > 1) {
+                found.push({
+                  storeId: 'woolworths',
+                  price: Number(finalPrice.toFixed(2)),
+                  inStock: true,
+                  onSpecial: promo > 0 && promo < shelf,
+                  specialDetail: promo > 0 && promo < shelf ? `WRewards: Was R${shelf.toFixed(2)}` : '',
+                  matchedName: candName,
+                  source: 'live_api',
+                });
+                break;
+              }
+            }
+          }
+        } catch {}
+      }
+
+      // C. Live Constructor.io lookup for Pick n Pay if still missing
+      if (!found.some((f) => f.storeId === 'pnp')) {
+        try {
+          const pUrl = `https://ac.cnstrc.com/search/${encodeURIComponent(coreQuery || name)}?key=key_v234234234&num_results_per_page=15&page=1`;
+          const pRes = await withTimeout(fetch(pUrl), 3500, 'PnP live search');
+          if (pRes.ok) {
+            const pJson: any = await pRes.json();
+            for (const r of pJson?.response?.results || []) {
+              const d = r?.data || {};
+              const candName = String(r.value || d.description || '');
+              if (!matchesItem(candName, true)) continue;
+              const price = Number(d.price || d.sellingPrice || 0);
+              if (price > 1) {
+                found.push({
+                  storeId: 'pnp',
+                  price: Number(price.toFixed(2)),
+                  inStock: true,
+                  onSpecial: Boolean(d.onPromotion),
+                  specialDetail: String(d.promotionText || ''),
+                  matchedName: candName,
+                  source: 'live_api',
+                });
+                break;
+              }
+            }
+          }
+        } catch {}
+      }
+
+
+      // D. Live store search extraction for Checkers & Shoprite if still missing
+      const sixty60Targets: Array<{ storeId: RetailerSlug; host: string }> = [];
+      if (!found.some((f) => f.storeId === 'checkers')) {
+        sixty60Targets.push({ storeId: 'checkers', host: 'https://www.checkers.co.za' });
+      }
+      if (!found.some((f) => f.storeId === 'shoprite')) {
+        sixty60Targets.push({ storeId: 'shoprite', host: 'https://www.shoprite.co.za' });
+      }
+
+      await Promise.all(
+        sixty60Targets.map(async ({ storeId, host }) => {
+          try {
+            const sUrl = `${host}/search?q=${encodeURIComponent(coreQuery || name)}`;
+            const sRes = await withTimeout(
+              fetch(sUrl, {
+                headers: {
+                  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+                  Accept: 'text/html,application/json',
+                },
+              }),
+              3500,
+              `${storeId} live search`
+            );
+            if (!sRes.ok) return;
+            const html = await sRes.text();
+            const cardMatches = html.matchAll(/"name"\s*:\s*"([^"]{4,140})"[^}]{0,400}?"price"\s*:\s*\{?[^}]*?"value"\s*:\s*(\d+(?:\.\d+)?)/g);
+            for (const m of cardMatches) {
+              const candName = m[1];
+              const price = Number(m[2]);
+              if (price > 1 && matchesItem(candName, false)) {
+                found.push({
+                  storeId,
+                  price: Number(price.toFixed(2)),
+                  inStock: true,
+                  onSpecial: false,
+                  specialDetail: '',
+                  matchedName: candName,
+                  source: 'live_store_html',
+                });
+                break;
+              }
+            }
+          } catch {}
+        })
+      );
+
+      res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
+      return res.json({ query: name, prices: found });
+    })
+  );
+
   // Crowd-sourced shelf price discrepancy reporting (public projection omits user UUIDs)
   app.get(
     "/api/discrepancies",
