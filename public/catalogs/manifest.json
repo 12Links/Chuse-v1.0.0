@@ -1,62 +1,64 @@
 {
-  "generatedAt": "2026-12-13T13:35:56.425Z",
-  "totalProducts": 15158,
+  "generatedAt": "2026-12-16T08:38:50.400Z",
+  "totalProducts": 38132,
   "categories": {
     "Pantry Staples": {
       "file": "/catalogs/pantry-staples.json",
-      "count": 2272
-    },
-    "Bakery & Bread": {
-      "file": "/catalogs/bakery-bread.json",
-      "count": 411
+      "count": 9604
     },
     "Milk, Dairy & Eggs": {
       "file": "/catalogs/milk-dairy-eggs.json",
-      "count": 2492
-    },
-    "Snacks & Treats": {
-      "file": "/catalogs/snacks-treats.json",
-      "count": 1197
-    },
-    "Fresh Produce": {
-      "file": "/catalogs/fresh-produce.json",
-      "count": 2529
-    },
-    "Baby Care": {
-      "file": "/catalogs/baby-care.json",
-      "count": 329
-    },
-    "Beverages": {
-      "file": "/catalogs/beverages.json",
-      "count": 1166
+      "count": 5143
     },
     "Breakfast & Cereals": {
       "file": "/catalogs/breakfast-cereals.json",
-      "count": 209
-    },
-    "Meat & Poultry": {
-      "file": "/catalogs/meat-poultry.json",
-      "count": 686
-    },
-    "Frozen": {
-      "file": "/catalogs/frozen.json",
-      "count": 129
+      "count": 570
     },
     "Household & Cleaning": {
       "file": "/catalogs/household-cleaning.json",
-      "count": 602
+      "count": 2296
     },
     "Personal Care": {
       "file": "/catalogs/personal-care.json",
-      "count": 1823
+      "count": 3215
     },
-    "Pet Care": {
-      "file": "/catalogs/pet-care.json",
-      "count": 297
+    "Beverages": {
+      "file": "/catalogs/beverages.json",
+      "count": 2866
+    },
+    "Meat & Poultry": {
+      "file": "/catalogs/meat-poultry.json",
+      "count": 2610
+    },
+    "Bakery & Bread": {
+      "file": "/catalogs/bakery-bread.json",
+      "count": 1343
+    },
+    "Snacks & Treats": {
+      "file": "/catalogs/snacks-treats.json",
+      "count": 2965
+    },
+    "Baby Care": {
+      "file": "/catalogs/baby-care.json",
+      "count": 496
+    },
+    "Fresh Produce": {
+      "file": "/catalogs/fresh-produce.json",
+      "count": 4293
     },
     "Liquor": {
       "file": "/catalogs/liquor.json",
-      "count": 1016
+      "count": 1525
+    },
+    "Frozen": {
+      "file": "/catalogs/frozen.json",
+      "count": 753
+    },
+    "Pet Care": {
+      "file": "/catalogs/pet-care.json",
+      "count": 453
     }
-  }
+  },
+  "publishedAt": "2026-12-16T09:28:30.588Z",
+  "version": 1797413310590
 }

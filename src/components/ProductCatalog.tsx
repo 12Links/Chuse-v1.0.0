@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+﻿import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Search, AlertCircle } from 'lucide-react';
 import { Product, StoreId, BasketItem, UserProfile } from '../types';
 import {
@@ -210,11 +210,13 @@ export default function ProductCatalog({
   }, [products]);
 
   const filterCounts = useMemo(() => {
+    let compared = 0;
     let specials = 0;
     let multibuys = 0;
     let drops = 0;
 
     products.forEach((p) => {
+      if (p.prices.filter((pr) => pr.inStock && pr.price > 0).length >= 2) compared++;
       if (p.prices.some((pr) => pr.inStock && pr.onSpecial)) specials++;
       if (
         p.prices.some(
@@ -226,7 +228,7 @@ export default function ProductCatalog({
       if (timingAnalyses.get(p.id)?.status === 'buy') drops++;
     });
 
-    return { specials, multibuys, drops, tracked: trackedIds.length };
+    return { compared, specials, multibuys, drops, tracked: trackedIds.length };
   }, [products, timingAnalyses, trackedIds]);
 
   const activeAisles = useMemo(() => {
@@ -261,7 +263,9 @@ export default function ProductCatalog({
             return false;
           }
         }
-        if (activePromoFilter === 'specials') {
+        if (activePromoFilter === 'compared') {
+          if (p.prices.filter((pr) => pr.inStock && pr.price > 0).length < 2) return false;
+        } else if (activePromoFilter === 'specials') {
           if (
             !p.prices.some(
               (pr) =>
@@ -310,6 +314,9 @@ export default function ProductCatalog({
         if (sortBy === 'lowestPrice') return getMinPrice(a) - getMinPrice(b);
         if (sortBy === 'biggestSavings') return getMaxSavings(b) - getMaxSavings(a);
         if (sortBy === 'name') return a.name.localeCompare(b.name);
+        const countA = a.prices.filter((pr) => pr.inStock && pr.price > 0).length;
+        const countB = b.prices.filter((pr) => pr.inStock && pr.price > 0).length;
+        if (countB !== countA) return countB - countA;
         if (a.isPopular && !b.isPopular) return -1;
         if (!a.isPopular && b.isPopular) return 1;
         return 0;
@@ -398,7 +405,7 @@ export default function ProductCatalog({
             <option value="bestTimeToBuy">Sort: Best Time to Buy</option>
             <option value="lowestPrice">Sort: Lowest Price Today</option>
             <option value="biggestSavings">Sort: Biggest Savings</option>
-            <option value="name">Sort: Name (A–Z)</option>
+            <option value="name">Sort: Name (Aâ€“Z)</option>
           </select>
         </div>
       </div>
@@ -499,3 +506,4 @@ export default function ProductCatalog({
     </div>
   );
 }
+

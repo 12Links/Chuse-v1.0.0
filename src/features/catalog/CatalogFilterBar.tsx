@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import {
   Tag,
   Layers,
@@ -15,7 +15,7 @@ import type { DietaryFilter, PromoFilter } from './catalogUtils';
 
 interface CatalogFilterBarProps {
   totalProducts: number;
-  filterCounts: {
+  filterCounts: { compared?: number;
     specials: number;
     multibuys: number;
     drops: number;
@@ -73,6 +73,15 @@ export function CatalogFilterBar({
           }`}
         >
           All items ({totalProducts})
+        </button>
+        <button
+          type="button"
+          onClick={() => onChangePromoFilter(activePromoFilter === 'compared' ? 'all' : 'compared')}
+          className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
+            activePromoFilter === 'compared' ? chipSelected : chipIdle
+          }`}
+        >
+          Multi-Store ({filterCounts.compared})
         </button>
 
         <button
@@ -223,3 +232,6 @@ export function CatalogFilterBar({
     </>
   );
 }
+
+
+

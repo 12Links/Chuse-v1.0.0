@@ -1,6 +1,6 @@
-import React from 'react';
-import { ShoppingCart, AlertCircle, Navigation, Tag, MapPin, ExternalLink } from 'lucide-react';
-import type { Product, StoreId } from '../../types';
+﻿import React, { useEffect, useState } from 'react';
+import { ShoppingCart, AlertCircle, Navigation, Tag, MapPin, ExternalLink, Loader2 } from 'lucide-react';
+import type { Product, StoreId, StorePrice } from '../../types';
 import { RETAILER_THEMES, calculateNormalizedUnitPrice } from '../../lib/retailerTokens';
 import { StoreBrandLogo } from '../../components/ui/StoreBrandLogo';
 import { PriceHistoryChart } from '../../components/PriceHistoryChart';
@@ -11,6 +11,18 @@ import { ResponsiveModal } from '../../components/ui/responsive-modal';
 import { triggerHaptic } from '../../lib/haptics';
 
 type TimingResult = ReturnType<typeof analyzePriceTiming>;
+
+const ALL_7_STORES: StoreId[] = [
+  'checkers',
+  'pnp',
+  'shoprite',
+  'woolworths',
+  'spar',
+  'foodlovers',
+  'boxer',
+];
+
+const FLYER_ONLY_STORES = new Set<StoreId>(['spar', 'foodlovers', 'boxer']);
 
 interface ProductCompareModalProps {
   product: Product | null;
@@ -37,11 +49,89 @@ export function ProductCompareModal({
   onReportDiscrepancy,
   onOpenNearbyStores,
 }: ProductCompareModalProps) {
+  const [livePrices, setLivePrices] = useState<StorePrice[]>([]);
+  const [isCheckingLive, setIsCheckingLive] = useState(false);
+
+  useEffect(() => {
+    if (!product) {
+      setLivePrices([]);
+      return;
+    }
+
+    const cacheKey = `chuse_live_cmp_${product.id}`;
+    try {
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) {
+        setLivePrices(JSON.parse(cached));
+        return;
+      }
+    } catch {}
+
+    const existingStores = new Set(
+      product.prices.filter((p) => p.inStock && p.price > 0).map((p) => p.storeId)
+    );
+    if (existingStores.size >= ALL_7_STORES.length) {
+      setLivePrices([]);
+      return;
+    }
+
+    let cancelled = false;
+    setIsCheckingLive(true);
+    const params = new URLSearchParams({
+      name: product.name,
+      unit: product.unit || '',
+      barcode: product.barcode || '',
+    });
+
+    fetch(`/api/products/live-compare?${params.toString()}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.prices) return;
+        const incoming: StorePrice[] = data.prices
+          .filter((p: any) => p.storeId && Number(p.price) > 0 && !existingStores.has(p.storeId))
+          .map((p: any) => ({
+            storeId: p.storeId as StoreId,
+            price: Number(p.price),
+            inStock: true,
+            onSpecial: Boolean(p.onSpecial),
+            specialDetail: p.specialDetail || '',
+          }));
+        setLivePrices(incoming);
+        try {
+          sessionStorage.setItem(cacheKey, JSON.stringify(incoming));
+        } catch {}
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setIsCheckingLive(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [product]);
+
   if (!product) return null;
 
-  const analysis = timing || analyzePriceTiming(product);
-  const sorted = [...product.prices].sort((a, b) => a.price - b.price);
-  const lowestPrice = sorted[0]?.price || 0;
+  const mergedByStore = new Map<StoreId, StorePrice>();
+  for (const pr of product.prices) {
+    if (pr.inStock && pr.price > 0) mergedByStore.set(pr.storeId, pr);
+  }
+  for (const pr of livePrices) {
+    if (!mergedByStore.has(pr.storeId) && pr.price > 0) {
+      mergedByStore.set(pr.storeId, pr);
+    }
+  }
+
+  const enrichedProduct: Product = {
+    ...product,
+    prices: Array.from(mergedByStore.values()),
+  };
+
+  const analysis = timing || analyzePriceTiming(enrichedProduct);
+  const pricedStores = Array.from(mergedByStore.values()).sort((a, b) => a.price - b.price);
+  const unpricedStores = ALL_7_STORES.filter((sid) => !mergedByStore.has(sid));
+  const lowestPrice = pricedStores[0]?.price || 0;
 
   return (
     <ResponsiveModal
@@ -66,7 +156,7 @@ export function ProductCompareModal({
           <div className="min-w-0">
             <span className="text-[11px] font-medium text-[var(--text-secondary)] block font-sans">
               {product.category}
-              {product.unit ? ` · ${product.unit}` : ''}
+              {product.unit ? ` Â· ${product.unit}` : ''}
             </span>
             <span className="text-sm sm:text-base font-bold text-[var(--text-primary)] leading-tight font-sans block truncate">
               {product.name}
@@ -81,9 +171,8 @@ export function ProductCompareModal({
             type="button"
             onClick={() => {
               triggerHaptic('light');
-              const prod = product;
               onClose();
-              onAddToBasket(prod);
+              onAddToBasket(enrichedProduct);
             }}
             className="ux-btn-accent w-full min-h-[44px] py-3 text-xs cursor-pointer"
           >
@@ -96,9 +185,8 @@ export function ProductCompareModal({
               <button
                 type="button"
                 onClick={() => {
-                  const prodToReport = product;
                   onClose();
-                  onReportDiscrepancy(prodToReport);
+                  onReportDiscrepancy(enrichedProduct);
                 }}
                 className="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2 inline-flex items-center gap-1 cursor-pointer"
               >
@@ -111,7 +199,7 @@ export function ProductCompareModal({
       }
     >
       <StapleTimingSection
-        product={product}
+        product={enrichedProduct}
         analysis={analysis}
         isTracked={isTracked}
         onToggleTrack={onToggleTrack}
@@ -119,10 +207,18 @@ export function ProductCompareModal({
 
       {/* 7-Store Comparison Table */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h5 className="text-xs font-bold text-[var(--text-primary)] font-sans tracking-tight">
-            Price comparison across {sorted.length} stores
-          </h5>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h5 className="text-xs font-bold text-[var(--text-primary)] font-sans tracking-tight">
+              7-store price check ({pricedStores.length} of 7 verified)
+            </h5>
+            {isCheckingLive && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--text-secondary)]">
+                <Loader2 className="w-3 h-3 animate-spin" />
+                Checking stores...
+              </span>
+            )}
+          </div>
           {onOpenNearbyStores && (
             <button
               type="button"
@@ -136,7 +232,7 @@ export function ProductCompareModal({
         </div>
 
         <div className="space-y-1.5 font-sans">
-          {sorted.map((pr, idx) => {
+          {pricedStores.map((pr, idx) => {
             const retailer = RETAILER_THEMES[pr.storeId];
             const isLowest = idx === 0;
             const diffFromLowest = pr.price - lowestPrice;
@@ -196,7 +292,7 @@ export function ProductCompareModal({
                       <span className="text-[10px] text-[var(--text-secondary)] font-sans flex items-center gap-1 mt-0.5">
                         <MapPin className="w-3 h-3 shrink-0 opacity-70" />
                         <span className="tabular-nums">{nearestBranch.distanceFormatted}</span>
-                        <span className="truncate opacity-80">· {nearestBranch.mallOrCenter}</span>
+                        <span className="truncate opacity-80">Â· {nearestBranch.mallOrCenter}</span>
                       </span>
                     )}
                   </div>
@@ -244,12 +340,70 @@ export function ProductCompareModal({
               </div>
             );
           })}
+
+          {unpricedStores.map((sid) => {
+            const retailer = RETAILER_THEMES[sid];
+            const storeDeepLink = retailer?.appDeepLinkPrefix
+              ? `${retailer.appDeepLinkPrefix}${encodeURIComponent(product.name)}`
+              : null;
+            const nearestBranch = getNearestBranchForStore(userCoords, sid);
+
+            return (
+              <div
+                key={sid}
+                className="p-2.5 px-3 rounded-2xl flex items-center justify-between border border-dashed border-[var(--border-subtle)] bg-[var(--surface-studio)]/50 opacity-85"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-sans font-bold shrink-0 bg-[var(--surface-elevated)] text-[var(--text-secondary)]">
+                    â€”
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <StoreBrandLogo storeId={sid} size="sm" />
+                      <span className="text-xs font-semibold text-[var(--text-primary)] font-sans">
+                        {retailer?.name || sid}
+                      </span>
+                    </div>
+                    {nearestBranch && (
+                      <span className="text-[10px] text-[var(--text-secondary)] font-sans flex items-center gap-1 mt-0.5">
+                        <MapPin className="w-3 h-3 shrink-0 opacity-70" />
+                        <span className="tabular-nums">{nearestBranch.distanceFormatted}</span>
+                        <span className="truncate opacity-80">Â· {nearestBranch.mallOrCenter}</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+                    {isCheckingLive
+                      ? 'Checking...'
+                      : FLYER_ONLY_STORES.has(sid)
+                        ? 'Not on current flyer'
+                        : 'Not stocked online'}
+                  </span>
+                  {storeDeepLink && (
+                    <a
+                      href={storeDeepLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-muted)] rounded cursor-pointer transition-colors"
+                      title={`Check on ${retailer?.name || sid}`}
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 
       <div>
-        <PriceHistoryChart product={product} />
+        <PriceHistoryChart product={enrichedProduct} />
       </div>
     </ResponsiveModal>
   );
 }
+

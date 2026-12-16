@@ -1,0 +1,7 @@
+﻿name: "Chuse CodeQL Config"
+paths-ignore:
+  - "public/catalog.json"
+  - "public/catalogs/**"
+  - "scripts/*_catalog.json"
+  - "src/data/initialProducts.json"
+  - "synced_products.json"

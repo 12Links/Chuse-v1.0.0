@@ -2,7 +2,14 @@
 import path from 'path';
 import { chromium } from 'playwright-core';
 
-const EDGE_PATH = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+const EDGE_PATH = [
+  process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+  '/usr/bin/google-chrome'
+].find((p) => p && fs.existsSync(p));
 const CHECKPOINT_PATH = path.join(process.cwd(), 'scripts', 'pnp_full_catalog.json');
 const INITIAL_PATH = path.join(process.cwd(), 'src', 'data', 'initialProducts.json');
 const SYNCED_PATH = path.join(process.cwd(), 'synced_products.json');
@@ -289,6 +296,7 @@ crawlAllPnp().catch((err) => {
   console.error('Fatal crawler error:', err);
   process.exit(1);
 });
+
 
 
 

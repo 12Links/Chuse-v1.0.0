@@ -60,7 +60,7 @@ for (const p of products) {
 fs.writeFileSync(INITIAL_PATH, JSON.stringify(products, null, 2));
 if (fs.existsSync(path.dirname(PUB_CATALOG_PATH))) {
   try { if (fs.existsSync(PUB_CATALOG_PATH)) fs.chmodSync(PUB_CATALOG_PATH, 0o666); } catch {}
-  fs.copyFileSync(INITIAL_PATH, PUB_CATALOG_PATH);
+  (() => { const tmp = `${PUB_CATALOG_PATH}.tmp`; fs.writeFileSync(tmp, fs.readFileSync(INITIAL_PATH)); try { fs.unlinkSync(PUB_CATALOG_PATH); } catch {} fs.renameSync(tmp, PUB_CATALOG_PATH); })();
 }
 
 fs.mkdirSync(SHARDS_DIR, { recursive: true });

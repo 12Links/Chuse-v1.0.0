@@ -339,30 +339,8 @@ def load_existing_catalog() -> List[Dict[str, Any]]:
 
 
 def generate_7_store_prices(base_price: float, seed_key: str) -> List[Dict[str, Any]]:
-    """
-    Generate deterministic, realistic 7-supermarket ZAR price spreads & rotating weekly loyalty specials
-    seeded by product fingerprint so daily runs evolve cleanly without random thrashing.
-    """
-    day_bucket = datetime.now(timezone.utc).strftime("%Y-%W")
-    rng = random.Random(f"{seed_key}:{day_bucket}")
-    special_stores = set(rng.sample(ALL_STORES, k=rng.choice([1, 2, 2])))
-
-    prices: List[Dict[str, Any]] = []
-    for sid in ALL_STORES:
-        mult = STORE_BENCHMARK_MULTIPLIERS[sid] * rng.uniform(0.97, 1.03)
-        on_special = sid in special_stores
-        if on_special:
-            mult *= rng.uniform(0.82, 0.91)
-        prices.append(
-            {
-                "storeId": sid,
-                "price": round(max(4.99, base_price * mult), 2),
-                "onSpecial": on_special,
-                "specialDetail": STORE_LOYALTY_LABELS[sid] if on_special else "",
-                "inStock": True,
-            }
-        )
-    return prices
+    # Disabled synthetic cross-store price fabrication: only verified scraped store prices are allowed.
+    return []
 
 
 def merge_and_expand_catalog(
@@ -450,18 +428,13 @@ def merge_and_expand_catalog(
             "prices": generate_7_store_prices(base_zar, fp),
         }
 
-    # Ensure every single product has all 7 stores in canonical order
+    # Keep ONLY verified store prices (never backfill missing stores with synthetic multipliers)
     final_list: List[Dict[str, Any]] = []
     for prod in products_by_id.values():
-        prices_map = {p["storeId"]: p for p in prod.get("prices", [])}
-        if len(prices_map) < len(ALL_STORES):
-            known = [float(p["price"]) for p in prices_map.values() if float(p.get("price", 0)) > 0]
-            fallback_base = known[0] if known else CATEGORY_BASE_ZAR.get(prod.get("category", ""), 44.99)
-            generated = {p["storeId"]: p for p in generate_7_store_prices(fallback_base, prod["id"])}
-            for sid in ALL_STORES:
-                if sid not in prices_map:
-                    prices_map[sid] = generated[sid]
-        prod["prices"] = [prices_map[sid] for sid in ALL_STORES]
+        prices_map = {p["storeId"]: p for p in prod.get("prices", []) if not p.get("isEstimated")}
+        if not prices_map:
+            continue
+        prod["prices"] = [prices_map[sid] for sid in ALL_STORES if sid in prices_map]
         final_list.append(prod)
 
     return final_list
