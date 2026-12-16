@@ -20,6 +20,7 @@ import { getCurrentUserProfile, loginUser, syncBasket } from './lib/api';
 import { FulfillmentModal, FulfillmentSettings } from './components/FulfillmentModal';
 import { NearbyStoresModal } from './components/NearbyStoresModal';
 import {
+  fetchNearbyLiveBranches,
   getSavedOrFallbackCoordinates,
   requestUserLocation,
   resolveLocationFromCoordinates,
@@ -258,6 +259,10 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
       });
     };
 
+    // Warm live real-world nearby branches for saved coordinates immediately
+    const initialCoords = getSavedOrFallbackCoordinates();
+    fetchNearbyLiveBranches(initialCoords, { radiusKm: 15 }).catch(() => {});
+
     if (typeof navigator !== 'undefined' && navigator.geolocation) {
       requestUserLocation({
         desiredAccuracyMeters: 30,
@@ -268,6 +273,8 @@ function MainPage({ user, setUser, resolvedTheme, onToggleTheme }: MainPageProps
         }
       })
         .then(async (bestCoords) => {
+          if (!isLocationEffectActive) return;
+          await fetchNearbyLiveBranches(bestCoords, { radiusKm: 15 }).catch(() => {});
           if (!isLocationEffectActive) return;
           const resolved = await resolveLocationWithReverseGeocode(bestCoords, 35);
           applyResolvedLocation(resolved);
