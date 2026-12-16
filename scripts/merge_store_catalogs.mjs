@@ -20,9 +20,9 @@ const STORE_BRAND_TOKENS = new Set(['pnp', 'pick', 'pay', 'no', 'name', 'noname'
 
 function sanitizeHttpsImageUrl(raw) {
   const trimmed = String(raw || '').trim();
-  if (!/^https:\/\//i.test(trimmed)) return '';
+  const upgraded = trimmed.replace(/^http:\/\//i, 'https://'); if (!/^https:\/\//i.test(upgraded)) return '';
   try {
-    const parsed = new URL(trimmed);
+    const parsed = new URL(upgraded);
     return parsed.protocol === 'https:' ? parsed.href : '';
   } catch { return ''; }
 }
@@ -91,7 +91,7 @@ function mergeCatalogs() {
 
     let targetIdx = -1;
     if (ean && byEan.has(ean)) targetIdx = byEan.get(ean);
-    else if (exactSig.tokens.length > 0 && exactSig.size && bySigKey.has(exactSig.key)) targetIdx = bySigKey.get(exactSig.key);
+    else if (exactSig.tokens.length > 0 && bySigKey.has(exactSig.key)) targetIdx = bySigKey.get(exactSig.key);
     else if (genericSig.tokens.length >= 2 && genericSig.size && byGenericKey.has(genericSig.key)) targetIdx = byGenericKey.get(genericSig.key);
 
     if (targetIdx >= 0) {
@@ -110,7 +110,7 @@ function mergeCatalogs() {
     const newIdx = master.length;
     master.push({ ...rawProd, barcode: ean, imageUrl: safeImg, verifiedPackshot: Boolean(safeImg), prices: validPrices });
     if (ean) byEan.set(ean, newIdx);
-    if (exactSig.tokens.length > 0 && exactSig.size) bySigKey.set(exactSig.key, newIdx);
+    if (exactSig.tokens.length > 0) bySigKey.set(exactSig.key, newIdx);
     if (genericSig.tokens.length >= 2 && genericSig.size && !byGenericKey.has(genericSig.key)) byGenericKey.set(genericSig.key, newIdx);
     masterSigs.push({ idx: newIdx, exactSig, genericSig, tokenSet: new Set(exactSig.tokens) });
   }
@@ -134,7 +134,7 @@ function mergeCatalogs() {
       const rawImg = item.imageUrl || item.image || '';
 
       if (ean && byEan.has(ean)) { targetIdx = byEan.get(ean); eanMatches++; }
-      else if (exactSig.tokens.length > 0 && exactSig.size && bySigKey.has(exactSig.key)) { targetIdx = bySigKey.get(exactSig.key); fuzzyMatches++; }
+      else if (exactSig.tokens.length > 0 && bySigKey.has(exactSig.key)) { targetIdx = bySigKey.get(exactSig.key); fuzzyMatches++; }
       else if (genericSig.tokens.length >= 2 && genericSig.size && byGenericKey.has(genericSig.key)) { targetIdx = byGenericKey.get(genericSig.key); storeBrandMatches++; }
       else if (exactSig.tokens.length >= 3 && exactSig.size) {
         let bestScore = 0, bestIdx = -1;
@@ -160,6 +160,10 @@ function mergeCatalogs() {
         const prod = master[targetIdx];
         upsertPrice(prod, { storeId, price: itemPrice, onSpecial: isSpecial, specialDetail: detailText, inStock: true, isEstimated: false });
         if (!prod.barcode && ean) { prod.barcode = ean; byEan.set(ean, targetIdx); }
+        if (!prod.imageUrl) {
+          const safeImg = sanitizeHttpsImageUrl(rawImg);
+          if (safeImg) { prod.imageUrl = safeImg; prod.verifiedPackshot = true; }
+        }
       } else if (item.name && itemPrice > 0) {
         const newIdx = master.length;
         const safeImg = sanitizeHttpsImageUrl(rawImg);
@@ -171,7 +175,7 @@ function mergeCatalogs() {
           prices: [{ storeId, price: itemPrice, onSpecial: isSpecial, specialDetail: detailText, inStock: true, isEstimated: false }]
         });
         if (ean) byEan.set(ean, newIdx);
-        if (exactSig.tokens.length > 0 && exactSig.size) bySigKey.set(exactSig.key, newIdx);
+        if (exactSig.tokens.length > 0) bySigKey.set(exactSig.key, newIdx);
         if (genericSig.tokens.length >= 2 && genericSig.size && !byGenericKey.has(genericSig.key)) byGenericKey.set(genericSig.key, newIdx);
         masterSigs.push({ idx: newIdx, exactSig, genericSig, tokenSet: new Set(exactSig.tokens) });
         exclusivesAdded++;
@@ -191,3 +195,4 @@ function mergeCatalogs() {
 }
 
 mergeCatalogs();
+

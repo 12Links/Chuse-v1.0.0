@@ -1,42 +1,42 @@
 {
-  "generatedAt": "2026-12-16T08:38:50.400Z",
-  "totalProducts": 38132,
+  "generatedAt": "2026-12-16T11:03:53.779Z",
+  "totalProducts": 31219,
   "categories": {
     "Pantry Staples": {
       "file": "/catalogs/pantry-staples.json",
-      "count": 9604
+      "count": 7824
     },
     "Milk, Dairy & Eggs": {
       "file": "/catalogs/milk-dairy-eggs.json",
-      "count": 5143
+      "count": 3901
     },
     "Breakfast & Cereals": {
       "file": "/catalogs/breakfast-cereals.json",
-      "count": 570
+      "count": 554
     },
     "Household & Cleaning": {
       "file": "/catalogs/household-cleaning.json",
-      "count": 2296
+      "count": 1538
     },
     "Personal Care": {
       "file": "/catalogs/personal-care.json",
-      "count": 3215
+      "count": 2847
     },
     "Beverages": {
       "file": "/catalogs/beverages.json",
-      "count": 2866
+      "count": 2165
     },
     "Meat & Poultry": {
       "file": "/catalogs/meat-poultry.json",
-      "count": 2610
+      "count": 2044
     },
     "Bakery & Bread": {
       "file": "/catalogs/bakery-bread.json",
-      "count": 1343
+      "count": 834
     },
     "Snacks & Treats": {
       "file": "/catalogs/snacks-treats.json",
-      "count": 2965
+      "count": 2643
     },
     "Baby Care": {
       "file": "/catalogs/baby-care.json",
@@ -44,7 +44,7 @@
     },
     "Fresh Produce": {
       "file": "/catalogs/fresh-produce.json",
-      "count": 4293
+      "count": 3651
     },
     "Liquor": {
       "file": "/catalogs/liquor.json",
@@ -52,13 +52,13 @@
     },
     "Frozen": {
       "file": "/catalogs/frozen.json",
-      "count": 753
+      "count": 744
     },
     "Pet Care": {
       "file": "/catalogs/pet-care.json",
       "count": 453
     }
   },
-  "publishedAt": "2026-12-16T09:28:30.588Z",
-  "version": 1797413310590
+  "publishedAt": "2026-12-16T11:04:05.877Z",
+  "version": 1797419045879
 }

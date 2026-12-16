@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import { Product, StoreId, BasketItem } from '../types';
 import { STORES } from '../data/catalog';
 import {
@@ -125,7 +125,7 @@ export default function InteractiveSpecialDeals({
           </span>
         </div>
 
-        {/* Clean Wrapping Filter Rows (Deal Type + Retailer — never clips Boxer) */}
+        {/* Clean Wrapping Filter Rows (Deal Type + Retailer â€” never clips Boxer) */}
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           {(
             [
@@ -218,7 +218,7 @@ export default function InteractiveSpecialDeals({
                   <img
                     src={
                       special.product.imageUrl ||
-                      'https://images.unsplash.com/photo-1542838132-92c53300491e?w=300'
+                      `https://placehold.co/300x300/f8fafc/0f172a?text=${encodeURIComponent(special.product.name.slice(0, 14))}`
                     }
                     alt={special.product.name}
                     referrerPolicy="no-referrer"
@@ -380,7 +380,7 @@ export default function InteractiveSpecialDeals({
               <img
                 src={
                   inspectProduct.imageUrl ||
-                  'https://images.unsplash.com/photo-1542838132-92c53300491e?w=120'
+                  `https://placehold.co/120x120/f8fafc/0f172a?text=${encodeURIComponent(inspectProduct.name.slice(0, 10))}`
                 }
                 alt={inspectProduct.name}
                 className="w-11 h-11 rounded-xl object-contain bg-white p-1.5 border border-[var(--border-subtle)] shrink-0"
@@ -388,7 +388,7 @@ export default function InteractiveSpecialDeals({
               <div className="min-w-0">
                 <span className="text-[11px] font-medium text-[var(--text-secondary)] block">
                   {inspectProduct.category}
-                  {inspectProduct.unit ? ` · ${inspectProduct.unit}` : ''}
+                  {inspectProduct.unit ? ` Â· ${inspectProduct.unit}` : ''}
                 </span>
                 <span className="text-sm sm:text-base font-bold text-[var(--text-primary)] leading-tight block truncate">
                   {inspectProduct.name}
@@ -493,3 +493,4 @@ export default function InteractiveSpecialDeals({
     </div>
   );
 }
+
