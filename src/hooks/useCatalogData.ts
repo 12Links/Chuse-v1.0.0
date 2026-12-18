@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Product } from '../types';
 import { FALLBACK_PRODUCTS } from '../data/fallbackProducts';
 import { classifyProductAisle, isProductAgeRestricted } from '../features/catalog/catalogUtils';
@@ -77,6 +77,8 @@ function resolveShardUrl(entryFile: string, isRemote: boolean, version?: number)
   return `${LIVE_SHARD_BASE}/${encodeURIComponent(fileName)}${bust}`;
 }
 
+const VISIBILITY_REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
+
 export function useCatalogData() {
   const [products, setProducts] = useState<Product[]>(() => {
     try {
@@ -100,6 +102,9 @@ export function useCatalogData() {
   const [searchError, setSearchError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [isLiveCatalog, setIsLiveCatalog] = useState<boolean>(false);
+  const loadedManifestKeyRef = useRef<string | null>(null);
+  const lastVisibilityCheckRef = useRef<number>(0);
+  const isRefreshingRef = useRef<boolean>(false);
 
   const persistPopularCache = useCallback((updated: Product[]) => {
     try {
@@ -123,13 +128,23 @@ export function useCatalogData() {
   );
 
   const hydrateFromManifest = useCallback(
-    async (manifestUrl: string, isRemote: boolean, isCancelled: () => boolean): Promise<boolean> => {
+    async (
+      manifestUrl: string,
+      isRemote: boolean,
+      isCancelled: () => boolean,
+      backgroundRefresh = false
+    ): Promise<boolean> => {
       const manifestRes = await fetch(manifestUrl, isRemote ? { cache: 'no-cache' } : undefined);
       if (!manifestRes.ok || manifestRes.headers.get('content-type')?.includes('text/html')) {
         return false;
       }
 
       const manifest: CatalogManifest = await manifestRes.json();
+      const manifestKey = `${isRemote ? 'live' : 'local'}:${manifest.version || manifest.publishedAt || manifest.generatedAt || manifest.totalProducts}`;
+      if (backgroundRefresh && loadedManifestKeyRef.current === manifestKey) {
+        return true;
+      }
+
       const rawEntries: CatalogManifestEntry[] = Array.isArray(manifest?.categories)
         ? manifest.categories
         : manifest?.categories && typeof manifest.categories === 'object'
@@ -162,7 +177,7 @@ export function useCatalogData() {
       let baseCatalog = priorityResults.flat();
       if (baseCatalog.length === 0) return false;
 
-      if (!isCancelled()) {
+      if (!backgroundRefresh && !isCancelled()) {
         setProducts(baseCatalog);
         setIsLoadingCatalog(false);
         setIsLiveCatalog(isRemote);
@@ -189,7 +204,19 @@ export function useCatalogData() {
         const batchFlat = batchResults.flat();
         if (batchFlat.length > 0 && !isCancelled()) {
           baseCatalog = mergeUniqueProducts(baseCatalog, batchFlat);
-          setProducts((prev) => mergeUniqueProducts(prev, batchFlat));
+          if (!backgroundRefresh) {
+            setProducts((prev) => mergeUniqueProducts(prev, batchFlat));
+          }
+        }
+      }
+
+      if (!isCancelled()) {
+        loadedManifestKeyRef.current = manifestKey;
+        if (backgroundRefresh) {
+          setProducts(baseCatalog);
+          setIsLiveCatalog(isRemote);
+          setLastSyncedAt(manifest.publishedAt || manifest.generatedAt || new Date().toISOString());
+          persistPopularCache(baseCatalog);
         }
       }
 
@@ -277,11 +304,22 @@ export function useCatalogData() {
 
     loadCatalog();
 
-    // Auto-refresh live prices when user returns to the app tab or unlocks phone
+    // Auto-refresh live prices when user returns to the app tab or unlocks phone (throttled + version-checked)
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && LIVE_SHARD_BASE) {
-        hydrateFromManifest(`${LIVE_SHARD_BASE}/manifest.json?t=${Date.now()}`, true, isCancelled).catch(() => {});
+      if (document.visibilityState !== 'visible' || !LIVE_SHARD_BASE || isRefreshingRef.current) {
+        return;
       }
+      const now = Date.now();
+      if (now - lastVisibilityCheckRef.current < VISIBILITY_REFRESH_COOLDOWN_MS) {
+        return;
+      }
+      lastVisibilityCheckRef.current = now;
+      isRefreshingRef.current = true;
+      hydrateFromManifest(`${LIVE_SHARD_BASE}/manifest.json?t=${now}`, true, isCancelled, true)
+        .catch(() => {})
+        .finally(() => {
+          isRefreshingRef.current = false;
+        });
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
 

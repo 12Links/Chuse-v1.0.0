@@ -3,6 +3,7 @@ import path from 'path';
 
 const INITIAL_PATH = path.join(process.cwd(), 'src', 'data', 'initialProducts.json');
 const PUB_CATALOG_PATH = path.join(process.cwd(), 'public', 'catalog.json');
+const SYNCED_CATALOG_PATH = path.join(process.cwd(), 'synced_products.json');
 const SHARDS_DIR = path.join(process.cwd(), 'public', 'catalogs');
 
 const ALCOHOL_NAME_RE =
@@ -57,11 +58,18 @@ for (const p of products) {
   p.isAgeRestricted = nextCat === 'Liquor';
 }
 
-fs.writeFileSync(INITIAL_PATH, JSON.stringify(products, null, 2));
-if (fs.existsSync(path.dirname(PUB_CATALOG_PATH))) {
-  try { if (fs.existsSync(PUB_CATALOG_PATH)) fs.chmodSync(PUB_CATALOG_PATH, 0o666); } catch {}
-  (() => { const tmp = `${PUB_CATALOG_PATH}.tmp`; fs.writeFileSync(tmp, fs.readFileSync(INITIAL_PATH)); try { fs.unlinkSync(PUB_CATALOG_PATH); } catch {} fs.renameSync(tmp, PUB_CATALOG_PATH); })();
+function copyAtomic(src, dest) {
+  if (!fs.existsSync(path.dirname(dest))) return;
+  try { if (fs.existsSync(dest)) fs.chmodSync(dest, 0o666); } catch {}
+  const tmp = `${dest}.tmp`;
+  fs.writeFileSync(tmp, fs.readFileSync(src));
+  try { fs.unlinkSync(dest); } catch {}
+  fs.renameSync(tmp, dest);
 }
+
+fs.writeFileSync(INITIAL_PATH, JSON.stringify(products, null, 2));
+copyAtomic(INITIAL_PATH, PUB_CATALOG_PATH);
+copyAtomic(INITIAL_PATH, SYNCED_CATALOG_PATH);
 
 fs.mkdirSync(SHARDS_DIR, { recursive: true });
 for (const old of fs.readdirSync(SHARDS_DIR)) {

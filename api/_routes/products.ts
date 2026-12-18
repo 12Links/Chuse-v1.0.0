@@ -508,13 +508,25 @@ export function registerProductRoutes(app: express.Express): void {
         source: string;
       }> = [];
 
+      const pushIfMissing = (entry: (typeof found)[number]) => {
+        if (!found.some((f) => f.storeId === entry.storeId)) {
+          found.push(entry);
+        }
+      };
+
       // A. Match against local indexed catalog (covers merged PnP, Checkers, Shoprite, Woolworths, SPAR, FLM, Boxer)
+      const exactBarcodeHit = barcode.length >= 6 ? getProductByBarcode(barcode) : undefined;
       const { items: localHits } = searchCatalogIndexed({ q: coreQuery || name, offset: 0, limit: 25 });
-      for (const item of localHits) {
-        if ((barcode && item.barcode === barcode) || matchesItem(item.name)) {
+      const candidateItems = exactBarcodeHit
+        ? [exactBarcodeHit, ...localHits.filter((i) => i.id !== exactBarcodeHit.id)]
+        : localHits;
+
+      for (const item of candidateItems) {
+        const candidateLabel = `${item.name || ''} ${item.unit || ''}`.trim();
+        if ((barcode && item.barcode === barcode) || matchesItem(candidateLabel)) {
           for (const pr of item.prices || []) {
-            if (pr.inStock && Number(pr.price) > 0 && !found.some((f) => f.storeId === pr.storeId)) {
-              found.push({
+            if (pr.inStock && Number(pr.price) > 0) {
+              pushIfMissing({
                 storeId: pr.storeId as RetailerSlug,
                 price: Number(Number(pr.price).toFixed(2)),
                 inStock: true,
@@ -528,68 +540,78 @@ export function registerProductRoutes(app: express.Express): void {
         }
       }
 
+      // Run external live lookups in parallel to stay fast and avoid sequential timeouts
+      const liveLookups: Promise<void>[] = [];
+
       // B. Live Constructor.io lookup for Woolworths if still missing
       if (!found.some((f) => f.storeId === 'woolworths')) {
-        try {
-          const wSearchTerm = stapleQuery.length >= 4 ? stapleQuery : (coreQuery || name);
-          const wUrl = `https://wpkmgeuco-zone.cnstrc.com/v1/search/${encodeURIComponent(wSearchTerm)}?key=key_tw9hKe0fkfgEf36D&num_results_per_page=20&page=1`;
-          const wRes = await withTimeout(fetch(wUrl), 3500, 'Woolworths live search');
-          if (wRes.ok) {
-            const wJson: any = await wRes.json();
-            for (const r of wJson?.response?.results || []) {
-              const d = r?.data || {};
-              if (d.prodtype && d.prodtype !== 'Food') continue;
-              const candName = String(r.value || d.description || '');
-              if (!matchesItem(candName, true)) continue;
-              const shelf = Number(d.p30 || d.p10 || d.p60 || 0);
-              const promo = Number(d.p30_wp || d.p10_wp || d.p60_wp || 0);
-              const finalPrice = promo > 0 && promo < shelf ? promo : shelf;
-              if (finalPrice > 1) {
-                found.push({
-                  storeId: 'woolworths',
-                  price: Number(finalPrice.toFixed(2)),
-                  inStock: true,
-                  onSpecial: promo > 0 && promo < shelf,
-                  specialDetail: promo > 0 && promo < shelf ? `WRewards: Was R${shelf.toFixed(2)}` : '',
-                  matchedName: candName,
-                  source: 'live_api',
-                });
-                break;
+        liveLookups.push(
+          (async () => {
+            try {
+              const wSearchTerm = stapleQuery.length >= 4 ? stapleQuery : (coreQuery || name);
+              const wUrl = `https://wpkmgeuco-zone.cnstrc.com/v1/search/${encodeURIComponent(wSearchTerm)}?key=key_tw9hKe0fkfgEf36D&num_results_per_page=20&page=1`;
+              const wRes = await withTimeout(fetch(wUrl), 3500, 'Woolworths live search');
+              if (wRes.ok) {
+                const wJson: any = await wRes.json();
+                for (const r of wJson?.response?.results || []) {
+                  const d = r?.data || {};
+                  if (d.prodtype && d.prodtype !== 'Food') continue;
+                  const candName = String(r.value || d.description || '');
+                  if (!matchesItem(candName, true)) continue;
+                  const shelf = Number(d.p30 || d.p10 || d.p60 || 0);
+                  const promo = Number(d.p30_wp || d.p10_wp || d.p60_wp || 0);
+                  const finalPrice = promo > 0 && promo < shelf ? promo : shelf;
+                  if (finalPrice > 1) {
+                    pushIfMissing({
+                      storeId: 'woolworths',
+                      price: Number(finalPrice.toFixed(2)),
+                      inStock: true,
+                      onSpecial: promo > 0 && promo < shelf,
+                      specialDetail: promo > 0 && promo < shelf ? `WRewards: Was R${shelf.toFixed(2)}` : '',
+                      matchedName: candName,
+                      source: 'live_api',
+                    });
+                    break;
+                  }
+                }
               }
-            }
-          }
-        } catch {}
+            } catch {}
+          })()
+        );
       }
 
       // C. Live Constructor.io lookup for Pick n Pay if still missing
       if (!found.some((f) => f.storeId === 'pnp')) {
-        try {
-          const pUrl = `https://ac.cnstrc.com/search/${encodeURIComponent(coreQuery || name)}?key=key_v234234234&num_results_per_page=15&page=1`;
-          const pRes = await withTimeout(fetch(pUrl), 3500, 'PnP live search');
-          if (pRes.ok) {
-            const pJson: any = await pRes.json();
-            for (const r of pJson?.response?.results || []) {
-              const d = r?.data || {};
-              const candName = String(r.value || d.description || '');
-              if (!matchesItem(candName, true)) continue;
-              const price = Number(d.price || d.sellingPrice || 0);
-              if (price > 1) {
-                found.push({
-                  storeId: 'pnp',
-                  price: Number(price.toFixed(2)),
-                  inStock: true,
-                  onSpecial: Boolean(d.onPromotion),
-                  specialDetail: String(d.promotionText || ''),
-                  matchedName: candName,
-                  source: 'live_api',
-                });
-                break;
+        liveLookups.push(
+          (async () => {
+            try {
+              const pUrl = `https://ac.cnstrc.com/search/${encodeURIComponent(coreQuery || name)}?key=key_v234234234&num_results_per_page=15&page=1`;
+              const pRes = await withTimeout(fetch(pUrl), 3500, 'PnP live search');
+              if (pRes.ok) {
+                const pJson: any = await pRes.json();
+                for (const r of pJson?.response?.results || []) {
+                  const d = r?.data || {};
+                  const candName = String(r.value || d.description || '');
+                  if (!matchesItem(candName, true)) continue;
+                  const price = Number(d.price || d.sellingPrice || 0);
+                  if (price > 1) {
+                    pushIfMissing({
+                      storeId: 'pnp',
+                      price: Number(price.toFixed(2)),
+                      inStock: true,
+                      onSpecial: Boolean(d.onPromotion),
+                      specialDetail: String(d.promotionText || ''),
+                      matchedName: candName,
+                      source: 'live_api',
+                    });
+                    break;
+                  }
+                }
               }
-            }
-          }
-        } catch {}
+            } catch {}
+          })()
+        );
       }
-
 
       // D. Live store search extraction for Checkers & Shoprite if still missing
       const sixty60Targets: Array<{ storeId: RetailerSlug; host: string }> = [];
@@ -600,42 +622,46 @@ export function registerProductRoutes(app: express.Express): void {
         sixty60Targets.push({ storeId: 'shoprite', host: 'https://www.shoprite.co.za' });
       }
 
-      await Promise.all(
-        sixty60Targets.map(async ({ storeId, host }) => {
-          try {
-            const sUrl = `${host}/search?q=${encodeURIComponent(coreQuery || name)}`;
-            const sRes = await withTimeout(
-              fetch(sUrl, {
-                headers: {
-                  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
-                  Accept: 'text/html,application/json',
-                },
-              }),
-              3500,
-              `${storeId} live search`
-            );
-            if (!sRes.ok) return;
-            const html = await sRes.text();
-            const cardMatches = html.matchAll(/"name"\s*:\s*"([^"]{4,140})"[^}]{0,400}?"price"\s*:\s*\{?[^}]*?"value"\s*:\s*(\d+(?:\.\d+)?)/g);
-            for (const m of cardMatches) {
-              const candName = m[1];
-              const price = Number(m[2]);
-              if (price > 1 && matchesItem(candName, false)) {
-                found.push({
-                  storeId,
-                  price: Number(price.toFixed(2)),
-                  inStock: true,
-                  onSpecial: false,
-                  specialDetail: '',
-                  matchedName: candName,
-                  source: 'live_store_html',
-                });
-                break;
+      for (const { storeId, host } of sixty60Targets) {
+        liveLookups.push(
+          (async () => {
+            try {
+              const sUrl = `${host}/search?q=${encodeURIComponent(coreQuery || name)}`;
+              const sRes = await withTimeout(
+                fetch(sUrl, {
+                  headers: {
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+                    Accept: 'text/html,application/json',
+                  },
+                }),
+                3500,
+                `${storeId} live search`
+              );
+              if (!sRes.ok) return;
+              const html = await sRes.text();
+              const cardMatches = html.matchAll(/"name"\s*:\s*"([^"]{4,140})"[^}]{0,400}?"price"\s*:\s*\{?[^}]*?"value"\s*:\s*(\d+(?:\.\d+)?)/g);
+              for (const m of cardMatches) {
+                const candName = m[1];
+                const price = Number(m[2]);
+                if (price > 1 && matchesItem(candName, false)) {
+                  pushIfMissing({
+                    storeId,
+                    price: Number(price.toFixed(2)),
+                    inStock: true,
+                    onSpecial: false,
+                    specialDetail: '',
+                    matchedName: candName,
+                    source: 'live_store_html',
+                  });
+                  break;
+                }
               }
-            }
-          } catch {}
-        })
-      );
+            } catch {}
+          })()
+        );
+      }
+
+      await Promise.all(liveLookups);
 
       res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
       return res.json({ query: name, prices: found });

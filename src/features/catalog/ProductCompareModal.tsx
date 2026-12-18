@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ShoppingCart, AlertCircle, Navigation, Tag, MapPin, ExternalLink, Loader2 } from 'lucide-react';
 import type { Product, StoreId, StorePrice } from '../../types';
 import { RETAILER_THEMES, calculateNormalizedUnitPrice } from '../../lib/retailerTokens';
@@ -9,6 +9,7 @@ import { analyzePriceTiming } from '../../lib/priceTiming';
 import { getNearestBranchForStore, type UserCoordinates } from '../../lib/locationService';
 import { ResponsiveModal } from '../../components/ui/responsive-modal';
 import { triggerHaptic } from '../../lib/haptics';
+import { fetchApi } from '../../lib/api';
 
 type TimingResult = ReturnType<typeof analyzePriceTiming>;
 
@@ -55,6 +56,7 @@ export function ProductCompareModal({
   useEffect(() => {
     if (!product) {
       setLivePrices([]);
+      setIsCheckingLive(false);
       return;
     }
 
@@ -62,7 +64,9 @@ export function ProductCompareModal({
     try {
       const cached = sessionStorage.getItem(cacheKey);
       if (cached) {
-        setLivePrices(JSON.parse(cached));
+        const parsed = JSON.parse(cached);
+        setLivePrices(Array.isArray(parsed) ? parsed : []);
+        setIsCheckingLive(false);
         return;
       }
     } catch {}
@@ -72,10 +76,12 @@ export function ProductCompareModal({
     );
     if (existingStores.size >= ALL_7_STORES.length) {
       setLivePrices([]);
+      setIsCheckingLive(false);
       return;
     }
 
     let cancelled = false;
+    setLivePrices([]);
     setIsCheckingLive(true);
     const params = new URLSearchParams({
       name: product.name,
@@ -83,10 +89,10 @@ export function ProductCompareModal({
       barcode: product.barcode || '',
     });
 
-    fetch(`/api/products/live-compare?${params.toString()}`)
+    fetchApi(`/api/products/live-compare?${params.toString()}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (cancelled || !data?.prices) return;
+        if (cancelled || !Array.isArray(data?.prices)) return;
         const incoming: StorePrice[] = data.prices
           .filter((p: any) => p.storeId && Number(p.price) > 0 && !existingStores.has(p.storeId))
           .map((p: any) => ({
@@ -128,7 +134,8 @@ export function ProductCompareModal({
     prices: Array.from(mergedByStore.values()),
   };
 
-  const analysis = timing || analyzePriceTiming(enrichedProduct);
+  const analysis =
+    livePrices.length > 0 ? analyzePriceTiming(enrichedProduct) : timing || analyzePriceTiming(enrichedProduct);
   const pricedStores = Array.from(mergedByStore.values()).sort((a, b) => a.price - b.price);
   const unpricedStores = ALL_7_STORES.filter((sid) => !mergedByStore.has(sid));
   const lowestPrice = pricedStores[0]?.price || 0;
@@ -143,7 +150,10 @@ export function ProductCompareModal({
       title={
         <div className="flex items-center gap-3 min-w-0">
           <img
-            src={product.imageUrl || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=120'}
+            src={
+              product.imageUrl ||
+              `https://placehold.co/120x120/f8fafc/0f172a?text=${encodeURIComponent(product.name.slice(0, 10))}`
+            }
             alt={product.name}
             referrerPolicy="no-referrer"
             onError={(e) => {
@@ -156,7 +166,7 @@ export function ProductCompareModal({
           <div className="min-w-0">
             <span className="text-[11px] font-medium text-[var(--text-secondary)] block font-sans">
               {product.category}
-              {product.unit ? ` Â· ${product.unit}` : ''}
+              {product.unit ? ` · ${product.unit}` : ''}
             </span>
             <span className="text-sm sm:text-base font-bold text-[var(--text-primary)] leading-tight font-sans block truncate">
               {product.name}
@@ -292,7 +302,7 @@ export function ProductCompareModal({
                       <span className="text-[10px] text-[var(--text-secondary)] font-sans flex items-center gap-1 mt-0.5">
                         <MapPin className="w-3 h-3 shrink-0 opacity-70" />
                         <span className="tabular-nums">{nearestBranch.distanceFormatted}</span>
-                        <span className="truncate opacity-80">Â· {nearestBranch.mallOrCenter}</span>
+                        <span className="truncate opacity-80">· {nearestBranch.mallOrCenter}</span>
                       </span>
                     )}
                   </div>
@@ -355,7 +365,7 @@ export function ProductCompareModal({
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-sans font-bold shrink-0 bg-[var(--surface-elevated)] text-[var(--text-secondary)]">
-                    â€”
+                    —
                   </span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
@@ -368,7 +378,7 @@ export function ProductCompareModal({
                       <span className="text-[10px] text-[var(--text-secondary)] font-sans flex items-center gap-1 mt-0.5">
                         <MapPin className="w-3 h-3 shrink-0 opacity-70" />
                         <span className="tabular-nums">{nearestBranch.distanceFormatted}</span>
-                        <span className="truncate opacity-80">Â· {nearestBranch.mallOrCenter}</span>
+                        <span className="truncate opacity-80">· {nearestBranch.mallOrCenter}</span>
                       </span>
                     )}
                   </div>

@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Search, AlertCircle } from 'lucide-react';
 import { Product, StoreId, BasketItem, UserProfile } from '../types';
 import {
@@ -405,7 +405,7 @@ export default function ProductCatalog({
             <option value="bestTimeToBuy">Sort: Best Time to Buy</option>
             <option value="lowestPrice">Sort: Lowest Price Today</option>
             <option value="biggestSavings">Sort: Biggest Savings</option>
-            <option value="name">Sort: Name (Aâ€“Z)</option>
+            <option value="name">Sort: Name (A–Z)</option>
           </select>
         </div>
       </div>

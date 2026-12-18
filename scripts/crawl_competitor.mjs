@@ -1,4 +1,4 @@
-﻿import fs from 'fs';
+import fs from 'fs';
 import path from 'path';
 import { chromium } from 'playwright-core';
 
@@ -305,6 +305,7 @@ async function runCrawler() {
     };
     page.on('response', onResponse);
 
+    try {
     if (cfg.mode === 'flm_specials') {
       for (const targetUrl of (cfg.urls || [cfg.url])) {
       console.log(`\n=== [FOOD LOVERS] Scraping live specials from ${targetUrl} ===`);
@@ -339,7 +340,7 @@ async function runCrawler() {
         let titleRaw = '';
 
         const multiMatch = beforeValid.match(/^(.*?)\s+Any\s+(\d+)\s+for\s*R\s*(\d+(?:\.\d{2})?)$/i);
-        const eachMatch = beforeValid.match(/^(.*?)\s+R\s*(\d+)\s*each$/i);
+        const eachMatch = beforeValid.match(/^(.*?)\s+R\s*(\d+(?:\.\d{1,2})?)\s*each$/i);
 
         if (multiMatch) {
           titleRaw = multiMatch[1];
@@ -417,13 +418,14 @@ async function runCrawler() {
         if (!priceMatch) continue;
         let price = Number(priceMatch[1]);
         const multiBuy = pricePart.match(/buy\s*(?:any\s*)?(\d+)\s*for/i);
+        const rewardsLabel = cfg.storeId === 'spar' ? 'SPAR Rewards' : 'Boxer Rewards';
         let detail = '';
         if (multiBuy && Number(multiBuy[1]) > 1) {
           const qty = Number(multiBuy[1]);
-          detail = `${card.hasRewards ? 'SPAR Rewards: ' : ''}Buy Any ${qty} for R${price.toFixed(2)}`;
+          detail = `${card.hasRewards ? `${rewardsLabel}: ` : ''}Buy Any ${qty} for R${price.toFixed(2)}`;
           price = Number((price / qty).toFixed(2));
         } else if (savePart || card.hasRewards) {
-          detail = `${card.hasRewards ? 'SPAR Rewards ' : ''}${savePart}`.trim();
+          detail = `${card.hasRewards ? `${rewardsLabel} ` : ''}${savePart}`.trim();
         }
 
         // Separate glued pack sizes like "Milk2 L" -> "Milk 2L", "Cheese850 g" -> "Cheese 850g"
@@ -435,7 +437,7 @@ async function runCrawler() {
         if (!cleanTitle || price <= 1) continue;
         const key = cleanTitle.toLowerCase();
         catalogMap.set(key, {
-          sku: `spar-${key.replace(/[^a-z0-9]+/g, '-').slice(0, 40)}`,
+          sku: `${cfg.storeId}-${key.replace(/[^a-z0-9]+/g, '-').slice(0, 40)}`,
           name: cleanTitle,
           category: 'Pantry Staples',
           price,
@@ -561,8 +563,10 @@ async function runCrawler() {
       }
     }
 
-    page.off('response', onResponse);
-    console.log(`\n✓ Saved ${catalogMap.size} verified ${cfg.storeId} SKUs to ${cfg.outFile}`);
+      console.log(`\n✓ Saved ${catalogMap.size} verified ${cfg.storeId} SKUs to ${cfg.outFile}`);
+    } finally {
+      page.off('response', onResponse);
+    }
   }
 
   await browser.close();

@@ -276,8 +276,17 @@ export function SearchOmnibar({
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <img
-                            src={p.imageUrl || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=80'}
+                            src={
+                              p.imageUrl ||
+                              `https://placehold.co/80x80/f8fafc/0f172a?text=${encodeURIComponent(p.name.slice(0, 8))}`
+                            }
                             alt={p.name}
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).src = `https://placehold.co/80x80?text=${encodeURIComponent(
+                                p.name.charAt(0)
+                              )}`;
+                            }}
                             className="w-10 h-10 object-contain bg-[var(--surface-studio)] rounded-md p-1 border border-[var(--border-subtle)] shrink-0"
                           />
                           <div className="min-w-0">

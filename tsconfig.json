@@ -23,5 +23,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["admin", "android", "dist", "node_modules"]
+  "exclude": ["admin", "android", "android-apk-output", "backend", "dist", "ios", "node_modules"]
 }

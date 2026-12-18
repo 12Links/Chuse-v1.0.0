@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   detectAllBarcodesFromSource,
   detectAllBarcodesFromImageFile,
@@ -147,7 +147,7 @@ export function LoyaltyCardModal({
               }
 
               setLocalScanHint(
-                `Ignored secondary barcode (${candidates[0]}) â€” hold card steady for ${
+                `Ignored secondary barcode (${candidates[0]}) — hold card steady for ${
                   retailerRule ? `${retailerRule.expectedLength}-digit` : 'main'
                 } card number...`
               );
@@ -158,7 +158,7 @@ export function LoyaltyCardModal({
 
         timer = window.setTimeout(tick, 250);
       } catch {
-        setLocalScanHint('Camera blocked or busy â€” tap "Snap / Upload Card" instead.');
+        setLocalScanHint('Camera blocked or busy — tap "Snap / Upload Card" instead.');
       }
     }
 
@@ -290,10 +290,10 @@ export function LoyaltyCardModal({
               playsInline
               muted
             />
-            {/* Full-frame guide â€” no restrictive tiny box */}
+            {/* Full-frame guide — no restrictive tiny box */}
             <div className="pointer-events-none absolute inset-3 rounded-xl border border-white/40 flex flex-col justify-between p-2.5">
               <span className="text-[11px] font-medium text-white bg-black/60 px-2.5 py-1 rounded-full self-start">
-                Point camera at card barcode â€” auto-captures anywhere in frame
+                Point camera at card barcode — auto-captures anywhere in frame
               </span>
               {retailerRule && (
                 <span className="text-[10px] text-white/80 bg-black/50 px-2 py-0.5 rounded self-end">
@@ -348,7 +348,7 @@ export function LoyaltyCardModal({
             required
           />
           <p className="text-[11px] text-[var(--text-secondary)]">
-            {program.digitHint} â€” automatically filled when you scan above.
+            {program.digitHint} — automatically filled when you scan above.
           </p>
         </div>
 
@@ -411,7 +411,6 @@ interface SingleBarcodeSheetProps {
 
 export function SingleBarcodeSheet({ program, record, onClose }: SingleBarcodeSheetProps) {
   if (!program || !record?.barcodeDigits) return null;
-  if (!program) return null;
 
   return (
     <ResponsiveModal
@@ -448,7 +447,7 @@ export function SingleBarcodeSheet({ program, record, onClose }: SingleBarcodeSh
 
       {record.nickname && (
         <p className="text-center text-xs text-[var(--text-secondary)]">
-          {record.nickname} Â· {record.maskedLast4}
+          {record.nickname} · {record.maskedLast4}
         </p>
       )}
     </ResponsiveModal>
