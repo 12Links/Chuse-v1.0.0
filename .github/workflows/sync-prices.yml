@@ -2,8 +2,9 @@
 
 on:
   schedule:
-    # Runs daily at 02:00 UTC (04:00 SAST)
+    # Runs daily at 02:00 UTC (04:00 SAST) and 14:00 UTC (16:00 SAST)
     - cron: '0 2 * * *'
+    - cron: '0 14 * * *'
   workflow_dispatch:
     inputs:
       skip_pnp:
@@ -18,6 +19,9 @@ on:
 concurrency:
   group: chuse-price-sync
   cancel-in-progress: false
+
+permissions:
+  contents: write
 
 jobs:
   sync-all-stores:
