@@ -84,7 +84,7 @@ jobs:
           git add src/data/initialProducts.json synced_products.json public/catalog.json public/catalogs/ scripts/*_catalog.json
           if ! git diff --cached --quiet; then
             git commit -m "chore(catalog): automated 7-store price sync [skip ci]"
-git push origin HEAD:catalog-sync --force
+            git push origin HEAD:catalog-sync --force
           else
             echo "No price deltas detected today."
           fi
