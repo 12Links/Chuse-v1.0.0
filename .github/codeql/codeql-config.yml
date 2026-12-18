@@ -1,4 +1,4 @@
-﻿name: "Chuse CodeQL Config"
+name: "Chuse CodeQL Config"
 paths-ignore:
   - "public/catalog.json"
   - "public/catalogs/**"

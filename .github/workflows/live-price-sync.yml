@@ -1,4 +1,4 @@
-﻿name: Live SA Supermarket Price Sync
+name: Live SA Supermarket Price Sync
 
 on:
   schedule:
@@ -21,7 +21,7 @@ jobs:
           node-version: '22'
           cache: 'npm'
       - run: npm ci
-      - run: npx playwright install chromium
+      - run: npx playwright install --with-deps chromium
       - name: Harvest, Merge & Normalize 7 Stores
         run: |
           node scripts/crawl_competitor.mjs all

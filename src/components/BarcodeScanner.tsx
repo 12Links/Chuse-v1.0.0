@@ -758,8 +758,19 @@ export default function BarcodeScanner({
               {/* Product Header Card */}
               <div className="p-4 rounded-2xl border border-emerald-300 bg-emerald-50/60 flex flex-col sm:flex-row items-center sm:items-start gap-4">
                 <img
-                  src={matchedProduct.imageUrl || 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=150'}
+                  src={
+                    matchedProduct.imageUrl ||
+                    `https://placehold.co/150x150/f8fafc/0f172a?text=${encodeURIComponent(
+                      matchedProduct.name.slice(0, 12)
+                    )}`
+                  }
                   alt={matchedProduct.name}
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = `https://placehold.co/150x150?text=${encodeURIComponent(
+                      matchedProduct.name.charAt(0)
+                    )}`;
+                  }}
                   className="w-18 h-18 sm:w-20 sm:h-20 object-contain bg-white rounded-xl p-1.5 border border-slate-200 shadow-2xs shrink-0"
                 />
 

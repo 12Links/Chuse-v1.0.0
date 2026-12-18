@@ -1,7 +1,7 @@
-﻿import fs from 'fs';
+import fs from 'fs';
 import path from 'path';
 
-const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_URL = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const BUCKET = 'catalog-shards';
 const SHARDS_DIR = path.join(process.cwd(), 'public', 'catalogs');
@@ -47,6 +47,22 @@ async function uploadJsonFile(fileName, contentBuffer) {
   }
 }
 
+function sanitizeShardItems(items) {
+  if (!Array.isArray(items)) return [];
+  const validItems = [];
+  for (const p of items) {
+    if (!p || !p.name || !Array.isArray(p.prices)) continue;
+    const validPrices = p.prices.filter(
+      (pr) => pr && pr.storeId && !pr.isEstimated && Number(pr.price) > 0
+    );
+    if (validPrices.length === 0) continue;
+    validItems.push(
+      validPrices.length === p.prices.length ? p : { ...p, prices: validPrices }
+    );
+  }
+  return validItems;
+}
+
 async function main() {
   const manifestPath = path.join(SHARDS_DIR, 'manifest.json');
   if (!fs.existsSync(manifestPath)) {
@@ -62,13 +78,15 @@ async function main() {
 
   const files = fs.readdirSync(SHARDS_DIR).filter((f) => f.endsWith('.json'));
   let uploaded = 0;
+  let totalPublishedItems = 0;
 
   for (const file of files) {
     const fullPath = path.join(SHARDS_DIR, file);
     const raw = fs.readFileSync(fullPath);
     if (file !== 'manifest.json') {
       const items = JSON.parse(raw.toString('utf8'));
-      const validItems = items.filter((p) => p.name && p.prices && Object.values(p.prices).every((v) => Number(v) > 0));
+      const validItems = sanitizeShardItems(items);
+      totalPublishedItems += validItems.length;
       await uploadJsonFile(file, Buffer.from(JSON.stringify(validItems)));
     } else {
       await uploadJsonFile(file, raw);
@@ -76,7 +94,7 @@ async function main() {
     uploaded++;
   }
 
-  console.log(`✓ Published ${uploaded} live catalog files to ${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/manifest.json`);
+  console.log(`✓ Published ${uploaded} live catalog files (${totalPublishedItems} SKUs) to ${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/manifest.json`);
 }
 
 main().catch((err) => {

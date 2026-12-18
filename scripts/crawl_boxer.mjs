@@ -1,4 +1,4 @@
-﻿import fs from 'fs';
+import fs from 'fs';
 import path from 'path';
 import { chromium } from 'playwright-core';
 
@@ -45,13 +45,15 @@ function parseBoxerBulkAndUnitPrice(title, rawPrice) {
 
 async function runBoxerHarvest() {
   console.log('=== [BOXER] Starting Full Promotions & Bulk Unit Harvest ===');
-  const browser = await chromium.launch({ executablePath: EDGE_PATH, headless: true });
+  const browser = await chromium.launch({ ...(EDGE_PATH ? { executablePath: EDGE_PATH } : {}), headless: true });
   const context = await browser.newContext({ locale: 'en-ZA' });
   const page = await context.newPage();
 
   const productUrls = new Set();
   const imageBySlug = new Map();
   const harvested = new Map();
+
+  try {
 
   // 1. Discover all active Boxer catalogues on my-catalogue.co.za/boxer-specials
   await page.goto('https://my-catalogue.co.za/boxer-specials', { waitUntil: 'domcontentloaded', timeout: 35000 });
@@ -157,7 +159,9 @@ async function runBoxerHarvest() {
     } catch {}
   }
 
-  await browser.close();
+  } finally {
+    await browser.close();
+  }
   const finalItems = Array.from(harvested.values());
   fs.writeFileSync(OUT_FILE, JSON.stringify(finalItems, null, 2));
   console.log(`\n✓ Saved ${finalItems.length} verified Boxer SKUs to ${OUT_FILE}`);

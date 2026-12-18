@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import {
   Tag,
   Layers,
@@ -15,7 +15,8 @@ import type { DietaryFilter, PromoFilter } from './catalogUtils';
 
 interface CatalogFilterBarProps {
   totalProducts: number;
-  filterCounts: { compared?: number;
+  filterCounts: {
+    compared?: number;
     specials: number;
     multibuys: number;
     drops: number;
@@ -77,11 +78,11 @@ export function CatalogFilterBar({
         <button
           type="button"
           onClick={() => onChangePromoFilter(activePromoFilter === 'compared' ? 'all' : 'compared')}
-          className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
+          className={`min-h-[34px] px-3.5 rounded-full font-semibold whitespace-nowrap transition-colors active:scale-[0.98] cursor-pointer border tabular-nums ${
             activePromoFilter === 'compared' ? chipSelected : chipIdle
           }`}
         >
-          Multi-Store ({filterCounts.compared})
+          Multi-Store ({filterCounts.compared ?? 0})
         </button>
 
         <button
@@ -205,7 +206,7 @@ export function CatalogFilterBar({
               onClick={() => onChangePromoFilter('all')}
               className="inline-flex items-center gap-1 bg-[#0A0A0A] dark:bg-white text-white dark:text-[#0A0A0A] px-3 py-1 rounded-full font-bold cursor-pointer capitalize"
             >
-              <span>Filter: {activePromoFilter}</span>
+              <span>Filter: {activePromoFilter === 'compared' ? 'Multi-Store' : activePromoFilter}</span>
               <X className="w-3 h-3" />
             </button>
           )}

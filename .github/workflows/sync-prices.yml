@@ -1,4 +1,4 @@
-﻿name: Daily 7-Store SA Grocery Price Sync
+name: Daily 7-Store SA Grocery Price Sync
 
 on:
   schedule:
@@ -81,10 +81,11 @@ jobs:
         run: |
           git config user.name "chuse-price-bot"
           git config user.email "bot@chuse.co.za"
-          git add public/catalog.json public/catalogs/ scripts/*_catalog.json
+          git add src/data/initialProducts.json synced_products.json public/catalog.json public/catalogs/ scripts/*_catalog.json
           if ! git diff --cached --quiet; then
             git commit -m "chore(catalog): automated 7-store price sync [skip ci]"
-            git push
+            git pull --rebase origin main || true
+            git push origin HEAD:main
           else
             echo "No price deltas detected today."
           fi

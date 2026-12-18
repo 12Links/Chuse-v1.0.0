@@ -1,4 +1,4 @@
-﻿import fs from 'fs';
+import fs from 'fs';
 import path from 'path';
 import { chromium } from 'playwright-core';
 
@@ -172,13 +172,15 @@ async function harvestRetailer(page, target) {
   console.log(`✓ Saved ${finalItems.length} verified ${target.storeName} SKUs to ${target.outFile}`);
 }
 
-const browser = await chromium.launch({ executablePath: EDGE_PATH, headless: true });
-const context = await browser.newContext({ locale: 'en-ZA' });
-const page = await context.newPage();
+const browser = await chromium.launch({ ...(EDGE_PATH ? { executablePath: EDGE_PATH } : {}), headless: true });
+try {
+  const context = await browser.newContext({ locale: 'en-ZA' });
+  const page = await context.newPage();
 
-for (const target of TARGETS) {
-  await harvestRetailer(page, target);
+  for (const target of TARGETS) {
+    await harvestRetailer(page, target);
+  }
+} finally {
+  await browser.close();
 }
-
-await browser.close();
 
