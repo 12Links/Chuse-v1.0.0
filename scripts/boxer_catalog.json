@@ -10,7 +10,7 @@
     "category": "custard",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/1/3/3247713.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/custard",
-    "verifiedAt": "2026-12-16T06:05:54.292Z"
+    "verifiedAt": "2026-12-26T08:50:13.358Z"
   },
   {
     "storeId": "boxer",
@@ -23,20 +23,7 @@
     "category": "custard",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/1/3/3247713.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/custard",
-    "verifiedAt": "2026-12-16T06:05:54.322Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "TASTY TREATS Roskys Assorted 350g / Choco Rings / Choc Chip Biscuits Assorted 150g / Saltee Crackers Assorted 200g",
-    "price": 19.99,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "biscuits",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/0/4/3247704.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/biscuits",
-    "verifiedAt": "2026-12-16T06:05:56.861Z"
+    "verifiedAt": "2026-12-26T08:50:13.358Z"
   },
   {
     "storeId": "boxer",
@@ -49,7 +36,7 @@
     "category": "chicken",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/1/9/3247719.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chicken",
-    "verifiedAt": "2026-12-16T06:05:59.979Z"
+    "verifiedAt": "2026-12-26T08:50:15.530Z"
   },
   {
     "storeId": "boxer",
@@ -62,46 +49,7 @@
     "category": "chicken",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/1/9/3247719.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chicken",
-    "verifiedAt": "2026-12-16T06:05:59.979Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "COCA-COLA Original Taste Soft Drink",
-    "price": 49,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "coca cola",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/0/7/3247707.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/coca-cola",
-    "verifiedAt": "2026-12-16T06:06:01.625Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "COCA-COLA / SPRITE / STONEY / FANTA Soft Drink Assorted",
-    "price": 49.99,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "coca cola",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/0/7/3247707.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/coca-cola",
-    "verifiedAt": "2026-12-16T06:06:01.625Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "CROSSE & BLACKWELL TANGY MAYONNAISE",
-    "price": 41.99,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "mayonnaise",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/6/0/3248760.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/mayonnaise",
-    "verifiedAt": "2026-12-16T06:06:04.945Z"
+    "verifiedAt": "2026-12-26T08:50:15.530Z"
   },
   {
     "storeId": "boxer",
@@ -114,20 +62,7 @@
     "category": "flour",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/1/6/3247716.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/flour",
-    "verifiedAt": "2026-12-16T06:06:07.693Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "GOLDEN CLOUD SELF RAISING WHEAT FLOUR",
-    "price": 49.99,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "flour",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/1/6/3247716.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/flour",
-    "verifiedAt": "2026-12-16T06:06:07.693Z"
+    "verifiedAt": "2026-12-26T08:50:19.340Z"
   },
   {
     "storeId": "boxer",
@@ -140,7 +75,7 @@
     "category": "creamer",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/1/0/3247710.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/creamer",
-    "verifiedAt": "2026-12-16T06:06:10.271Z"
+    "verifiedAt": "2026-12-26T08:50:20.461Z"
   },
   {
     "storeId": "boxer",
@@ -153,7 +88,7 @@
     "category": "creamer",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/1/0/3247710.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/creamer",
-    "verifiedAt": "2026-12-16T06:06:10.271Z"
+    "verifiedAt": "2026-12-26T08:50:20.461Z"
   },
   {
     "storeId": "boxer",
@@ -166,7 +101,7 @@
     "category": "margarine",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/0/1/3247701.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/margarine",
-    "verifiedAt": "2026-12-16T06:06:11.692Z"
+    "verifiedAt": "2026-12-26T08:50:21.515Z"
   },
   {
     "storeId": "boxer",
@@ -179,7 +114,7 @@
     "category": "beef meat",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/2/5/3247725.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/beef-meat",
-    "verifiedAt": "2026-12-16T06:06:14.012Z"
+    "verifiedAt": "2026-12-26T08:50:22.603Z"
   },
   {
     "storeId": "boxer",
@@ -192,7 +127,7 @@
     "category": "pork chops",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/5/8/3247758.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pork-chops",
-    "verifiedAt": "2026-12-16T06:06:15.714Z"
+    "verifiedAt": "2026-12-26T08:50:23.792Z"
   },
   {
     "storeId": "boxer",
@@ -205,7 +140,7 @@
     "category": "beef steak",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/3/4/3247734.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/beef-steak",
-    "verifiedAt": "2026-12-16T06:06:17.976Z"
+    "verifiedAt": "2026-12-26T08:50:24.952Z"
   },
   {
     "storeId": "boxer",
@@ -218,7 +153,7 @@
     "category": "pork loin",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/2/2/3247722.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pork-loin",
-    "verifiedAt": "2026-12-16T06:06:20.351Z"
+    "verifiedAt": "2026-12-26T08:50:26.556Z"
   },
   {
     "storeId": "boxer",
@@ -231,7 +166,7 @@
     "category": "sausage",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/8/1/4/3248814.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/sausage",
-    "verifiedAt": "2026-12-16T06:06:22.477Z"
+    "verifiedAt": "2026-12-26T08:50:27.696Z"
   },
   {
     "storeId": "boxer",
@@ -244,7 +179,7 @@
     "category": "sausage",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/8/1/4/3248814.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/sausage",
-    "verifiedAt": "2026-12-16T06:06:22.477Z"
+    "verifiedAt": "2026-12-26T08:50:27.696Z"
   },
   {
     "storeId": "boxer",
@@ -257,7 +192,7 @@
     "category": "boerewors",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/8/1/7/3248817.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/boerewors",
-    "verifiedAt": "2026-12-16T06:06:24.893Z"
+    "verifiedAt": "2026-12-26T08:50:28.891Z"
   },
   {
     "storeId": "boxer",
@@ -270,7 +205,7 @@
     "category": "turkey",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/6/1/3247761.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/turkey",
-    "verifiedAt": "2026-12-16T06:06:27.164Z"
+    "verifiedAt": "2026-12-26T08:50:30.580Z"
   },
   {
     "storeId": "boxer",
@@ -283,7 +218,7 @@
     "category": "beef liver",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/8/2/0/3248820.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/beef-liver",
-    "verifiedAt": "2026-12-16T06:06:29.088Z"
+    "verifiedAt": "2026-12-26T08:50:32.451Z"
   },
   {
     "storeId": "boxer",
@@ -296,7 +231,7 @@
     "category": "beef ribs",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/8/2/6/3248826.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/beef-ribs",
-    "verifiedAt": "2026-12-16T06:06:31.197Z"
+    "verifiedAt": "2026-12-26T08:50:33.603Z"
   },
   {
     "storeId": "boxer",
@@ -309,7 +244,7 @@
     "category": "nuggets",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/8/2/3/3248823.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/nuggets",
-    "verifiedAt": "2026-12-16T06:06:33.639Z"
+    "verifiedAt": "2026-12-26T08:50:34.820Z"
   },
   {
     "storeId": "boxer",
@@ -322,7 +257,7 @@
     "category": "chicken thighs",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/3/7/3247737.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chicken-thighs",
-    "verifiedAt": "2026-12-16T06:06:35.715Z"
+    "verifiedAt": "2026-12-26T08:50:36.180Z"
   },
   {
     "storeId": "boxer",
@@ -335,7 +270,7 @@
     "category": "chicken wings",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/4/3/3247743.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chicken-wings",
-    "verifiedAt": "2026-12-16T06:06:39.863Z"
+    "verifiedAt": "2026-12-26T08:50:38.419Z"
   },
   {
     "storeId": "boxer",
@@ -348,7 +283,7 @@
     "category": "chicken drumsticks",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/5/5/3247755.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chicken-drumsticks",
-    "verifiedAt": "2026-12-16T06:06:42.532Z"
+    "verifiedAt": "2026-12-26T08:50:39.566Z"
   },
   {
     "storeId": "boxer",
@@ -361,7 +296,7 @@
     "category": "whole chicken",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/4/6/3247746.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/whole-chicken",
-    "verifiedAt": "2026-12-16T06:06:44.992Z"
+    "verifiedAt": "2026-12-26T08:50:40.734Z"
   },
   {
     "storeId": "boxer",
@@ -374,7 +309,7 @@
     "category": "chicken legs",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/4/0/3247740.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chicken-legs",
-    "verifiedAt": "2026-12-16T06:06:47.020Z"
+    "verifiedAt": "2026-12-26T08:50:42.315Z"
   },
   {
     "storeId": "boxer",
@@ -387,7 +322,7 @@
     "category": "hot dog",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/8/3/2/3248832.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/hot-dog",
-    "verifiedAt": "2026-12-16T06:06:49.007Z"
+    "verifiedAt": "2026-12-26T08:50:43.445Z"
   },
   {
     "storeId": "boxer",
@@ -400,7 +335,7 @@
     "category": "dessert",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/9/4/3247794.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/dessert",
-    "verifiedAt": "2026-12-16T06:06:51.562Z"
+    "verifiedAt": "2026-12-26T08:50:44.513Z"
   },
   {
     "storeId": "boxer",
@@ -413,7 +348,7 @@
     "category": "dessert",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/9/4/3247794.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/dessert",
-    "verifiedAt": "2026-12-16T06:06:51.562Z"
+    "verifiedAt": "2026-12-26T08:50:44.514Z"
   },
   {
     "storeId": "boxer",
@@ -426,20 +361,33 @@
     "category": "sprite",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/8/0/5/3248805.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/sprite",
-    "verifiedAt": "2026-12-16T06:06:54.047Z"
+    "verifiedAt": "2026-12-26T08:50:45.592Z"
   },
   {
     "storeId": "boxer",
     "storeName": "Boxer",
-    "name": "Imitation Cream Ready Made Cake & SPRITE / STONEY / FANTA Soft Drink Assorted 2L",
-    "price": 114,
+    "name": "COCA-COLA / SPRITE / STONEY / FANTA Soft Drink Assorted",
+    "price": 49.99,
     "bundlePrice": null,
     "promoNote": "Valid 14/12 - 27/12/2026",
     "validDates": "14/12 - 27/12/2026",
     "category": "sprite",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/8/0/5/3248805.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/sprite",
-    "verifiedAt": "2026-12-16T06:06:54.047Z"
+    "verifiedAt": "2026-12-26T08:50:45.592Z"
+  },
+  {
+    "storeId": "boxer",
+    "storeName": "Boxer",
+    "name": "KOO Baked Beans",
+    "price": 32,
+    "bundlePrice": null,
+    "promoNote": "Valid 14/12 - 27/12/2026",
+    "validDates": "14/12 - 27/12/2026",
+    "category": "ready meal",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/2/1/3247821.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/ready-meal",
+    "verifiedAt": "2026-12-26T08:50:46.679Z"
   },
   {
     "storeId": "boxer",
@@ -452,7 +400,7 @@
     "category": "cake",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/3/6/3247836.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cake",
-    "verifiedAt": "2026-12-16T06:06:58.313Z"
+    "verifiedAt": "2026-12-26T08:50:47.786Z"
   },
   {
     "storeId": "boxer",
@@ -465,7 +413,7 @@
     "category": "cake",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/3/6/3247836.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cake",
-    "verifiedAt": "2026-12-16T06:06:58.313Z"
+    "verifiedAt": "2026-12-26T08:50:47.786Z"
   },
   {
     "storeId": "boxer",
@@ -478,7 +426,7 @@
     "category": "cake",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/3/6/3247836.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cake",
-    "verifiedAt": "2026-12-16T06:06:58.313Z"
+    "verifiedAt": "2026-12-26T08:50:47.786Z"
   },
   {
     "storeId": "boxer",
@@ -491,7 +439,7 @@
     "category": "snack",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/6/3/3248763.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/snack",
-    "verifiedAt": "2026-12-16T06:07:00.456Z"
+    "verifiedAt": "2026-12-26T08:50:48.856Z"
   },
   {
     "storeId": "boxer",
@@ -504,7 +452,7 @@
     "category": "crumbed chicken",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/0/0/3247800.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/crumbed-chicken",
-    "verifiedAt": "2026-12-16T06:07:02.937Z"
+    "verifiedAt": "2026-12-26T08:50:49.932Z"
   },
   {
     "storeId": "boxer",
@@ -517,7 +465,7 @@
     "category": "sausage rolls",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/0/9/3247809.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/sausage-rolls",
-    "verifiedAt": "2026-12-16T06:07:05.069Z"
+    "verifiedAt": "2026-12-26T08:50:51.095Z"
   },
   {
     "storeId": "boxer",
@@ -530,7 +478,7 @@
     "category": "sausage rolls",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/0/9/3247809.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/sausage-rolls",
-    "verifiedAt": "2026-12-16T06:07:05.069Z"
+    "verifiedAt": "2026-12-26T08:50:51.095Z"
   },
   {
     "storeId": "boxer",
@@ -543,7 +491,7 @@
     "category": "polony",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/7/6/3247776.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/polony",
-    "verifiedAt": "2026-12-16T06:07:07.355Z"
+    "verifiedAt": "2026-12-26T08:50:52.152Z"
   },
   {
     "storeId": "boxer",
@@ -556,7 +504,7 @@
     "category": "pie",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/1/5/3247815.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pie",
-    "verifiedAt": "2026-12-16T06:07:10.112Z"
+    "verifiedAt": "2026-12-26T08:50:53.239Z"
   },
   {
     "storeId": "boxer",
@@ -569,7 +517,7 @@
     "category": "pie",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/1/5/3247815.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pie",
-    "verifiedAt": "2026-12-16T06:07:10.112Z"
+    "verifiedAt": "2026-12-26T08:50:53.240Z"
   },
   {
     "storeId": "boxer",
@@ -582,7 +530,7 @@
     "category": "hamburger",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/1/8/3247818.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/hamburger",
-    "verifiedAt": "2026-12-16T06:07:12.782Z"
+    "verifiedAt": "2026-12-26T08:50:54.262Z"
   },
   {
     "storeId": "boxer",
@@ -595,7 +543,7 @@
     "category": "hamburger",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/1/8/3247818.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/hamburger",
-    "verifiedAt": "2026-12-16T06:07:12.782Z"
+    "verifiedAt": "2026-12-26T08:50:54.262Z"
   },
   {
     "storeId": "boxer",
@@ -608,7 +556,7 @@
     "category": "tart",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/3/0/3247830.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/tart",
-    "verifiedAt": "2026-12-16T06:07:14.757Z"
+    "verifiedAt": "2026-12-26T08:50:55.331Z"
   },
   {
     "storeId": "boxer",
@@ -621,7 +569,7 @@
     "category": "nectarines",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/1/2/3247812.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/nectarines",
-    "verifiedAt": "2026-12-16T06:07:16.867Z"
+    "verifiedAt": "2026-12-26T08:50:56.879Z"
   },
   {
     "storeId": "boxer",
@@ -634,7 +582,7 @@
     "category": "peaches",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/0/6/3247806.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/peaches",
-    "verifiedAt": "2026-12-16T06:07:18.796Z"
+    "verifiedAt": "2026-12-26T08:50:57.930Z"
   },
   {
     "storeId": "boxer",
@@ -647,7 +595,7 @@
     "category": "donut",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/3/3/3247833.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/donut",
-    "verifiedAt": "2026-12-16T06:07:21.028Z"
+    "verifiedAt": "2026-12-26T08:50:58.931Z"
   },
   {
     "storeId": "boxer",
@@ -660,7 +608,7 @@
     "category": "grapes",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/9/7/3247797.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/grapes",
-    "verifiedAt": "2026-12-16T06:07:22.884Z"
+    "verifiedAt": "2026-12-26T08:51:00.043Z"
   },
   {
     "storeId": "boxer",
@@ -673,7 +621,7 @@
     "category": "grapes",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/9/7/3247797.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/grapes",
-    "verifiedAt": "2026-12-16T06:07:22.884Z"
+    "verifiedAt": "2026-12-26T08:51:00.043Z"
   },
   {
     "storeId": "boxer",
@@ -686,7 +634,7 @@
     "category": "soup",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/6/4/3247764.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/soup",
-    "verifiedAt": "2026-12-16T06:07:24.590Z"
+    "verifiedAt": "2026-12-26T08:51:01.719Z"
   },
   {
     "storeId": "boxer",
@@ -699,20 +647,7 @@
     "category": "soup",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/6/4/3247764.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/soup",
-    "verifiedAt": "2026-12-16T06:07:24.590Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "TASTE & MORE Soup Assorted",
-    "price": 39.99,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "soup",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/6/4/3247764.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/soup",
-    "verifiedAt": "2026-12-16T06:07:24.590Z"
+    "verifiedAt": "2026-12-26T08:51:01.719Z"
   },
   {
     "storeId": "boxer",
@@ -725,7 +660,7 @@
     "category": "tomato sauce",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/8/2/3247782.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/tomato-sauce",
-    "verifiedAt": "2026-12-16T06:07:26.898Z"
+    "verifiedAt": "2026-12-26T08:51:02.839Z"
   },
   {
     "storeId": "boxer",
@@ -738,7 +673,7 @@
     "category": "chicken livers",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/7/9/3247779.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chicken-livers",
-    "verifiedAt": "2026-12-16T06:07:28.911Z"
+    "verifiedAt": "2026-12-26T08:51:03.896Z"
   },
   {
     "storeId": "boxer",
@@ -751,7 +686,7 @@
     "category": "russians",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/7/3/3247773.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/russians",
-    "verifiedAt": "2026-12-16T06:07:31.008Z"
+    "verifiedAt": "2026-12-26T08:51:04.952Z"
   },
   {
     "storeId": "boxer",
@@ -764,7 +699,7 @@
     "category": "russians",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/7/3/3247773.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/russians",
-    "verifiedAt": "2026-12-16T06:07:31.008Z"
+    "verifiedAt": "2026-12-26T08:51:04.952Z"
   },
   {
     "storeId": "boxer",
@@ -777,7 +712,7 @@
     "category": "mama s",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/6/7/3247767.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/mama-s",
-    "verifiedAt": "2026-12-16T06:07:34.180Z"
+    "verifiedAt": "2026-12-26T08:51:05.941Z"
   },
   {
     "storeId": "boxer",
@@ -790,7 +725,7 @@
     "category": "mama s",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/6/7/3247767.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/mama-s",
-    "verifiedAt": "2026-12-16T06:07:34.180Z"
+    "verifiedAt": "2026-12-26T08:51:05.941Z"
   },
   {
     "storeId": "boxer",
@@ -803,7 +738,7 @@
     "category": "mama s",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/7/6/7/3247767.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/mama-s",
-    "verifiedAt": "2026-12-16T06:07:34.180Z"
+    "verifiedAt": "2026-12-26T08:51:05.941Z"
   },
   {
     "storeId": "boxer",
@@ -816,7 +751,7 @@
     "category": "mageu",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/6/0/3247860.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/mageu",
-    "verifiedAt": "2026-12-16T06:07:36.099Z"
+    "verifiedAt": "2026-12-26T08:51:07.103Z"
   },
   {
     "storeId": "boxer",
@@ -829,7 +764,7 @@
     "category": "mageu",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/6/0/3247860.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/mageu",
-    "verifiedAt": "2026-12-16T06:07:36.099Z"
+    "verifiedAt": "2026-12-26T08:51:07.104Z"
   },
   {
     "storeId": "boxer",
@@ -842,7 +777,7 @@
     "category": "milk",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/5/7/3247857.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/milk",
-    "verifiedAt": "2026-12-16T06:07:38.753Z"
+    "verifiedAt": "2026-12-26T08:51:08.144Z"
   },
   {
     "storeId": "boxer",
@@ -855,7 +790,7 @@
     "category": "amasi",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/5/1/3247851.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/amasi",
-    "verifiedAt": "2026-12-16T06:07:40.788Z"
+    "verifiedAt": "2026-12-26T08:51:09.231Z"
   },
   {
     "storeId": "boxer",
@@ -868,20 +803,7 @@
     "category": "amasi",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/5/1/3247851.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/amasi",
-    "verifiedAt": "2026-12-16T06:07:40.788Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "RHODES / LIQUI-FRUIT 100% Fruit Juice Blend Assorted",
-    "price": 29.99,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "juice",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/7/5/3247875.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/juice",
-    "verifiedAt": "2026-12-16T06:07:42.864Z"
+    "verifiedAt": "2026-12-26T08:51:09.231Z"
   },
   {
     "storeId": "boxer",
@@ -894,7 +816,7 @@
     "category": "fresh cream",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/8/4/4/3248844.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/fresh-cream",
-    "verifiedAt": "2026-12-16T06:07:45.957Z"
+    "verifiedAt": "2026-12-26T08:51:12.569Z"
   },
   {
     "storeId": "boxer",
@@ -907,7 +829,7 @@
     "category": "ice cream",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/8/3/8/3248838.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/ice-cream",
-    "verifiedAt": "2026-12-16T06:07:50.324Z"
+    "verifiedAt": "2026-12-26T08:51:13.622Z"
   },
   {
     "storeId": "boxer",
@@ -920,7 +842,7 @@
     "category": "yoghurt",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/0/2/3247902.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/yoghurt",
-    "verifiedAt": "2026-12-16T06:07:54.695Z"
+    "verifiedAt": "2026-12-26T08:51:14.696Z"
   },
   {
     "storeId": "boxer",
@@ -933,20 +855,7 @@
     "category": "tropika",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/7/8/3247878.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/tropika",
-    "verifiedAt": "2026-12-16T06:07:59.118Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "CLOVER Classic / Tropika Smooth Low Fat Yoghurt Based Dairy Snack Assorted",
-    "price": 52,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "tropika",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/7/8/3247878.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/tropika",
-    "verifiedAt": "2026-12-16T06:07:59.118Z"
+    "verifiedAt": "2026-12-26T08:51:15.832Z"
   },
   {
     "storeId": "boxer",
@@ -959,7 +868,7 @@
     "category": "bread",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/6/9/3247869.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/bread",
-    "verifiedAt": "2026-12-16T06:08:03.450Z"
+    "verifiedAt": "2026-12-26T08:51:16.927Z"
   },
   {
     "storeId": "boxer",
@@ -972,20 +881,7 @@
     "category": "bread",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/6/9/3247869.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/bread",
-    "verifiedAt": "2026-12-16T06:08:03.450Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "BOXER Brown Bread (Unsliced)",
-    "price": 21,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "bread",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/6/9/3247869.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/bread",
-    "verifiedAt": "2026-12-16T06:08:03.450Z"
+    "verifiedAt": "2026-12-26T08:51:16.927Z"
   },
   {
     "storeId": "boxer",
@@ -998,7 +894,7 @@
     "category": "canned tuna",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/8/6/6/3247866.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/canned-tuna",
-    "verifiedAt": "2026-12-16T06:08:08.190Z"
+    "verifiedAt": "2026-12-26T08:51:18.429Z"
   },
   {
     "storeId": "boxer",
@@ -1011,7 +907,7 @@
     "category": "sliced cheese",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/7/2/3248772.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/sliced-cheese",
-    "verifiedAt": "2026-12-16T06:08:14.134Z"
+    "verifiedAt": "2026-12-26T08:51:19.949Z"
   },
   {
     "storeId": "boxer",
@@ -1024,7 +920,20 @@
     "category": "french polony",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/0/8/3247908.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/french-polony",
-    "verifiedAt": "2026-12-16T06:08:20.364Z"
+    "verifiedAt": "2026-12-26T08:51:21.015Z"
+  },
+  {
+    "storeId": "boxer",
+    "storeName": "Boxer",
+    "name": "ESKORT French / Garlic Polony 1kg & Viennas Assorted 500g",
+    "price": 70,
+    "bundlePrice": null,
+    "promoNote": "Valid 14/12 - 27/12/2026",
+    "validDates": "14/12 - 27/12/2026",
+    "category": "french polony",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/0/8/3247908.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/french-polony",
+    "verifiedAt": "2026-12-26T08:51:21.015Z"
   },
   {
     "storeId": "boxer",
@@ -1037,20 +946,7 @@
     "category": "vienna sausage",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/2/9/3247929.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/vienna-sausage",
-    "verifiedAt": "2026-12-16T06:08:26.101Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "ESKORT French / Garlic Polony 1kg & Viennas Assorted 500g",
-    "price": 70,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "vienna sausage",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/2/9/3247929.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/vienna-sausage",
-    "verifiedAt": "2026-12-16T06:08:26.101Z"
+    "verifiedAt": "2026-12-26T08:51:22.034Z"
   },
   {
     "storeId": "boxer",
@@ -1063,7 +959,7 @@
     "category": "bacon",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/2/3/3247923.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/bacon",
-    "verifiedAt": "2026-12-16T06:08:31.097Z"
+    "verifiedAt": "2026-12-26T08:51:24.429Z"
   },
   {
     "storeId": "boxer",
@@ -1076,7 +972,7 @@
     "category": "eggs",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/2/6/3247926.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/eggs",
-    "verifiedAt": "2026-12-16T06:08:34.835Z"
+    "verifiedAt": "2026-12-26T08:51:25.566Z"
   },
   {
     "storeId": "boxer",
@@ -1089,7 +985,7 @@
     "category": "eggs",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/2/6/3247926.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/eggs",
-    "verifiedAt": "2026-12-16T06:08:34.835Z"
+    "verifiedAt": "2026-12-26T08:51:25.566Z"
   },
   {
     "storeId": "boxer",
@@ -1102,7 +998,7 @@
     "category": "frozen vegetables",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/4/4/3247944.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/frozen-vegetables",
-    "verifiedAt": "2026-12-16T06:08:39.404Z"
+    "verifiedAt": "2026-12-26T08:51:26.637Z"
   },
   {
     "storeId": "boxer",
@@ -1115,7 +1011,7 @@
     "category": "frozen vegetables",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/4/4/3247944.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/frozen-vegetables",
-    "verifiedAt": "2026-12-16T06:08:39.404Z"
+    "verifiedAt": "2026-12-26T08:51:26.637Z"
   },
   {
     "storeId": "boxer",
@@ -1128,7 +1024,7 @@
     "category": "frozen vegetables",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/4/4/3247944.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/frozen-vegetables",
-    "verifiedAt": "2026-12-16T06:08:39.404Z"
+    "verifiedAt": "2026-12-26T08:51:26.639Z"
   },
   {
     "storeId": "boxer",
@@ -1141,7 +1037,7 @@
     "category": "chips",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/5/3/3247953.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chips",
-    "verifiedAt": "2026-12-16T06:08:41.234Z"
+    "verifiedAt": "2026-12-26T08:51:27.673Z"
   },
   {
     "storeId": "boxer",
@@ -1154,7 +1050,7 @@
     "category": "chips",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/5/3/3247953.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chips",
-    "verifiedAt": "2026-12-16T06:08:41.234Z"
+    "verifiedAt": "2026-12-26T08:51:27.673Z"
   },
   {
     "storeId": "boxer",
@@ -1167,7 +1063,7 @@
     "category": "chips",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/5/3/3247953.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chips",
-    "verifiedAt": "2026-12-16T06:08:41.234Z"
+    "verifiedAt": "2026-12-26T08:51:27.673Z"
   },
   {
     "storeId": "boxer",
@@ -1180,7 +1076,7 @@
     "category": "fish cake",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/6/9/3248769.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/fish-cake",
-    "verifiedAt": "2026-12-16T06:08:44.797Z"
+    "verifiedAt": "2026-12-26T08:51:28.709Z"
   },
   {
     "storeId": "boxer",
@@ -1193,7 +1089,7 @@
     "category": "puff pastry",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/1/4/3247914.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/puff-pastry",
-    "verifiedAt": "2026-12-16T06:08:47.487Z"
+    "verifiedAt": "2026-12-26T08:51:30.237Z"
   },
   {
     "storeId": "boxer",
@@ -1206,7 +1102,7 @@
     "category": "fish fingers",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/5/9/3247959.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/fish-fingers",
-    "verifiedAt": "2026-12-16T06:08:52.325Z"
+    "verifiedAt": "2026-12-26T08:51:31.591Z"
   },
   {
     "storeId": "boxer",
@@ -1219,7 +1115,7 @@
     "category": "spice",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/7/7/3247977.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/spice",
-    "verifiedAt": "2026-12-16T06:08:53.708Z"
+    "verifiedAt": "2026-12-26T08:51:32.719Z"
   },
   {
     "storeId": "boxer",
@@ -1232,7 +1128,7 @@
     "category": "spice",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/7/7/3247977.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/spice",
-    "verifiedAt": "2026-12-16T06:08:53.708Z"
+    "verifiedAt": "2026-12-26T08:51:32.719Z"
   },
   {
     "storeId": "boxer",
@@ -1245,7 +1141,7 @@
     "category": "spice",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/7/7/3247977.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/spice",
-    "verifiedAt": "2026-12-16T06:08:53.708Z"
+    "verifiedAt": "2026-12-26T08:51:32.719Z"
   },
   {
     "storeId": "boxer",
@@ -1258,7 +1154,7 @@
     "category": "briquettes",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/4/7/3247947.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/briquettes",
-    "verifiedAt": "2026-12-16T06:08:57.631Z"
+    "verifiedAt": "2026-12-26T08:51:34.210Z"
   },
   {
     "storeId": "boxer",
@@ -1271,7 +1167,7 @@
     "category": "hat",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/8/1/3248781.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/hat",
-    "verifiedAt": "2026-12-16T06:09:00.808Z"
+    "verifiedAt": "2026-12-26T08:51:35.283Z"
   },
   {
     "storeId": "boxer",
@@ -1284,7 +1180,7 @@
     "category": "apron",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/7/1/3247971.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/apron",
-    "verifiedAt": "2026-12-16T06:09:03.282Z"
+    "verifiedAt": "2026-12-26T08:51:36.740Z"
   },
   {
     "storeId": "boxer",
@@ -1297,7 +1193,7 @@
     "category": "braai",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/4/1/3247941.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/braai",
-    "verifiedAt": "2026-12-16T06:09:05.235Z"
+    "verifiedAt": "2026-12-26T08:51:37.878Z"
   },
   {
     "storeId": "boxer",
@@ -1310,7 +1206,7 @@
     "category": "braai",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/4/1/3247941.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/braai",
-    "verifiedAt": "2026-12-16T06:09:05.235Z"
+    "verifiedAt": "2026-12-26T08:51:37.878Z"
   },
   {
     "storeId": "boxer",
@@ -1323,7 +1219,7 @@
     "category": "cooler box",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/6/2/3247962.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cooler-box",
-    "verifiedAt": "2026-12-16T06:09:07.024Z"
+    "verifiedAt": "2026-12-26T08:51:38.950Z"
   },
   {
     "storeId": "boxer",
@@ -1336,7 +1232,7 @@
     "category": "cooler box",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/6/2/3247962.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cooler-box",
-    "verifiedAt": "2026-12-16T06:09:07.024Z"
+    "verifiedAt": "2026-12-26T08:51:38.950Z"
   },
   {
     "storeId": "boxer",
@@ -1349,7 +1245,7 @@
     "category": "marinade",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/5/0/3247950.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/marinade",
-    "verifiedAt": "2026-12-16T06:09:09.110Z"
+    "verifiedAt": "2026-12-26T08:51:40.013Z"
   },
   {
     "storeId": "boxer",
@@ -1362,7 +1258,7 @@
     "category": "soft drink",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/8/3/3247983.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/soft-drink",
-    "verifiedAt": "2026-12-16T06:09:10.619Z"
+    "verifiedAt": "2026-12-26T08:51:41.061Z"
   },
   {
     "storeId": "boxer",
@@ -1375,7 +1271,7 @@
     "category": "pepsi",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/3/1/3248031.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pepsi",
-    "verifiedAt": "2026-12-16T06:09:12.862Z"
+    "verifiedAt": "2026-12-26T08:51:42.209Z"
   },
   {
     "storeId": "boxer",
@@ -1388,7 +1284,7 @@
     "category": "pepsi",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/3/1/3248031.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pepsi",
-    "verifiedAt": "2026-12-16T06:09:12.862Z"
+    "verifiedAt": "2026-12-26T08:51:42.209Z"
   },
   {
     "storeId": "boxer",
@@ -1401,7 +1297,7 @@
     "category": "spring water",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/4/6/3248046.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/spring-water",
-    "verifiedAt": "2026-12-16T06:09:14.742Z"
+    "verifiedAt": "2026-12-26T08:51:43.278Z"
   },
   {
     "storeId": "boxer",
@@ -1414,7 +1310,7 @@
     "category": "spring water",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/4/6/3248046.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/spring-water",
-    "verifiedAt": "2026-12-16T06:09:14.742Z"
+    "verifiedAt": "2026-12-26T08:51:43.278Z"
   },
   {
     "storeId": "boxer",
@@ -1427,7 +1323,20 @@
     "category": "sparkling water",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/2/5/3248025.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/sparkling-water",
-    "verifiedAt": "2026-12-16T06:09:17.475Z"
+    "verifiedAt": "2026-12-26T08:51:44.362Z"
+  },
+  {
+    "storeId": "boxer",
+    "storeName": "Boxer",
+    "name": "RHODES / LIQUI-FRUIT 100% Fruit Juice Blend Assorted",
+    "price": 29.99,
+    "bundlePrice": null,
+    "promoNote": "Valid 14/12 - 27/12/2026",
+    "validDates": "14/12 - 27/12/2026",
+    "category": "fruit juice",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/9/5/3247995.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/fruit-juice",
+    "verifiedAt": "2026-12-26T08:51:45.381Z"
   },
   {
     "storeId": "boxer",
@@ -1440,7 +1349,7 @@
     "category": "fruit juice",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/9/5/3247995.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/fruit-juice",
-    "verifiedAt": "2026-12-16T06:09:19.425Z"
+    "verifiedAt": "2026-12-26T08:51:45.381Z"
   },
   {
     "storeId": "boxer",
@@ -1453,7 +1362,7 @@
     "category": "energy drink",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/9/8/6/3247986.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/energy-drink",
-    "verifiedAt": "2026-12-16T06:09:20.858Z"
+    "verifiedAt": "2026-12-26T08:51:46.466Z"
   },
   {
     "storeId": "boxer",
@@ -1466,7 +1375,7 @@
     "category": "dairy blend",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/3/4/3248034.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/dairy-blend",
-    "verifiedAt": "2026-12-16T06:09:22.684Z"
+    "verifiedAt": "2026-12-26T08:51:47.463Z"
   },
   {
     "storeId": "boxer",
@@ -1479,7 +1388,7 @@
     "category": "dairy blend",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/3/4/3248034.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/dairy-blend",
-    "verifiedAt": "2026-12-16T06:09:22.685Z"
+    "verifiedAt": "2026-12-26T08:51:47.463Z"
   },
   {
     "storeId": "boxer",
@@ -1492,7 +1401,7 @@
     "category": "still water",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/2/2/3248022.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/still-water",
-    "verifiedAt": "2026-12-16T06:09:24.817Z"
+    "verifiedAt": "2026-12-26T08:51:48.551Z"
   },
   {
     "storeId": "boxer",
@@ -1505,7 +1414,7 @@
     "category": "doll",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/1/0/3248010.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/doll",
-    "verifiedAt": "2026-12-16T06:09:26.778Z"
+    "verifiedAt": "2026-12-26T08:51:49.889Z"
   },
   {
     "storeId": "boxer",
@@ -1518,7 +1427,7 @@
     "category": "toys",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/1/3/3248013.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/toys",
-    "verifiedAt": "2026-12-16T06:09:29.948Z"
+    "verifiedAt": "2026-12-26T08:51:50.965Z"
   },
   {
     "storeId": "boxer",
@@ -1531,20 +1440,7 @@
     "category": "toys",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/1/3/3248013.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/toys",
-    "verifiedAt": "2026-12-16T06:09:29.948Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "SIMBA Potato Chips Assorted",
-    "price": 50,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "potato chips",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/0/3/3248103.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/potato-chips",
-    "verifiedAt": "2026-12-16T06:09:32.743Z"
+    "verifiedAt": "2026-12-26T08:51:50.965Z"
   },
   {
     "storeId": "boxer",
@@ -1557,7 +1453,7 @@
     "category": "maize snack",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/5/5/3248055.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/maize-snack",
-    "verifiedAt": "2026-12-16T06:09:34.728Z"
+    "verifiedAt": "2026-12-26T08:51:52.999Z"
   },
   {
     "storeId": "boxer",
@@ -1570,7 +1466,7 @@
     "category": "marshmallows",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/1/2/3248112.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/marshmallows",
-    "verifiedAt": "2026-12-16T06:09:37.064Z"
+    "verifiedAt": "2026-12-26T08:51:54.061Z"
   },
   {
     "storeId": "boxer",
@@ -1583,7 +1479,7 @@
     "category": "marshmallows",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/1/2/3248112.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/marshmallows",
-    "verifiedAt": "2026-12-16T06:09:37.064Z"
+    "verifiedAt": "2026-12-26T08:51:54.061Z"
   },
   {
     "storeId": "boxer",
@@ -1596,7 +1492,7 @@
     "category": "doritos",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/8/2/3248082.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/doritos",
-    "verifiedAt": "2026-12-16T06:09:38.869Z"
+    "verifiedAt": "2026-12-26T08:51:55.103Z"
   },
   {
     "storeId": "boxer",
@@ -1609,7 +1505,7 @@
     "category": "pretzels",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/8/4/7/3248847.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pretzels",
-    "verifiedAt": "2026-12-16T06:09:40.729Z"
+    "verifiedAt": "2026-12-26T08:51:56.140Z"
   },
   {
     "storeId": "boxer",
@@ -1622,7 +1518,7 @@
     "category": "popcorn",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/7/6/3248076.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/popcorn",
-    "verifiedAt": "2026-12-16T06:09:42.847Z"
+    "verifiedAt": "2026-12-26T08:51:57.174Z"
   },
   {
     "storeId": "boxer",
@@ -1635,7 +1531,7 @@
     "category": "nestle",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/8/8/3248088.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/nestle",
-    "verifiedAt": "2026-12-16T06:09:44.249Z"
+    "verifiedAt": "2026-12-26T08:51:58.206Z"
   },
   {
     "storeId": "boxer",
@@ -1648,7 +1544,7 @@
     "category": "peanuts",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/5/8/3248058.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/peanuts",
-    "verifiedAt": "2026-12-16T06:09:46.862Z"
+    "verifiedAt": "2026-12-26T08:51:59.312Z"
   },
   {
     "storeId": "boxer",
@@ -1661,7 +1557,7 @@
     "category": "chewing gum",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/7/9/3248079.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chewing-gum",
-    "verifiedAt": "2026-12-16T06:09:48.792Z"
+    "verifiedAt": "2026-12-26T08:52:00.414Z"
   },
   {
     "storeId": "boxer",
@@ -1674,7 +1570,7 @@
     "category": "sweets",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/6/1/3248061.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/sweets",
-    "verifiedAt": "2026-12-16T06:09:51.695Z"
+    "verifiedAt": "2026-12-26T08:52:01.449Z"
   },
   {
     "storeId": "boxer",
@@ -1687,7 +1583,7 @@
     "category": "sweets",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/6/1/3248061.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/sweets",
-    "verifiedAt": "2026-12-16T06:09:51.695Z"
+    "verifiedAt": "2026-12-26T08:52:01.449Z"
   },
   {
     "storeId": "boxer",
@@ -1700,7 +1596,7 @@
     "category": "lollipop",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/8/5/0/3248850.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/lollipop",
-    "verifiedAt": "2026-12-16T06:09:53.183Z"
+    "verifiedAt": "2026-12-26T08:52:02.502Z"
   },
   {
     "storeId": "boxer",
@@ -1713,7 +1609,7 @@
     "category": "lollipop",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/8/5/0/3248850.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/lollipop",
-    "verifiedAt": "2026-12-16T06:09:53.183Z"
+    "verifiedAt": "2026-12-26T08:52:02.502Z"
   },
   {
     "storeId": "boxer",
@@ -1726,7 +1622,7 @@
     "category": "cadbury",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/8/5/3248085.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cadbury",
-    "verifiedAt": "2026-12-16T06:09:54.720Z"
+    "verifiedAt": "2026-12-26T08:52:03.546Z"
   },
   {
     "storeId": "boxer",
@@ -1739,7 +1635,7 @@
     "category": "cadbury",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/8/5/3248085.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cadbury",
-    "verifiedAt": "2026-12-16T06:09:54.720Z"
+    "verifiedAt": "2026-12-26T08:52:03.546Z"
   },
   {
     "storeId": "boxer",
@@ -1752,7 +1648,7 @@
     "category": "chocolate",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/0/6/4/3248064.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chocolate",
-    "verifiedAt": "2026-12-16T06:09:56.141Z"
+    "verifiedAt": "2026-12-26T08:52:04.578Z"
   },
   {
     "storeId": "boxer",
@@ -1765,7 +1661,7 @@
     "category": "baking powder",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/8/5/3/3248853.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/baking-powder",
-    "verifiedAt": "2026-12-16T06:09:59.850Z"
+    "verifiedAt": "2026-12-26T08:52:06.590Z"
   },
   {
     "storeId": "boxer",
@@ -1778,7 +1674,7 @@
     "category": "muffin mix",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/8/4/3248784.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/muffin-mix",
-    "verifiedAt": "2026-12-16T06:10:02.127Z"
+    "verifiedAt": "2026-12-26T08:52:07.615Z"
   },
   {
     "storeId": "boxer",
@@ -1791,7 +1687,7 @@
     "category": "yeast",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/1/8/3248118.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/yeast",
-    "verifiedAt": "2026-12-16T06:10:03.925Z"
+    "verifiedAt": "2026-12-26T08:52:08.699Z"
   },
   {
     "storeId": "boxer",
@@ -1804,7 +1700,7 @@
     "category": "jelly",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/3/0/3248130.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/jelly",
-    "verifiedAt": "2026-12-16T06:10:08.179Z"
+    "verifiedAt": "2026-12-26T08:52:10.889Z"
   },
   {
     "storeId": "boxer",
@@ -1817,7 +1713,7 @@
     "category": "decoder",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/3/6/3248136.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/decoder",
-    "verifiedAt": "2026-12-16T06:10:09.935Z"
+    "verifiedAt": "2026-12-26T08:52:12.088Z"
   },
   {
     "storeId": "boxer",
@@ -1830,20 +1726,7 @@
     "category": "decoder",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/3/6/3248136.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/decoder",
-    "verifiedAt": "2026-12-16T06:10:09.935Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "Soft Bullet Gun",
-    "price": 49.99,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "gun",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/0/6/3248106.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/gun",
-    "verifiedAt": "2026-12-16T06:10:11.888Z"
+    "verifiedAt": "2026-12-26T08:52:12.088Z"
   },
   {
     "storeId": "boxer",
@@ -1856,7 +1739,7 @@
     "category": "porridge",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/3/9/3248139.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/porridge",
-    "verifiedAt": "2026-12-16T06:10:13.400Z"
+    "verifiedAt": "2026-12-26T08:52:13.277Z"
   },
   {
     "storeId": "boxer",
@@ -1869,7 +1752,7 @@
     "category": "porridge",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/3/9/3248139.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/porridge",
-    "verifiedAt": "2026-12-16T06:10:13.400Z"
+    "verifiedAt": "2026-12-26T08:52:13.277Z"
   },
   {
     "storeId": "boxer",
@@ -1882,7 +1765,7 @@
     "category": "porridge",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/3/9/3248139.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/porridge",
-    "verifiedAt": "2026-12-16T06:10:13.400Z"
+    "verifiedAt": "2026-12-26T08:52:13.277Z"
   },
   {
     "storeId": "boxer",
@@ -1895,7 +1778,7 @@
     "category": "porridge",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/3/9/3248139.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/porridge",
-    "verifiedAt": "2026-12-16T06:10:13.400Z"
+    "verifiedAt": "2026-12-26T08:52:13.277Z"
   },
   {
     "storeId": "boxer",
@@ -1908,7 +1791,7 @@
     "category": "porridge",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/3/9/3248139.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/porridge",
-    "verifiedAt": "2026-12-16T06:10:13.400Z"
+    "verifiedAt": "2026-12-26T08:52:13.277Z"
   },
   {
     "storeId": "boxer",
@@ -1921,7 +1804,7 @@
     "category": "corn flakes",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/8/4/3248184.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/corn-flakes",
-    "verifiedAt": "2026-12-16T06:10:16.176Z"
+    "verifiedAt": "2026-12-26T08:52:14.359Z"
   },
   {
     "storeId": "boxer",
@@ -1934,7 +1817,7 @@
     "category": "corn flakes",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/8/4/3248184.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/corn-flakes",
-    "verifiedAt": "2026-12-16T06:10:16.176Z"
+    "verifiedAt": "2026-12-26T08:52:14.359Z"
   },
   {
     "storeId": "boxer",
@@ -1947,7 +1830,7 @@
     "category": "king korn",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/6/3/3248163.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/king-korn",
-    "verifiedAt": "2026-12-16T06:10:19.337Z"
+    "verifiedAt": "2026-12-26T08:52:15.510Z"
   },
   {
     "storeId": "boxer",
@@ -1960,20 +1843,7 @@
     "category": "king korn",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/6/3/3248163.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/king-korn",
-    "verifiedAt": "2026-12-16T06:10:19.337Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "Bokomo Weet-Bix Wholegrain Wheat Biscuits",
-    "price": 140,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "weet bix",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/9/6/3248196.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/weet-bix",
-    "verifiedAt": "2026-12-16T06:10:21.458Z"
+    "verifiedAt": "2026-12-26T08:52:15.510Z"
   },
   {
     "storeId": "boxer",
@@ -1986,7 +1856,7 @@
     "category": "cereals",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/8/7/3248187.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cereals",
-    "verifiedAt": "2026-12-16T06:10:23.681Z"
+    "verifiedAt": "2026-12-26T08:52:17.694Z"
   },
   {
     "storeId": "boxer",
@@ -1999,7 +1869,7 @@
     "category": "oats",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/5/7/3248157.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/oats",
-    "verifiedAt": "2026-12-16T06:10:25.912Z"
+    "verifiedAt": "2026-12-26T08:52:18.811Z"
   },
   {
     "storeId": "boxer",
@@ -2012,7 +1882,7 @@
     "category": "oats",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/5/7/3248157.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/oats",
-    "verifiedAt": "2026-12-16T06:10:25.912Z"
+    "verifiedAt": "2026-12-26T08:52:18.811Z"
   },
   {
     "storeId": "boxer",
@@ -2025,7 +1895,7 @@
     "category": "granola",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/5/4/3248154.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/granola",
-    "verifiedAt": "2026-12-16T06:10:28.168Z"
+    "verifiedAt": "2026-12-26T08:52:19.844Z"
   },
   {
     "storeId": "boxer",
@@ -2038,7 +1908,7 @@
     "category": "nutritional supplement",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/8/1/3248181.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/nutritional-supplement",
-    "verifiedAt": "2026-12-16T06:10:30.519Z"
+    "verifiedAt": "2026-12-26T08:52:21.366Z"
   },
   {
     "storeId": "boxer",
@@ -2051,7 +1921,7 @@
     "category": "apricot jam",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/7/2/3248172.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/apricot-jam",
-    "verifiedAt": "2026-12-16T06:10:32.783Z"
+    "verifiedAt": "2026-12-26T08:52:22.498Z"
   },
   {
     "storeId": "boxer",
@@ -2064,7 +1934,7 @@
     "category": "apricot jam",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/7/2/3248172.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/apricot-jam",
-    "verifiedAt": "2026-12-16T06:10:32.783Z"
+    "verifiedAt": "2026-12-26T08:52:22.498Z"
   },
   {
     "storeId": "boxer",
@@ -2077,7 +1947,7 @@
     "category": "honey 4344",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/6/9/3248169.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/honey-4344",
-    "verifiedAt": "2026-12-16T06:10:35.085Z"
+    "verifiedAt": "2026-12-26T08:52:23.575Z"
   },
   {
     "storeId": "boxer",
@@ -2090,7 +1960,20 @@
     "category": "peanut butter",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/6/6/3248166.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/peanut-butter",
-    "verifiedAt": "2026-12-16T06:10:37.195Z"
+    "verifiedAt": "2026-12-26T08:52:24.668Z"
+  },
+  {
+    "storeId": "boxer",
+    "storeName": "Boxer",
+    "name": "TASTY TREATS Roskys Assorted 350g / Choco Rings / Choc Chip Biscuits Assorted 150g / Saltee Crackers Assorted 200g",
+    "price": 19.99,
+    "bundlePrice": null,
+    "promoNote": "Valid 14/12 - 27/12/2026",
+    "validDates": "14/12 - 27/12/2026",
+    "category": "chocolate chips",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/2/1/7/3248217.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/chocolate-chips",
+    "verifiedAt": "2026-12-26T08:52:26.197Z"
   },
   {
     "storeId": "boxer",
@@ -2103,7 +1986,7 @@
     "category": "brown sugar",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/9/0/3248790.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/brown-sugar",
-    "verifiedAt": "2026-12-16T06:10:41.775Z"
+    "verifiedAt": "2026-12-26T08:52:27.266Z"
   },
   {
     "storeId": "boxer",
@@ -2116,7 +1999,7 @@
     "category": "bakers 26755",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/1/9/9/3248199.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/bakers-26755",
-    "verifiedAt": "2026-12-16T06:10:44.556Z"
+    "verifiedAt": "2026-12-26T08:52:28.329Z"
   },
   {
     "storeId": "boxer",
@@ -2129,7 +2012,7 @@
     "category": "cookies",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/2/3/8/3248238.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cookies",
-    "verifiedAt": "2026-12-16T06:10:46.139Z"
+    "verifiedAt": "2026-12-26T08:52:29.393Z"
   },
   {
     "storeId": "boxer",
@@ -2142,7 +2025,7 @@
     "category": "tea bags",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/2/5/0/3248250.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/tea-bags",
-    "verifiedAt": "2026-12-16T06:10:48.446Z"
+    "verifiedAt": "2026-12-26T08:52:30.468Z"
   },
   {
     "storeId": "boxer",
@@ -2155,7 +2038,7 @@
     "category": "tea bags",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/2/5/0/3248250.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/tea-bags",
-    "verifiedAt": "2026-12-16T06:10:48.446Z"
+    "verifiedAt": "2026-12-26T08:52:30.468Z"
   },
   {
     "storeId": "boxer",
@@ -2168,7 +2051,7 @@
     "category": "coffee",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/8/0/8/3248808.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/coffee",
-    "verifiedAt": "2026-12-16T06:10:51.148Z"
+    "verifiedAt": "2026-12-26T08:52:31.539Z"
   },
   {
     "storeId": "boxer",
@@ -2181,7 +2064,7 @@
     "category": "coffee",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/8/0/8/3248808.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/coffee",
-    "verifiedAt": "2026-12-16T06:10:51.148Z"
+    "verifiedAt": "2026-12-26T08:52:31.539Z"
   },
   {
     "storeId": "boxer",
@@ -2194,7 +2077,7 @@
     "category": "worcestershire sauce",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/2/7/7/3248277.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/worcestershire-sauce",
-    "verifiedAt": "2026-12-16T06:10:53.671Z"
+    "verifiedAt": "2026-12-26T08:52:33.008Z"
   },
   {
     "storeId": "boxer",
@@ -2207,7 +2090,7 @@
     "category": "sauce",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/2/6/5/3248265.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/sauce",
-    "verifiedAt": "2026-12-16T06:10:55.489Z"
+    "verifiedAt": "2026-12-26T08:52:34.079Z"
   },
   {
     "storeId": "boxer",
@@ -2220,7 +2103,7 @@
     "category": "sauce",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/2/6/5/3248265.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/sauce",
-    "verifiedAt": "2026-12-16T06:10:55.489Z"
+    "verifiedAt": "2026-12-26T08:52:34.079Z"
   },
   {
     "storeId": "boxer",
@@ -2233,7 +2116,7 @@
     "category": "beans",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/9/6/3248796.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/beans",
-    "verifiedAt": "2026-12-16T06:10:57.050Z"
+    "verifiedAt": "2026-12-26T08:52:35.235Z"
   },
   {
     "storeId": "boxer",
@@ -2246,7 +2129,7 @@
     "category": "beans",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/9/6/3248796.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/beans",
-    "verifiedAt": "2026-12-16T06:10:57.050Z"
+    "verifiedAt": "2026-12-26T08:52:35.235Z"
   },
   {
     "storeId": "boxer",
@@ -2259,7 +2142,7 @@
     "category": "mustard",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/3/0/1/3248301.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/mustard",
-    "verifiedAt": "2026-12-16T06:10:59.360Z"
+    "verifiedAt": "2026-12-26T08:52:36.288Z"
   },
   {
     "storeId": "boxer",
@@ -2272,7 +2155,7 @@
     "category": "chakalaka",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/2/8/9/3248289.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chakalaka",
-    "verifiedAt": "2026-12-16T06:11:01.369Z"
+    "verifiedAt": "2026-12-26T08:52:37.851Z"
   },
   {
     "storeId": "boxer",
@@ -2285,7 +2168,7 @@
     "category": "chakalaka",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/2/8/9/3248289.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chakalaka",
-    "verifiedAt": "2026-12-16T06:11:01.369Z"
+    "verifiedAt": "2026-12-26T08:52:37.851Z"
   },
   {
     "storeId": "boxer",
@@ -2298,7 +2181,7 @@
     "category": "beetroot",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/3/0/4/3248304.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/beetroot",
-    "verifiedAt": "2026-12-16T06:11:03.301Z"
+    "verifiedAt": "2026-12-26T08:52:38.940Z"
   },
   {
     "storeId": "boxer",
@@ -2311,20 +2194,7 @@
     "category": "instant noodles",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/2/9/8/3248298.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/instant-noodles",
-    "verifiedAt": "2026-12-16T06:11:05.580Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "LUCKY STAR Instant Noodles Multipack Assorted 5's",
-    "price": 100,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "instant noodles",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/2/9/8/3248298.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/instant-noodles",
-    "verifiedAt": "2026-12-16T06:11:05.580Z"
+    "verifiedAt": "2026-12-26T08:52:40.007Z"
   },
   {
     "storeId": "boxer",
@@ -2337,7 +2207,7 @@
     "category": "corned meat",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/3/1/3/3248313.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/corned-meat",
-    "verifiedAt": "2026-12-16T06:11:07.441Z"
+    "verifiedAt": "2026-12-26T08:52:41.143Z"
   },
   {
     "storeId": "boxer",
@@ -2350,7 +2220,7 @@
     "category": "bull brand",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/2/9/2/3248292.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/bull-brand",
-    "verifiedAt": "2026-12-16T06:11:10.105Z"
+    "verifiedAt": "2026-12-26T08:52:42.182Z"
   },
   {
     "storeId": "boxer",
@@ -2363,7 +2233,20 @@
     "category": "macaroni",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/3/1/6/3248316.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/macaroni",
-    "verifiedAt": "2026-12-16T06:11:12.363Z"
+    "verifiedAt": "2026-12-26T08:52:43.912Z"
+  },
+  {
+    "storeId": "boxer",
+    "storeName": "Boxer",
+    "name": "Fatti's & Moni's Macaroni/Spaghetti",
+    "price": 50,
+    "bundlePrice": null,
+    "promoNote": "Valid 14/12 - 27/12/2026",
+    "validDates": "14/12 - 27/12/2026",
+    "category": "spaghetti",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/2/8/6/3248286.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/spaghetti",
+    "verifiedAt": "2026-12-26T08:52:44.949Z"
   },
   {
     "storeId": "boxer",
@@ -2376,7 +2259,7 @@
     "category": "pasta",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/2/8/0/3248280.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pasta",
-    "verifiedAt": "2026-12-16T06:11:16.935Z"
+    "verifiedAt": "2026-12-26T08:52:45.970Z"
   },
   {
     "storeId": "boxer",
@@ -2389,7 +2272,7 @@
     "category": "curry powder",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/3/7/9/3248379.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/curry-powder",
-    "verifiedAt": "2026-12-16T06:11:18.689Z"
+    "verifiedAt": "2026-12-26T08:52:46.963Z"
   },
   {
     "storeId": "boxer",
@@ -2402,7 +2285,7 @@
     "category": "curry powder",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/3/7/9/3248379.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/curry-powder",
-    "verifiedAt": "2026-12-16T06:11:18.689Z"
+    "verifiedAt": "2026-12-26T08:52:46.963Z"
   },
   {
     "storeId": "boxer",
@@ -2415,7 +2298,7 @@
     "category": "soya mince",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/3/4/6/3248346.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/soya-mince",
-    "verifiedAt": "2026-12-16T06:11:20.898Z"
+    "verifiedAt": "2026-12-26T08:52:47.993Z"
   },
   {
     "storeId": "boxer",
@@ -2428,20 +2311,7 @@
     "category": "soya mince",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/3/4/6/3248346.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/soya-mince",
-    "verifiedAt": "2026-12-16T06:11:20.898Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "Selati Pure White Sugar",
-    "price": 59.99,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "sugar",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/3/4/9/3248349.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/sugar",
-    "verifiedAt": "2026-12-16T06:11:25.576Z"
+    "verifiedAt": "2026-12-26T08:52:47.993Z"
   },
   {
     "storeId": "boxer",
@@ -2454,7 +2324,7 @@
     "category": "maize meal",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/3/3/4/3248334.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/maize-meal",
-    "verifiedAt": "2026-12-16T06:11:28.544Z"
+    "verifiedAt": "2026-12-26T08:52:51.591Z"
   },
   {
     "storeId": "boxer",
@@ -2467,7 +2337,7 @@
     "category": "maize meal",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/3/3/4/3248334.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/maize-meal",
-    "verifiedAt": "2026-12-16T06:11:28.544Z"
+    "verifiedAt": "2026-12-26T08:52:51.591Z"
   },
   {
     "storeId": "boxer",
@@ -2480,7 +2350,7 @@
     "category": "sunflower oil",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/3/8/5/3248385.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/sunflower-oil",
-    "verifiedAt": "2026-12-16T06:11:32.350Z"
+    "verifiedAt": "2026-12-26T08:52:53.749Z"
   },
   {
     "storeId": "boxer",
@@ -2493,7 +2363,7 @@
     "category": "rice 3532",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/3/9/4/3248394.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/rice-3532",
-    "verifiedAt": "2026-12-16T06:11:34.859Z"
+    "verifiedAt": "2026-12-26T08:52:55.182Z"
   },
   {
     "storeId": "boxer",
@@ -2506,7 +2376,7 @@
     "category": "toothbrush",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/0/3/3248403.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/toothbrush",
-    "verifiedAt": "2026-12-16T06:11:37.089Z"
+    "verifiedAt": "2026-12-26T08:52:56.268Z"
   },
   {
     "storeId": "boxer",
@@ -2519,7 +2389,7 @@
     "category": "toothbrush",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/0/3/3248403.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/toothbrush",
-    "verifiedAt": "2026-12-16T06:11:37.089Z"
+    "verifiedAt": "2026-12-26T08:52:56.268Z"
   },
   {
     "storeId": "boxer",
@@ -2532,7 +2402,7 @@
     "category": "toothpaste",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/7/5/3248475.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/toothpaste",
-    "verifiedAt": "2026-12-16T06:11:38.963Z"
+    "verifiedAt": "2026-12-26T08:52:57.339Z"
   },
   {
     "storeId": "boxer",
@@ -2545,7 +2415,20 @@
     "category": "toothpaste",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/7/5/3248475.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/toothpaste",
-    "verifiedAt": "2026-12-16T06:11:38.963Z"
+    "verifiedAt": "2026-12-26T08:52:57.339Z"
+  },
+  {
+    "storeId": "boxer",
+    "storeName": "Boxer",
+    "name": "SENSODYNE Toothpaste Assorted",
+    "price": 29.99,
+    "bundlePrice": null,
+    "promoNote": "Valid 14/12 - 27/12/2026",
+    "validDates": "14/12 - 27/12/2026",
+    "category": "toothpaste",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/7/5/3248475.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/toothpaste",
+    "verifiedAt": "2026-12-26T08:52:57.339Z"
   },
   {
     "storeId": "boxer",
@@ -2555,10 +2438,10 @@
     "bundlePrice": null,
     "promoNote": "Valid 14/12 - 27/12/2026",
     "validDates": "14/12 - 27/12/2026",
-    "category": "colgate",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/3/3/3248433.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/colgate",
-    "verifiedAt": "2026-12-16T06:11:40.659Z"
+    "category": "toothpaste",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/7/5/3248475.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/toothpaste",
+    "verifiedAt": "2026-12-26T08:52:57.339Z"
   },
   {
     "storeId": "boxer",
@@ -2571,7 +2454,7 @@
     "category": "colgate",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/3/3/3248433.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/colgate",
-    "verifiedAt": "2026-12-16T06:11:40.659Z"
+    "verifiedAt": "2026-12-26T08:52:58.827Z"
   },
   {
     "storeId": "boxer",
@@ -2584,7 +2467,7 @@
     "category": "roll on",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/8/7/4/3248874.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/roll-on",
-    "verifiedAt": "2026-12-16T06:11:42.862Z"
+    "verifiedAt": "2026-12-26T08:52:59.880Z"
   },
   {
     "storeId": "boxer",
@@ -2597,7 +2480,7 @@
     "category": "dove",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/1/5/3248415.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/dove",
-    "verifiedAt": "2026-12-16T06:11:44.133Z"
+    "verifiedAt": "2026-12-26T08:53:00.918Z"
   },
   {
     "storeId": "boxer",
@@ -2610,7 +2493,7 @@
     "category": "dove",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/1/5/3248415.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/dove",
-    "verifiedAt": "2026-12-16T06:11:44.133Z"
+    "verifiedAt": "2026-12-26T08:53:00.918Z"
   },
   {
     "storeId": "boxer",
@@ -2623,7 +2506,7 @@
     "category": "dove",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/1/5/3248415.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/dove",
-    "verifiedAt": "2026-12-16T06:11:44.133Z"
+    "verifiedAt": "2026-12-26T08:53:00.918Z"
   },
   {
     "storeId": "boxer",
@@ -2636,7 +2519,7 @@
     "category": "garnier",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/4/5/3248445.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/garnier",
-    "verifiedAt": "2026-12-16T06:11:46.065Z"
+    "verifiedAt": "2026-12-26T08:53:01.956Z"
   },
   {
     "storeId": "boxer",
@@ -2649,7 +2532,7 @@
     "category": "body lotion",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/3/9/3248439.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/body-lotion",
-    "verifiedAt": "2026-12-16T06:11:48.479Z"
+    "verifiedAt": "2026-12-26T08:53:03.025Z"
   },
   {
     "storeId": "boxer",
@@ -2662,7 +2545,7 @@
     "category": "body lotion",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/3/9/3248439.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/body-lotion",
-    "verifiedAt": "2026-12-16T06:11:48.479Z"
+    "verifiedAt": "2026-12-26T08:53:03.025Z"
   },
   {
     "storeId": "boxer",
@@ -2675,7 +2558,7 @@
     "category": "petroleum jelly",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/1/8/3248418.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/petroleum-jelly",
-    "verifiedAt": "2026-12-16T06:11:50.708Z"
+    "verifiedAt": "2026-12-26T08:53:04.117Z"
   },
   {
     "storeId": "boxer",
@@ -2688,7 +2571,7 @@
     "category": "petroleum jelly",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/1/8/3248418.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/petroleum-jelly",
-    "verifiedAt": "2026-12-16T06:11:50.708Z"
+    "verifiedAt": "2026-12-26T08:53:04.117Z"
   },
   {
     "storeId": "boxer",
@@ -2701,7 +2584,7 @@
     "category": "pampers",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/4/8/3248448.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pampers",
-    "verifiedAt": "2026-12-16T06:11:52.677Z"
+    "verifiedAt": "2026-12-26T08:53:05.181Z"
   },
   {
     "storeId": "boxer",
@@ -2714,7 +2597,7 @@
     "category": "baby food pouch",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/3/0/3248430.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/baby-food-pouch",
-    "verifiedAt": "2026-12-16T06:11:55.078Z"
+    "verifiedAt": "2026-12-26T08:53:06.242Z"
   },
   {
     "storeId": "boxer",
@@ -2727,7 +2610,7 @@
     "category": "baby food pouch",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/3/0/3248430.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/baby-food-pouch",
-    "verifiedAt": "2026-12-16T06:11:55.079Z"
+    "verifiedAt": "2026-12-26T08:53:06.242Z"
   },
   {
     "storeId": "boxer",
@@ -2740,7 +2623,7 @@
     "category": "nappies",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/3/6/3248436.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/nappies",
-    "verifiedAt": "2026-12-16T06:11:57.721Z"
+    "verifiedAt": "2026-12-26T08:53:07.337Z"
   },
   {
     "storeId": "boxer",
@@ -2753,7 +2636,7 @@
     "category": "nappies",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/3/6/3248436.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/nappies",
-    "verifiedAt": "2026-12-16T06:11:57.721Z"
+    "verifiedAt": "2026-12-26T08:53:07.337Z"
   },
   {
     "storeId": "boxer",
@@ -2766,7 +2649,7 @@
     "category": "huggies",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/8/4/3248484.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/huggies",
-    "verifiedAt": "2026-12-16T06:12:00.632Z"
+    "verifiedAt": "2026-12-26T08:53:08.341Z"
   },
   {
     "storeId": "boxer",
@@ -2779,7 +2662,7 @@
     "category": "body cream",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/6/0/3248460.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/body-cream",
-    "verifiedAt": "2026-12-16T06:12:02.906Z"
+    "verifiedAt": "2026-12-26T08:53:09.399Z"
   },
   {
     "storeId": "boxer",
@@ -2792,7 +2675,7 @@
     "category": "epi max",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/6/6/3248466.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/epi-max",
-    "verifiedAt": "2026-12-16T06:12:04.840Z"
+    "verifiedAt": "2026-12-26T08:53:10.879Z"
   },
   {
     "storeId": "boxer",
@@ -2805,7 +2688,7 @@
     "category": "wipes",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/6/9/3248469.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/wipes",
-    "verifiedAt": "2026-12-16T06:12:06.871Z"
+    "verifiedAt": "2026-12-26T08:53:11.982Z"
   },
   {
     "storeId": "boxer",
@@ -2818,7 +2701,7 @@
     "category": "ors",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/3/5/3248535.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/ors",
-    "verifiedAt": "2026-12-16T06:12:08.751Z"
+    "verifiedAt": "2026-12-26T08:53:13.043Z"
   },
   {
     "storeId": "boxer",
@@ -2831,7 +2714,7 @@
     "category": "just for kids",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/8/7/3248487.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/just-for-kids",
-    "verifiedAt": "2026-12-16T06:12:11.113Z"
+    "verifiedAt": "2026-12-26T08:53:14.109Z"
   },
   {
     "storeId": "boxer",
@@ -2844,7 +2727,7 @@
     "category": "hair oil",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/1/1/3248511.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/hair-oil",
-    "verifiedAt": "2026-12-16T06:12:12.970Z"
+    "verifiedAt": "2026-12-26T08:53:15.680Z"
   },
   {
     "storeId": "boxer",
@@ -2857,7 +2740,7 @@
     "category": "hair color",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/2/9/3248529.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/hair-color",
-    "verifiedAt": "2026-12-16T06:12:15.226Z"
+    "verifiedAt": "2026-12-26T08:53:17.036Z"
   },
   {
     "storeId": "boxer",
@@ -2870,7 +2753,7 @@
     "category": "dettol",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/5/6/3248556.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/dettol",
-    "verifiedAt": "2026-12-16T06:12:17.928Z"
+    "verifiedAt": "2026-12-26T08:53:18.144Z"
   },
   {
     "storeId": "boxer",
@@ -2883,7 +2766,7 @@
     "category": "hair removal",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/4/4/3248544.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/hair-removal",
-    "verifiedAt": "2026-12-16T06:12:20.637Z"
+    "verifiedAt": "2026-12-26T08:53:19.204Z"
   },
   {
     "storeId": "boxer",
@@ -2896,7 +2779,7 @@
     "category": "towel",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/4/7/3248547.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/towel",
-    "verifiedAt": "2026-12-16T06:12:23.398Z"
+    "verifiedAt": "2026-12-26T08:53:20.302Z"
   },
   {
     "storeId": "boxer",
@@ -2909,7 +2792,7 @@
     "category": "facecloth",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/0/2/3248502.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/facecloth",
-    "verifiedAt": "2026-12-16T06:12:25.205Z"
+    "verifiedAt": "2026-12-26T08:53:21.553Z"
   },
   {
     "storeId": "boxer",
@@ -2922,7 +2805,7 @@
     "category": "disposable razor",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/3/8/3248538.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/disposable-razor",
-    "verifiedAt": "2026-12-16T06:12:27.583Z"
+    "verifiedAt": "2026-12-26T08:53:22.594Z"
   },
   {
     "storeId": "boxer",
@@ -2935,7 +2818,7 @@
     "category": "protex",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/5/3/3248553.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/protex",
-    "verifiedAt": "2026-12-16T06:12:31.909Z"
+    "verifiedAt": "2026-12-26T08:53:24.708Z"
   },
   {
     "storeId": "boxer",
@@ -2948,7 +2831,7 @@
     "category": "shower gel",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/1/7/3248517.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/shower-gel",
-    "verifiedAt": "2026-12-16T06:12:34.124Z"
+    "verifiedAt": "2026-12-26T08:53:25.781Z"
   },
   {
     "storeId": "boxer",
@@ -2961,7 +2844,7 @@
     "category": "sanitary pads",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/2/0/3248520.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/sanitary-pads",
-    "verifiedAt": "2026-12-16T06:12:36.919Z"
+    "verifiedAt": "2026-12-26T08:53:26.830Z"
   },
   {
     "storeId": "boxer",
@@ -2974,7 +2857,7 @@
     "category": "pantyliners",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/3/2/3248532.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pantyliners",
-    "verifiedAt": "2026-12-16T06:12:39.661Z"
+    "verifiedAt": "2026-12-26T08:53:27.894Z"
   },
   {
     "storeId": "boxer",
@@ -2987,7 +2870,7 @@
     "category": "savlon",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/9/0/3248490.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/savlon",
-    "verifiedAt": "2026-12-16T06:12:41.907Z"
+    "verifiedAt": "2026-12-26T08:53:29.427Z"
   },
   {
     "storeId": "boxer",
@@ -3000,7 +2883,7 @@
     "category": "pain relief",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/9/9/3248499.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pain-relief",
-    "verifiedAt": "2026-12-16T06:12:44.414Z"
+    "verifiedAt": "2026-12-26T08:53:30.504Z"
   },
   {
     "storeId": "boxer",
@@ -3013,7 +2896,7 @@
     "category": "tea 3952",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/1/4/3248514.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/tea-3952",
-    "verifiedAt": "2026-12-16T06:12:46.799Z"
+    "verifiedAt": "2026-12-26T08:53:31.638Z"
   },
   {
     "storeId": "boxer",
@@ -3026,7 +2909,7 @@
     "category": "ointment",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/5/9/3248559.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/ointment",
-    "verifiedAt": "2026-12-16T06:12:48.286Z"
+    "verifiedAt": "2026-12-26T08:53:33.134Z"
   },
   {
     "storeId": "boxer",
@@ -3039,7 +2922,7 @@
     "category": "citro soda",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/9/3/3248493.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/citro-soda",
-    "verifiedAt": "2026-12-16T06:12:50.305Z"
+    "verifiedAt": "2026-12-26T08:53:34.191Z"
   },
   {
     "storeId": "boxer",
@@ -3052,7 +2935,7 @@
     "category": "calpol",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/0/8/3248508.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/calpol",
-    "verifiedAt": "2026-12-16T06:12:52.626Z"
+    "verifiedAt": "2026-12-26T08:53:35.366Z"
   },
   {
     "storeId": "boxer",
@@ -3065,7 +2948,7 @@
     "category": "syrup",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/4/9/6/3248496.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/syrup",
-    "verifiedAt": "2026-12-16T06:12:54.632Z"
+    "verifiedAt": "2026-12-26T08:53:36.959Z"
   },
   {
     "storeId": "boxer",
@@ -3078,7 +2961,20 @@
     "category": "headache pills",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/0/5/3248505.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/headache-pills",
-    "verifiedAt": "2026-12-16T06:12:56.391Z"
+    "verifiedAt": "2026-12-26T08:53:38.063Z"
+  },
+  {
+    "storeId": "boxer",
+    "storeName": "Boxer",
+    "name": "FRESH WAVE Washing Powder Assorted",
+    "price": 59.99,
+    "bundlePrice": null,
+    "promoNote": "Valid 14/12 - 27/12/2026",
+    "validDates": "14/12 - 27/12/2026",
+    "category": "washing powder",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/8/3/3248583.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/washing-powder",
+    "verifiedAt": "2026-12-26T08:53:39.145Z"
   },
   {
     "storeId": "boxer",
@@ -3091,7 +2987,7 @@
     "category": "fabric softener",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/0/4/3248604.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/fabric-softener",
-    "verifiedAt": "2026-12-16T06:13:00.312Z"
+    "verifiedAt": "2026-12-26T08:53:40.929Z"
   },
   {
     "storeId": "boxer",
@@ -3104,7 +3000,7 @@
     "category": "laundry soap bar",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/3/1/3248631.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/laundry-soap-bar",
-    "verifiedAt": "2026-12-16T06:13:02.855Z"
+    "verifiedAt": "2026-12-26T08:53:41.991Z"
   },
   {
     "storeId": "boxer",
@@ -3117,7 +3013,7 @@
     "category": "cleaner",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/6/5/3248565.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cleaner",
-    "verifiedAt": "2026-12-16T06:13:04.478Z"
+    "verifiedAt": "2026-12-26T08:53:44.012Z"
   },
   {
     "storeId": "boxer",
@@ -3130,7 +3026,7 @@
     "category": "cleaner",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/6/5/3248565.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cleaner",
-    "verifiedAt": "2026-12-16T06:13:04.478Z"
+    "verifiedAt": "2026-12-26T08:53:44.012Z"
   },
   {
     "storeId": "boxer",
@@ -3143,7 +3039,7 @@
     "category": "cleaner",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/6/5/3248565.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cleaner",
-    "verifiedAt": "2026-12-16T06:13:04.478Z"
+    "verifiedAt": "2026-12-26T08:53:44.012Z"
   },
   {
     "storeId": "boxer",
@@ -3156,20 +3052,7 @@
     "category": "domestos",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/7/1/3248571.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/domestos",
-    "verifiedAt": "2026-12-16T06:13:08.862Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "Hygiene Multi-Purpose Gloves",
-    "price": 19.99,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "gloves",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/0/1/3248601.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/gloves",
-    "verifiedAt": "2026-12-16T06:13:10.547Z"
+    "verifiedAt": "2026-12-26T08:53:46.111Z"
   },
   {
     "storeId": "boxer",
@@ -3182,20 +3065,7 @@
     "category": "fragrance",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/2/8/3248628.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/fragrance",
-    "verifiedAt": "2026-12-16T06:13:14.200Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "KING’S Rainbow Candles 6’s",
-    "price": 24.99,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "candle",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/9/2/3248592.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/candle",
-    "verifiedAt": "2026-12-16T06:13:16.205Z"
+    "verifiedAt": "2026-12-26T08:53:48.164Z"
   },
   {
     "storeId": "boxer",
@@ -3208,7 +3078,7 @@
     "category": "air freshener",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/6/8/3248568.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/air-freshener",
-    "verifiedAt": "2026-12-16T06:13:20.326Z"
+    "verifiedAt": "2026-12-26T08:53:50.247Z"
   },
   {
     "storeId": "boxer",
@@ -3221,7 +3091,7 @@
     "category": "polish",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/7/4/3248574.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/polish",
-    "verifiedAt": "2026-12-16T06:13:22.193Z"
+    "verifiedAt": "2026-12-26T08:53:51.365Z"
   },
   {
     "storeId": "boxer",
@@ -3234,7 +3104,7 @@
     "category": "polish",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/5/7/4/3248574.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/polish",
-    "verifiedAt": "2026-12-16T06:13:22.193Z"
+    "verifiedAt": "2026-12-26T08:53:51.365Z"
   },
   {
     "storeId": "boxer",
@@ -3247,7 +3117,7 @@
     "category": "kitchen towels",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/1/6/3248616.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/kitchen-towels",
-    "verifiedAt": "2026-12-16T06:13:24.064Z"
+    "verifiedAt": "2026-12-26T08:53:52.420Z"
   },
   {
     "storeId": "boxer",
@@ -3260,7 +3130,7 @@
     "category": "toilet paper",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/3/4/3248634.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/toilet-paper",
-    "verifiedAt": "2026-12-16T06:13:25.648Z"
+    "verifiedAt": "2026-12-26T08:53:53.481Z"
   },
   {
     "storeId": "boxer",
@@ -3273,7 +3143,7 @@
     "category": "toilet paper",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/3/4/3248634.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/toilet-paper",
-    "verifiedAt": "2026-12-16T06:13:25.648Z"
+    "verifiedAt": "2026-12-26T08:53:53.481Z"
   },
   {
     "storeId": "boxer",
@@ -3286,7 +3156,7 @@
     "category": "pot",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/4/3/3248643.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pot",
-    "verifiedAt": "2026-12-16T06:13:27.467Z"
+    "verifiedAt": "2026-12-26T08:53:54.535Z"
   },
   {
     "storeId": "boxer",
@@ -3299,7 +3169,7 @@
     "category": "pot",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/4/3/3248643.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pot",
-    "verifiedAt": "2026-12-16T06:13:27.467Z"
+    "verifiedAt": "2026-12-26T08:53:54.535Z"
   },
   {
     "storeId": "boxer",
@@ -3312,7 +3182,7 @@
     "category": "cup",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/3/7/3248637.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cup",
-    "verifiedAt": "2026-12-16T06:13:29.121Z"
+    "verifiedAt": "2026-12-26T08:53:55.679Z"
   },
   {
     "storeId": "boxer",
@@ -3325,7 +3195,7 @@
     "category": "plate",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/8/2/3248682.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/plate",
-    "verifiedAt": "2026-12-16T06:13:30.830Z"
+    "verifiedAt": "2026-12-26T08:53:56.826Z"
   },
   {
     "storeId": "boxer",
@@ -3338,7 +3208,7 @@
     "category": "serviettes",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/8/8/3248688.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/serviettes",
-    "verifiedAt": "2026-12-16T06:13:32.797Z"
+    "verifiedAt": "2026-12-26T08:53:57.873Z"
   },
   {
     "storeId": "boxer",
@@ -3351,7 +3221,7 @@
     "category": "insect killer",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/9/1/3248691.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/insect-killer",
-    "verifiedAt": "2026-12-16T06:13:35.448Z"
+    "verifiedAt": "2026-12-26T08:53:59.028Z"
   },
   {
     "storeId": "boxer",
@@ -3364,7 +3234,7 @@
     "category": "pedestal fan",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/0/3/3248703.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pedestal-fan",
-    "verifiedAt": "2026-12-16T06:13:36.905Z"
+    "verifiedAt": "2026-12-26T08:54:00.080Z"
   },
   {
     "storeId": "boxer",
@@ -3377,7 +3247,7 @@
     "category": "pedestal fan",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/0/3/3248703.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pedestal-fan",
-    "verifiedAt": "2026-12-16T06:13:36.905Z"
+    "verifiedAt": "2026-12-26T08:54:00.080Z"
   },
   {
     "storeId": "boxer",
@@ -3390,7 +3260,7 @@
     "category": "cockroach killer",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/5/2/3248652.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cockroach-killer",
-    "verifiedAt": "2026-12-16T06:13:39.019Z"
+    "verifiedAt": "2026-12-26T08:54:01.504Z"
   },
   {
     "storeId": "boxer",
@@ -3403,7 +3273,7 @@
     "category": "repellent",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/7/6/3248676.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/repellent",
-    "verifiedAt": "2026-12-16T06:13:42.360Z"
+    "verifiedAt": "2026-12-26T08:54:03.659Z"
   },
   {
     "storeId": "boxer",
@@ -3416,7 +3286,7 @@
     "category": "repellent",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/7/6/3248676.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/repellent",
-    "verifiedAt": "2026-12-16T06:13:42.360Z"
+    "verifiedAt": "2026-12-26T08:54:03.659Z"
   },
   {
     "storeId": "boxer",
@@ -3429,7 +3299,7 @@
     "category": "kettle",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/0/6/3248706.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/kettle",
-    "verifiedAt": "2026-12-16T06:13:44.695Z"
+    "verifiedAt": "2026-12-26T08:54:04.790Z"
   },
   {
     "storeId": "boxer",
@@ -3442,7 +3312,7 @@
     "category": "kettle",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/0/6/3248706.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/kettle",
-    "verifiedAt": "2026-12-16T06:13:44.695Z"
+    "verifiedAt": "2026-12-26T08:54:04.790Z"
   },
   {
     "storeId": "boxer",
@@ -3455,7 +3325,7 @@
     "category": "animal food",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/9/7/3248697.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/animal-food",
-    "verifiedAt": "2026-12-16T06:13:46.556Z"
+    "verifiedAt": "2026-12-26T08:54:05.835Z"
   },
   {
     "storeId": "boxer",
@@ -3468,7 +3338,7 @@
     "category": "microwave",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/4/6/3248646.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/microwave",
-    "verifiedAt": "2026-12-16T06:13:48.955Z"
+    "verifiedAt": "2026-12-26T08:54:06.913Z"
   },
   {
     "storeId": "boxer",
@@ -3481,7 +3351,7 @@
     "category": "electric stove",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/6/7/3248667.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/electric-stove",
-    "verifiedAt": "2026-12-16T06:13:50.724Z"
+    "verifiedAt": "2026-12-26T08:54:07.919Z"
   },
   {
     "storeId": "boxer",
@@ -3494,7 +3364,7 @@
     "category": "pan",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/0/0/3248700.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pan",
-    "verifiedAt": "2026-12-16T06:13:53.123Z"
+    "verifiedAt": "2026-12-26T08:54:08.949Z"
   },
   {
     "storeId": "boxer",
@@ -3507,20 +3377,7 @@
     "category": "pan",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/0/0/3248700.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pan",
-    "verifiedAt": "2026-12-16T06:13:53.123Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "HOME SQUARE Bowls Assorted",
-    "price": 36,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "bowl",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/5/8/3248658.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/bowl",
-    "verifiedAt": "2026-12-16T06:13:55.317Z"
+    "verifiedAt": "2026-12-26T08:54:08.949Z"
   },
   {
     "storeId": "boxer",
@@ -3533,7 +3390,20 @@
     "category": "oven",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/5/5/3248655.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/oven",
-    "verifiedAt": "2026-12-16T06:13:57.401Z"
+    "verifiedAt": "2026-12-26T08:54:11.181Z"
+  },
+  {
+    "storeId": "boxer",
+    "storeName": "Boxer",
+    "name": "HOME SQUARE Bullet Shape Mug Assorted",
+    "price": 32,
+    "bundlePrice": null,
+    "promoNote": "Valid 14/12 - 27/12/2026",
+    "validDates": "14/12 - 27/12/2026",
+    "category": "mug",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/6/6/4/3248664.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/mug",
+    "verifiedAt": "2026-12-26T08:54:12.239Z"
   },
   {
     "storeId": "boxer",
@@ -3546,7 +3416,7 @@
     "category": "alcohol",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/5/1/3248751.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/alcohol",
-    "verifiedAt": "2026-12-16T06:14:01.174Z"
+    "verifiedAt": "2026-12-26T08:54:13.299Z"
   },
   {
     "storeId": "boxer",
@@ -3559,7 +3429,7 @@
     "category": "alcohol",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/5/1/3248751.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/alcohol",
-    "verifiedAt": "2026-12-16T06:14:01.174Z"
+    "verifiedAt": "2026-12-26T08:54:13.299Z"
   },
   {
     "storeId": "boxer",
@@ -3572,7 +3442,7 @@
     "category": "captain morgan",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/2/1/3248721.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/captain-morgan",
-    "verifiedAt": "2026-12-16T06:14:04.848Z"
+    "verifiedAt": "2026-12-26T08:54:15.484Z"
   },
   {
     "storeId": "boxer",
@@ -3585,7 +3455,7 @@
     "category": "brandy",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/1/5/3248715.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/brandy",
-    "verifiedAt": "2026-12-16T06:14:07.250Z"
+    "verifiedAt": "2026-12-26T08:54:16.628Z"
   },
   {
     "storeId": "boxer",
@@ -3598,7 +3468,7 @@
     "category": "cognac",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/2/4/3248724.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cognac",
-    "verifiedAt": "2026-12-16T06:14:12.957Z"
+    "verifiedAt": "2026-12-26T08:54:20.452Z"
   },
   {
     "storeId": "boxer",
@@ -3611,20 +3481,7 @@
     "category": "cognac",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/2/4/3248724.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cognac",
-    "verifiedAt": "2026-12-16T06:14:12.957Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "HONOR VS GOLD EDITION COGNAC 750ML",
-    "price": 499.99,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "cognac",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/2/4/3248724.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/cognac",
-    "verifiedAt": "2026-12-16T06:14:12.957Z"
+    "verifiedAt": "2026-12-26T08:54:20.452Z"
   },
   {
     "storeId": "boxer",
@@ -3637,7 +3494,7 @@
     "category": "flying fish",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/1/8/3248718.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/flying-fish",
-    "verifiedAt": "2026-12-16T06:14:14.629Z"
+    "verifiedAt": "2026-12-26T08:54:21.622Z"
   },
   {
     "storeId": "boxer",
@@ -3650,7 +3507,7 @@
     "category": "flying fish",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/1/8/3248718.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/flying-fish",
-    "verifiedAt": "2026-12-16T06:14:14.629Z"
+    "verifiedAt": "2026-12-26T08:54:21.622Z"
   },
   {
     "storeId": "boxer",
@@ -3663,7 +3520,7 @@
     "category": "beer",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/4/8/3248748.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/beer",
-    "verifiedAt": "2026-12-16T06:14:15.952Z"
+    "verifiedAt": "2026-12-26T08:54:22.624Z"
   },
   {
     "storeId": "boxer",
@@ -3676,7 +3533,7 @@
     "category": "beer",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/4/8/3248748.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/beer",
-    "verifiedAt": "2026-12-16T06:14:15.952Z"
+    "verifiedAt": "2026-12-26T08:54:22.624Z"
   },
   {
     "storeId": "boxer",
@@ -3689,7 +3546,7 @@
     "category": "cider",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/1/2/3248712.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cider",
-    "verifiedAt": "2026-12-16T06:14:18.207Z"
+    "verifiedAt": "2026-12-26T08:54:23.685Z"
   },
   {
     "storeId": "boxer",
@@ -3702,7 +3559,7 @@
     "category": "cider",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/1/2/3248712.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cider",
-    "verifiedAt": "2026-12-16T06:14:18.207Z"
+    "verifiedAt": "2026-12-26T08:54:23.685Z"
   },
   {
     "storeId": "boxer",
@@ -3715,20 +3572,7 @@
     "category": "cider",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/1/2/3248712.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cider",
-    "verifiedAt": "2026-12-16T06:14:18.207Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "SAVANNA ASSORTED NRB 2 X (6 X 500ML)",
-    "price": 290,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "cider",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/8/7/1/2/3248712.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/cider",
-    "verifiedAt": "2026-12-16T06:14:18.207Z"
+    "verifiedAt": "2026-12-26T08:54:23.685Z"
   },
   {
     "storeId": "boxer",
@@ -3741,7 +3585,7 @@
     "category": "smirnoff",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/4/0/1/3247401.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/smirnoff",
-    "verifiedAt": "2026-12-16T06:14:22.647Z"
+    "verifiedAt": "2026-12-26T08:54:25.920Z"
   },
   {
     "storeId": "boxer",
@@ -3754,7 +3598,7 @@
     "category": "smirnoff",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/4/0/1/3247401.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/smirnoff",
-    "verifiedAt": "2026-12-16T06:14:22.647Z"
+    "verifiedAt": "2026-12-26T08:54:25.920Z"
   },
   {
     "storeId": "boxer",
@@ -3767,7 +3611,7 @@
     "category": "chateau del rei",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/3/7/7/3247377.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chateau-del-rei",
-    "verifiedAt": "2026-12-16T06:14:24.539Z"
+    "verifiedAt": "2026-12-26T08:54:27.040Z"
   },
   {
     "storeId": "boxer",
@@ -3780,7 +3624,7 @@
     "category": "red square",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/4/2/2/3247422.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/red-square",
-    "verifiedAt": "2026-12-16T06:14:26.845Z"
+    "verifiedAt": "2026-12-26T08:54:28.546Z"
   },
   {
     "storeId": "boxer",
@@ -3793,7 +3637,7 @@
     "category": "belgravia",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/4/3/4/3247434.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/belgravia",
-    "verifiedAt": "2026-12-16T06:14:28.757Z"
+    "verifiedAt": "2026-12-26T08:54:29.590Z"
   },
   {
     "storeId": "boxer",
@@ -3806,20 +3650,7 @@
     "category": "vodka",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/4/7/0/3247470.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/vodka",
-    "verifiedAt": "2026-12-16T06:14:31.760Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "SADKO EXCLUSIVE VODKA 750ML",
-    "price": 179.99,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "vodka",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/4/7/0/3247470.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/vodka",
-    "verifiedAt": "2026-12-16T06:14:31.760Z"
+    "verifiedAt": "2026-12-26T08:54:30.596Z"
   },
   {
     "storeId": "boxer",
@@ -3832,7 +3663,7 @@
     "category": "liqueur",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/4/4/9/3247449.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/liqueur",
-    "verifiedAt": "2026-12-16T06:14:33.761Z"
+    "verifiedAt": "2026-12-26T08:54:31.707Z"
   },
   {
     "storeId": "boxer",
@@ -3845,20 +3676,7 @@
     "category": "liqueur",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/4/4/9/3247449.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/liqueur",
-    "verifiedAt": "2026-12-16T06:14:33.761Z"
-  },
-  {
-    "storeId": "boxer",
-    "storeName": "Boxer",
-    "name": "WILD AFRICA CREAM LIQUEUR 1L",
-    "price": 169.99,
-    "bundlePrice": null,
-    "promoNote": "Valid 14/12 - 27/12/2026",
-    "validDates": "14/12 - 27/12/2026",
-    "category": "liqueur",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/4/4/9/3247449.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/liqueur",
-    "verifiedAt": "2026-12-16T06:14:33.761Z"
+    "verifiedAt": "2026-12-26T08:54:31.707Z"
   },
   {
     "storeId": "boxer",
@@ -3871,7 +3689,7 @@
     "category": "johnnie walker",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/5/0/9/3247509.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/johnnie-walker",
-    "verifiedAt": "2026-12-16T06:14:35.906Z"
+    "verifiedAt": "2026-12-26T08:54:32.842Z"
   },
   {
     "storeId": "boxer",
@@ -3884,7 +3702,7 @@
     "category": "porcelain tile",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/2/8/7/3247287.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/porcelain-tile",
-    "verifiedAt": "2026-12-16T06:14:38.138Z"
+    "verifiedAt": "2026-12-26T08:54:34.279Z"
   },
   {
     "storeId": "boxer",
@@ -3897,7 +3715,7 @@
     "category": "dulux",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/2/8/4/3247284.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/dulux",
-    "verifiedAt": "2026-12-16T06:14:39.722Z"
+    "verifiedAt": "2026-12-26T08:54:35.587Z"
   },
   {
     "storeId": "boxer",
@@ -3910,7 +3728,7 @@
     "category": "dulux",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/2/8/4/3247284.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/dulux",
-    "verifiedAt": "2026-12-16T06:14:39.722Z"
+    "verifiedAt": "2026-12-26T08:54:35.587Z"
   },
   {
     "storeId": "boxer",
@@ -3923,7 +3741,7 @@
     "category": "medal",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/2/9/9/3247299.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/medal",
-    "verifiedAt": "2026-12-16T06:14:42.048Z"
+    "verifiedAt": "2026-12-26T08:54:37.078Z"
   },
   {
     "storeId": "boxer",
@@ -3936,7 +3754,7 @@
     "category": "medal",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/2/9/9/3247299.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/medal",
-    "verifiedAt": "2026-12-16T06:14:42.048Z"
+    "verifiedAt": "2026-12-26T08:54:37.078Z"
   },
   {
     "storeId": "boxer",
@@ -3949,7 +3767,7 @@
     "category": "paint",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/3/0/2/3247302.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/paint",
-    "verifiedAt": "2026-12-16T06:14:44.079Z"
+    "verifiedAt": "2026-12-26T08:54:38.292Z"
   },
   {
     "storeId": "boxer",
@@ -3962,7 +3780,7 @@
     "category": "paint",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/3/0/2/3247302.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/paint",
-    "verifiedAt": "2026-12-16T06:14:44.079Z"
+    "verifiedAt": "2026-12-26T08:54:38.292Z"
   },
   {
     "storeId": "boxer",
@@ -3975,7 +3793,7 @@
     "category": "zinc",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/2/9/6/3247296.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/zinc",
-    "verifiedAt": "2026-12-16T06:14:46.338Z"
+    "verifiedAt": "2026-12-26T08:54:39.832Z"
   },
   {
     "storeId": "boxer",
@@ -3988,7 +3806,7 @@
     "category": "zinc",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/2/9/6/3247296.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/zinc",
-    "verifiedAt": "2026-12-16T06:14:46.338Z"
+    "verifiedAt": "2026-12-26T08:54:39.832Z"
   },
   {
     "storeId": "boxer",
@@ -4001,7 +3819,7 @@
     "category": "barbed wire",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/2/9/3/3247293.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/barbed-wire",
-    "verifiedAt": "2026-12-16T06:14:48.224Z"
+    "verifiedAt": "2026-12-26T08:54:41.327Z"
   },
   {
     "storeId": "boxer",
@@ -4014,7 +3832,72 @@
     "category": "tray",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/3/0/8/3247308.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/tray",
-    "verifiedAt": "2026-12-16T06:14:50.635Z"
+    "verifiedAt": "2026-12-26T08:54:42.918Z"
+  },
+  {
+    "storeId": "boxer",
+    "storeName": "Boxer",
+    "name": "ROMA PREMIUM SOLID INTERNAL DOOR",
+    "price": 1.19,
+    "bundlePrice": null,
+    "promoNote": "Valid 14/12 - 27/12/2026",
+    "validDates": "14/12 - 27/12/2026",
+    "category": "door",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/3/1/7/3247317.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/door",
+    "verifiedAt": "2026-12-26T08:54:45.003Z"
+  },
+  {
+    "storeId": "boxer",
+    "storeName": "Boxer",
+    "name": "Hillermann Pine F & L Braced Door 813mm x 2032mm, Pine Door Frame & Samson Lockset 2L",
+    "price": 1.29,
+    "bundlePrice": null,
+    "promoNote": "Valid 14/12 - 27/12/2026",
+    "validDates": "14/12 - 27/12/2026",
+    "category": "door",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/3/1/7/3247317.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/door",
+    "verifiedAt": "2026-12-26T08:54:45.003Z"
+  },
+  {
+    "storeId": "boxer",
+    "storeName": "Boxer",
+    "name": "ROLL UP GARAGE DOOR BUFFALO BROWN 2450MM X 2100MM",
+    "price": 1.89,
+    "bundlePrice": null,
+    "promoNote": "Valid 14/12 - 27/12/2026",
+    "validDates": "14/12 - 27/12/2026",
+    "category": "door",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/3/1/7/3247317.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/door",
+    "verifiedAt": "2026-12-26T08:54:45.003Z"
+  },
+  {
+    "storeId": "boxer",
+    "storeName": "Boxer",
+    "name": "ALIF WOODEN PIVOT DOOR",
+    "price": 4.99,
+    "bundlePrice": null,
+    "promoNote": "Valid 14/12 - 27/12/2026",
+    "validDates": "14/12 - 27/12/2026",
+    "category": "door",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/3/1/7/3247317.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/door",
+    "verifiedAt": "2026-12-26T08:54:45.003Z"
+  },
+  {
+    "storeId": "boxer",
+    "storeName": "Boxer",
+    "name": "ALUMINIUM PIVOT DOOR 1200MM X 2100MM (BRONZE)",
+    "price": 6.49,
+    "bundlePrice": null,
+    "promoNote": "Valid 14/12 - 27/12/2026",
+    "validDates": "14/12 - 27/12/2026",
+    "category": "door",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/3/1/7/3247317.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/door",
+    "verifiedAt": "2026-12-26T08:54:45.003Z"
   },
   {
     "storeId": "boxer",
@@ -4027,7 +3910,7 @@
     "category": "led light",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/3/2/6/3247326.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/led-light",
-    "verifiedAt": "2026-12-16T06:14:57.397Z"
+    "verifiedAt": "2026-12-26T08:54:46.524Z"
   },
   {
     "storeId": "boxer",
@@ -4040,7 +3923,7 @@
     "category": "curtain",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/3/2/0/3247320.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/curtain",
-    "verifiedAt": "2026-12-16T06:14:59.518Z"
+    "verifiedAt": "2026-12-26T08:54:48.036Z"
   },
   {
     "storeId": "boxer",
@@ -4053,7 +3936,7 @@
     "category": "curtain",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/3/2/0/3247320.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/curtain",
-    "verifiedAt": "2026-12-16T06:14:59.518Z"
+    "verifiedAt": "2026-12-26T08:54:48.036Z"
   },
   {
     "storeId": "boxer",
@@ -4066,7 +3949,7 @@
     "category": "light bulb",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/3/3/5/3247335.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/light-bulb",
-    "verifiedAt": "2026-12-16T06:15:01.397Z"
+    "verifiedAt": "2026-12-26T08:54:49.058Z"
   },
   {
     "storeId": "boxer",
@@ -4079,7 +3962,7 @@
     "category": "water tank",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/3/3/8/3247338.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/water-tank",
-    "verifiedAt": "2026-12-16T06:15:03.726Z"
+    "verifiedAt": "2026-12-26T08:54:50.302Z"
   },
   {
     "storeId": "boxer",
@@ -4092,6 +3975,6 @@
     "category": "table",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/4/7/3/5/9/3247359.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/table",
-    "verifiedAt": "2026-12-16T06:15:05.942Z"
+    "verifiedAt": "2026-12-26T08:54:51.413Z"
   }
 ]

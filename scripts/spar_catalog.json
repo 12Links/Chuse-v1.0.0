@@ -10,7 +10,7 @@
     "category": "weet bix",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/5/9/9/3235599.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/weet-bix",
-    "verifiedAt": "2026-12-16T08:17:10.950Z"
+    "verifiedAt": "2026-12-26T08:55:07.215Z"
   },
   {
     "storeId": "spar",
@@ -23,7 +23,7 @@
     "category": "weet bix",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/5/9/9/3235599.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/weet-bix",
-    "verifiedAt": "2026-12-16T08:17:10.965Z"
+    "verifiedAt": "2026-12-26T08:55:07.215Z"
   },
   {
     "storeId": "spar",
@@ -36,7 +36,7 @@
     "category": "chicken",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/5/9/6/3235596.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chicken",
-    "verifiedAt": "2026-12-16T08:17:16.675Z"
+    "verifiedAt": "2026-12-26T08:55:09.432Z"
   },
   {
     "storeId": "spar",
@@ -49,7 +49,7 @@
     "category": "rice 3532",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/0/5/3235605.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/rice-3532",
-    "verifiedAt": "2026-12-16T08:17:21.896Z"
+    "verifiedAt": "2026-12-26T08:55:11.645Z"
   },
   {
     "storeId": "spar",
@@ -62,7 +62,20 @@
     "category": "washing powder",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/5/9/3/3235593.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/washing-powder",
-    "verifiedAt": "2026-12-16T08:17:24.884Z"
+    "verifiedAt": "2026-12-26T08:55:12.737Z"
+  },
+  {
+    "storeId": "spar",
+    "storeName": "SPAR",
+    "name": "SUNLIGHT Auto Washing Powder",
+    "price": 59.99,
+    "bundlePrice": null,
+    "promoNote": "Valid 07/12 - 27/12/2026",
+    "validDates": "07/12 - 27/12/2026",
+    "category": "washing powder",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/5/9/3/3235593.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/washing-powder",
+    "verifiedAt": "2026-12-26T08:55:12.737Z"
   },
   {
     "storeId": "spar",
@@ -75,7 +88,7 @@
     "category": "biscuits",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/0/2/3235602.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/biscuits",
-    "verifiedAt": "2026-12-16T08:17:26.768Z"
+    "verifiedAt": "2026-12-26T08:55:13.836Z"
   },
   {
     "storeId": "spar",
@@ -88,7 +101,7 @@
     "category": "biscuits",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/0/2/3235602.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/biscuits",
-    "verifiedAt": "2026-12-16T08:17:26.768Z"
+    "verifiedAt": "2026-12-26T08:55:13.836Z"
   },
   {
     "storeId": "spar",
@@ -101,7 +114,7 @@
     "category": "gammon",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/1/4/3235614.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/gammon",
-    "verifiedAt": "2026-12-16T08:17:29.227Z"
+    "verifiedAt": "2026-12-26T08:55:15.457Z"
   },
   {
     "storeId": "spar",
@@ -114,7 +127,7 @@
     "category": "gammon",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/1/4/3235614.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/gammon",
-    "verifiedAt": "2026-12-16T08:17:29.227Z"
+    "verifiedAt": "2026-12-26T08:55:15.457Z"
   },
   {
     "storeId": "spar",
@@ -127,7 +140,7 @@
     "category": "gammon",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/1/4/3235614.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/gammon",
-    "verifiedAt": "2026-12-16T08:17:29.227Z"
+    "verifiedAt": "2026-12-26T08:55:15.457Z"
   },
   {
     "storeId": "spar",
@@ -140,7 +153,7 @@
     "category": "pork meat",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/7/7/9/5/3237795.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pork-meat",
-    "verifiedAt": "2026-12-16T08:17:31.482Z"
+    "verifiedAt": "2026-12-26T08:55:16.595Z"
   },
   {
     "storeId": "spar",
@@ -153,7 +166,7 @@
     "category": "lamb meat",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/1/7/3235617.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/lamb-meat",
-    "verifiedAt": "2026-12-16T08:17:35.945Z"
+    "verifiedAt": "2026-12-26T08:55:18.876Z"
   },
   {
     "storeId": "spar",
@@ -166,7 +179,7 @@
     "category": "lamb meat",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/1/7/3235617.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/lamb-meat",
-    "verifiedAt": "2026-12-16T08:17:35.945Z"
+    "verifiedAt": "2026-12-26T08:55:18.876Z"
   },
   {
     "storeId": "spar",
@@ -179,7 +192,7 @@
     "category": "mixed vegetables",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/7/7/9/8/3237798.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/mixed-vegetables",
-    "verifiedAt": "2026-12-16T08:17:38.975Z"
+    "verifiedAt": "2026-12-26T08:55:19.982Z"
   },
   {
     "storeId": "spar",
@@ -192,7 +205,7 @@
     "category": "mixed vegetables",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/7/7/9/8/3237798.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/mixed-vegetables",
-    "verifiedAt": "2026-12-16T08:17:38.975Z"
+    "verifiedAt": "2026-12-26T08:55:19.982Z"
   },
   {
     "storeId": "spar",
@@ -205,7 +218,7 @@
     "category": "mixed vegetables",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/7/7/9/8/3237798.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/mixed-vegetables",
-    "verifiedAt": "2026-12-16T08:17:38.975Z"
+    "verifiedAt": "2026-12-26T08:55:19.982Z"
   },
   {
     "storeId": "spar",
@@ -218,7 +231,7 @@
     "category": "potatoes",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/2/9/3235629.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/potatoes",
-    "verifiedAt": "2026-12-16T08:17:41.641Z"
+    "verifiedAt": "2026-12-26T08:55:21.072Z"
   },
   {
     "storeId": "spar",
@@ -231,7 +244,7 @@
     "category": "potatoes",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/2/9/3235629.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/potatoes",
-    "verifiedAt": "2026-12-16T08:17:41.641Z"
+    "verifiedAt": "2026-12-26T08:55:21.072Z"
   },
   {
     "storeId": "spar",
@@ -244,7 +257,7 @@
     "category": "bacon",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/2/6/3235626.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/bacon",
-    "verifiedAt": "2026-12-16T08:17:46.568Z"
+    "verifiedAt": "2026-12-26T08:55:23.878Z"
   },
   {
     "storeId": "spar",
@@ -257,7 +270,7 @@
     "category": "bacon",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/2/6/3235626.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/bacon",
-    "verifiedAt": "2026-12-16T08:17:46.568Z"
+    "verifiedAt": "2026-12-26T08:55:23.878Z"
   },
   {
     "storeId": "spar",
@@ -270,7 +283,7 @@
     "category": "bacon",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/2/6/3235626.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/bacon",
-    "verifiedAt": "2026-12-16T08:17:46.568Z"
+    "verifiedAt": "2026-12-26T08:55:23.878Z"
   },
   {
     "storeId": "spar",
@@ -283,7 +296,20 @@
     "category": "boerewors",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/3/2/3235632.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/boerewors",
-    "verifiedAt": "2026-12-16T08:17:48.180Z"
+    "verifiedAt": "2026-12-26T08:55:24.995Z"
+  },
+  {
+    "storeId": "spar",
+    "storeName": "SPAR",
+    "name": "SPAR freshline Veg Combo",
+    "price": 150,
+    "bundlePrice": null,
+    "promoNote": "Valid 07/12 - 27/12/2026",
+    "validDates": "07/12 - 27/12/2026",
+    "category": "butternut squash",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/4/1/3235641.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/butternut-squash",
+    "verifiedAt": "2026-12-26T08:55:26.076Z"
   },
   {
     "storeId": "spar",
@@ -296,7 +322,7 @@
     "category": "potjiekos",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/5/3/3235653.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/potjiekos",
-    "verifiedAt": "2026-12-16T08:17:52.423Z"
+    "verifiedAt": "2026-12-26T08:55:27.169Z"
   },
   {
     "storeId": "spar",
@@ -309,7 +335,7 @@
     "category": "salad",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/5/0/3235650.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/salad",
-    "verifiedAt": "2026-12-16T08:17:54.827Z"
+    "verifiedAt": "2026-12-26T08:55:28.316Z"
   },
   {
     "storeId": "spar",
@@ -322,7 +348,7 @@
     "category": "chicken breasts",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/4/7/3235647.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chicken-breasts",
-    "verifiedAt": "2026-12-16T08:17:57.312Z"
+    "verifiedAt": "2026-12-26T08:55:29.448Z"
   },
   {
     "storeId": "spar",
@@ -335,7 +361,7 @@
     "category": "pork belly",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/7/8/0/4/3237804.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pork-belly",
-    "verifiedAt": "2026-12-16T08:18:00.076Z"
+    "verifiedAt": "2026-12-26T08:55:30.603Z"
   },
   {
     "storeId": "spar",
@@ -348,7 +374,7 @@
     "category": "marinade",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/7/8/0/7/3237807.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/marinade",
-    "verifiedAt": "2026-12-16T08:18:02.645Z"
+    "verifiedAt": "2026-12-26T08:55:31.720Z"
   },
   {
     "storeId": "spar",
@@ -361,7 +387,7 @@
     "category": "dessert",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/6/2/3235662.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/dessert",
-    "verifiedAt": "2026-12-16T08:18:04.442Z"
+    "verifiedAt": "2026-12-26T08:55:32.827Z"
   },
   {
     "storeId": "spar",
@@ -374,7 +400,7 @@
     "category": "grapes",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/6/5/3235665.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/grapes",
-    "verifiedAt": "2026-12-16T08:18:07.130Z"
+    "verifiedAt": "2026-12-26T08:55:33.948Z"
   },
   {
     "storeId": "spar",
@@ -387,7 +413,7 @@
     "category": "grapes",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/6/5/3235665.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/grapes",
-    "verifiedAt": "2026-12-16T08:18:07.130Z"
+    "verifiedAt": "2026-12-26T08:55:33.948Z"
   },
   {
     "storeId": "spar",
@@ -400,7 +426,7 @@
     "category": "bananas",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/7/1/3235671.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/bananas",
-    "verifiedAt": "2026-12-16T08:18:09.108Z"
+    "verifiedAt": "2026-12-26T08:55:35.036Z"
   },
   {
     "storeId": "spar",
@@ -413,7 +439,7 @@
     "category": "nectarines",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/6/8/3235668.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/nectarines",
-    "verifiedAt": "2026-12-16T08:18:10.815Z"
+    "verifiedAt": "2026-12-26T08:55:36.135Z"
   },
   {
     "storeId": "spar",
@@ -426,7 +452,7 @@
     "category": "pie",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/7/8/1/0/3237810.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pie",
-    "verifiedAt": "2026-12-16T08:18:13.200Z"
+    "verifiedAt": "2026-12-26T08:55:37.255Z"
   },
   {
     "storeId": "spar",
@@ -439,7 +465,46 @@
     "category": "pie",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/7/8/1/0/3237810.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pie",
-    "verifiedAt": "2026-12-16T08:18:13.200Z"
+    "verifiedAt": "2026-12-26T08:55:37.255Z"
+  },
+  {
+    "storeId": "spar",
+    "storeName": "SPAR",
+    "name": "SPAR Bakery Festive Mince Pies 6s",
+    "price": 69.99,
+    "bundlePrice": null,
+    "promoNote": "Valid 07/12 - 27/12/2026",
+    "validDates": "07/12 - 27/12/2026",
+    "category": "pie",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/7/8/1/0/3237810.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/pie",
+    "verifiedAt": "2026-12-26T08:55:37.255Z"
+  },
+  {
+    "storeId": "spar",
+    "storeName": "SPAR",
+    "name": "SPAR Bakery Festive Fruit Mince Pies 6s",
+    "price": 69.99,
+    "bundlePrice": null,
+    "promoNote": "Valid 07/12 - 27/12/2026",
+    "validDates": "07/12 - 27/12/2026",
+    "category": "pie",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/7/8/1/0/3237810.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/pie",
+    "verifiedAt": "2026-12-26T08:55:37.255Z"
+  },
+  {
+    "storeId": "spar",
+    "storeName": "SPAR",
+    "name": "McCoy Pies or Sausage Rolls Assorted",
+    "price": 70,
+    "bundlePrice": null,
+    "promoNote": "Valid 07/12 - 27/12/2026",
+    "validDates": "07/12 - 27/12/2026",
+    "category": "pie",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/7/8/1/0/3237810.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/pie",
+    "verifiedAt": "2026-12-26T08:55:37.255Z"
   },
   {
     "storeId": "spar",
@@ -452,7 +517,7 @@
     "category": "cake",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/5/9/3235659.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cake",
-    "verifiedAt": "2026-12-16T08:18:14.987Z"
+    "verifiedAt": "2026-12-26T08:55:38.380Z"
   },
   {
     "storeId": "spar",
@@ -465,20 +530,7 @@
     "category": "cake",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/5/9/3235659.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cake",
-    "verifiedAt": "2026-12-16T08:18:14.987Z"
-  },
-  {
-    "storeId": "spar",
-    "storeName": "SPAR",
-    "name": "SPAR Bakery Festive Fruit Cake Slab",
-    "price": 78.99,
-    "bundlePrice": null,
-    "promoNote": "Valid 07/12 - 27/12/2026",
-    "validDates": "07/12 - 27/12/2026",
-    "category": "cake",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/5/9/3235659.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/cake",
-    "verifiedAt": "2026-12-16T08:18:14.987Z"
+    "verifiedAt": "2026-12-26T08:55:38.380Z"
   },
   {
     "storeId": "spar",
@@ -491,7 +543,7 @@
     "category": "panettone",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/8/9/3235689.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/panettone",
-    "verifiedAt": "2026-12-16T08:18:17.555Z"
+    "verifiedAt": "2026-12-26T08:55:39.480Z"
   },
   {
     "storeId": "spar",
@@ -504,7 +556,7 @@
     "category": "panettone",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/8/9/3235689.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/panettone",
-    "verifiedAt": "2026-12-16T08:18:17.555Z"
+    "verifiedAt": "2026-12-26T08:55:39.480Z"
   },
   {
     "storeId": "spar",
@@ -517,7 +569,7 @@
     "category": "black forest cake",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/8/6/3235686.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/black-forest-cake",
-    "verifiedAt": "2026-12-16T08:18:19.314Z"
+    "verifiedAt": "2026-12-26T08:55:40.990Z"
   },
   {
     "storeId": "spar",
@@ -530,7 +582,7 @@
     "category": "black forest cake",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/8/6/3235686.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/black-forest-cake",
-    "verifiedAt": "2026-12-16T08:18:19.314Z"
+    "verifiedAt": "2026-12-26T08:55:40.990Z"
   },
   {
     "storeId": "spar",
@@ -543,7 +595,7 @@
     "category": "sponge cake",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/7/8/1/3/3237813.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/sponge-cake",
-    "verifiedAt": "2026-12-16T08:18:20.704Z"
+    "verifiedAt": "2026-12-26T08:55:42.076Z"
   },
   {
     "storeId": "spar",
@@ -556,7 +608,7 @@
     "category": "gouda",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/7/0/3235770.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/gouda",
-    "verifiedAt": "2026-12-16T08:18:23.416Z"
+    "verifiedAt": "2026-12-26T08:55:43.178Z"
   },
   {
     "storeId": "spar",
@@ -569,7 +621,7 @@
     "category": "gouda",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/7/0/3235770.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/gouda",
-    "verifiedAt": "2026-12-16T08:18:23.416Z"
+    "verifiedAt": "2026-12-26T08:55:43.178Z"
   },
   {
     "storeId": "spar",
@@ -582,7 +634,7 @@
     "category": "gouda",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/7/0/3235770.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/gouda",
-    "verifiedAt": "2026-12-16T08:18:23.416Z"
+    "verifiedAt": "2026-12-26T08:55:43.178Z"
   },
   {
     "storeId": "spar",
@@ -595,7 +647,7 @@
     "category": "gouda",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/7/0/3235770.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/gouda",
-    "verifiedAt": "2026-12-16T08:18:23.416Z"
+    "verifiedAt": "2026-12-26T08:55:43.178Z"
   },
   {
     "storeId": "spar",
@@ -608,7 +660,7 @@
     "category": "french polony",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/7/6/3235776.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/french-polony",
-    "verifiedAt": "2026-12-16T08:18:25.824Z"
+    "verifiedAt": "2026-12-26T08:55:44.286Z"
   },
   {
     "storeId": "spar",
@@ -621,7 +673,7 @@
     "category": "french polony",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/7/6/3235776.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/french-polony",
-    "verifiedAt": "2026-12-16T08:18:25.824Z"
+    "verifiedAt": "2026-12-26T08:55:44.286Z"
   },
   {
     "storeId": "spar",
@@ -634,7 +686,7 @@
     "category": "vienna sausage",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/7/8/1/6/3237816.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/vienna-sausage",
-    "verifiedAt": "2026-12-16T08:18:31.099Z"
+    "verifiedAt": "2026-12-26T08:55:47.631Z"
   },
   {
     "storeId": "spar",
@@ -647,7 +699,7 @@
     "category": "margarine",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/7/3/3235773.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/margarine",
-    "verifiedAt": "2026-12-16T08:18:33.842Z"
+    "verifiedAt": "2026-12-26T08:55:48.749Z"
   },
   {
     "storeId": "spar",
@@ -660,7 +712,7 @@
     "category": "margarine",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/7/3/3235773.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/margarine",
-    "verifiedAt": "2026-12-16T08:18:33.842Z"
+    "verifiedAt": "2026-12-26T08:55:48.749Z"
   },
   {
     "storeId": "spar",
@@ -673,7 +725,7 @@
     "category": "butter",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/6/1/3235761.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/butter",
-    "verifiedAt": "2026-12-16T08:18:36.158Z"
+    "verifiedAt": "2026-12-26T08:55:49.914Z"
   },
   {
     "storeId": "spar",
@@ -686,7 +738,7 @@
     "category": "cheese",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/0/7/3235707.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cheese",
-    "verifiedAt": "2026-12-16T08:18:37.540Z"
+    "verifiedAt": "2026-12-26T08:55:51.020Z"
   },
   {
     "storeId": "spar",
@@ -699,7 +751,7 @@
     "category": "sliced cheese",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/5/5/3235755.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/sliced-cheese",
-    "verifiedAt": "2026-12-16T08:18:40.089Z"
+    "verifiedAt": "2026-12-26T08:55:52.131Z"
   },
   {
     "storeId": "spar",
@@ -712,7 +764,7 @@
     "category": "bread",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/1/0/3235710.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/bread",
-    "verifiedAt": "2026-12-16T08:18:42.719Z"
+    "verifiedAt": "2026-12-26T08:55:53.243Z"
   },
   {
     "storeId": "spar",
@@ -725,7 +777,7 @@
     "category": "cream cheese",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/4/6/3235746.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cream-cheese",
-    "verifiedAt": "2026-12-16T08:18:45.768Z"
+    "verifiedAt": "2026-12-26T08:55:54.354Z"
   },
   {
     "storeId": "spar",
@@ -738,7 +790,7 @@
     "category": "lancewood",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/5/8/3235758.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/lancewood",
-    "verifiedAt": "2026-12-16T08:18:48.252Z"
+    "verifiedAt": "2026-12-26T08:55:55.999Z"
   },
   {
     "storeId": "spar",
@@ -751,20 +803,7 @@
     "category": "danone",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/1/3/3235713.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/danone",
-    "verifiedAt": "2026-12-16T08:18:50.130Z"
-  },
-  {
-    "storeId": "spar",
-    "storeName": "SPAR",
-    "name": "Danone NutriDay",
-    "price": 34,
-    "bundlePrice": null,
-    "promoNote": "Valid 07/12 - 27/12/2026",
-    "validDates": "07/12 - 27/12/2026",
-    "category": "danone",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/1/3/3235713.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/danone",
-    "verifiedAt": "2026-12-16T08:18:50.130Z"
+    "verifiedAt": "2026-12-26T08:55:57.096Z"
   },
   {
     "storeId": "spar",
@@ -777,7 +816,7 @@
     "category": "camembert",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/6/9/8/3235698.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/camembert",
-    "verifiedAt": "2026-12-16T08:18:53.791Z"
+    "verifiedAt": "2026-12-26T08:55:58.186Z"
   },
   {
     "storeId": "spar",
@@ -790,7 +829,7 @@
     "category": "steri stumpie",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/5/2/3235752.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/steri-stumpie",
-    "verifiedAt": "2026-12-16T08:18:56.128Z"
+    "verifiedAt": "2026-12-26T08:55:59.296Z"
   },
   {
     "storeId": "spar",
@@ -803,7 +842,7 @@
     "category": "fruit juice",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/4/0/3235740.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/fruit-juice",
-    "verifiedAt": "2026-12-16T08:18:59.935Z"
+    "verifiedAt": "2026-12-26T08:56:01.490Z"
   },
   {
     "storeId": "spar",
@@ -816,7 +855,7 @@
     "category": "fruit juice",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/4/0/3235740.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/fruit-juice",
-    "verifiedAt": "2026-12-16T08:18:59.935Z"
+    "verifiedAt": "2026-12-26T08:56:01.490Z"
   },
   {
     "storeId": "spar",
@@ -829,7 +868,7 @@
     "category": "milk",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/0/1/3235701.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/milk",
-    "verifiedAt": "2026-12-16T08:19:03.083Z"
+    "verifiedAt": "2026-12-26T08:56:02.601Z"
   },
   {
     "storeId": "spar",
@@ -842,7 +881,7 @@
     "category": "fish fingers",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/3/0/3235830.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/fish-fingers",
-    "verifiedAt": "2026-12-16T08:19:06.546Z"
+    "verifiedAt": "2026-12-26T08:56:04.924Z"
   },
   {
     "storeId": "spar",
@@ -855,20 +894,7 @@
     "category": "mccain",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/9/1/3235791.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/mccain",
-    "verifiedAt": "2026-12-16T08:19:09.185Z"
-  },
-  {
-    "storeId": "spar",
-    "storeName": "SPAR",
-    "name": "McCoy Pies or Sausage Rolls Assorted",
-    "price": 70,
-    "bundlePrice": null,
-    "promoNote": "Valid 07/12 - 27/12/2026",
-    "validDates": "07/12 - 27/12/2026",
-    "category": "sausage rolls",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/2/1/3235821.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/sausage-rolls",
-    "verifiedAt": "2026-12-16T08:19:11.322Z"
+    "verifiedAt": "2026-12-26T08:56:06.034Z"
   },
   {
     "storeId": "spar",
@@ -881,7 +907,7 @@
     "category": "sausage rolls",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/2/1/3235821.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/sausage-rolls",
-    "verifiedAt": "2026-12-16T08:19:11.322Z"
+    "verifiedAt": "2026-12-26T08:56:07.154Z"
   },
   {
     "storeId": "spar",
@@ -894,7 +920,7 @@
     "category": "ready meal",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/7/8/1/9/3237819.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/ready-meal",
-    "verifiedAt": "2026-12-16T08:19:12.758Z"
+    "verifiedAt": "2026-12-26T08:56:08.268Z"
   },
   {
     "storeId": "spar",
@@ -907,7 +933,7 @@
     "category": "ready meal",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/7/8/1/9/3237819.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/ready-meal",
-    "verifiedAt": "2026-12-16T08:19:12.758Z"
+    "verifiedAt": "2026-12-26T08:56:08.268Z"
   },
   {
     "storeId": "spar",
@@ -920,7 +946,7 @@
     "category": "pizza",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/1/8/3235818.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pizza",
-    "verifiedAt": "2026-12-16T08:19:15.126Z"
+    "verifiedAt": "2026-12-26T08:56:09.387Z"
   },
   {
     "storeId": "spar",
@@ -933,7 +959,20 @@
     "category": "frozen vegetables",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/8/8/3235788.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/frozen-vegetables",
-    "verifiedAt": "2026-12-16T08:19:16.708Z"
+    "verifiedAt": "2026-12-26T08:56:10.538Z"
+  },
+  {
+    "storeId": "spar",
+    "storeName": "SPAR",
+    "name": "Cadbury Ice Cream Multipack 5s Assorted",
+    "price": 132.99,
+    "bundlePrice": null,
+    "promoNote": "Valid 07/12 - 27/12/2026",
+    "validDates": "07/12 - 27/12/2026",
+    "category": "milk chocolate",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/0/3/3235803.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/milk-chocolate",
+    "verifiedAt": "2026-12-26T08:56:11.710Z"
   },
   {
     "storeId": "spar",
@@ -946,7 +985,7 @@
     "category": "hake",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/8/2/3235782.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/hake",
-    "verifiedAt": "2026-12-16T08:19:23.782Z"
+    "verifiedAt": "2026-12-26T08:56:13.929Z"
   },
   {
     "storeId": "spar",
@@ -959,7 +998,7 @@
     "category": "peas",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/0/6/3235806.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/peas",
-    "verifiedAt": "2026-12-16T08:19:26.240Z"
+    "verifiedAt": "2026-12-26T08:56:15.054Z"
   },
   {
     "storeId": "spar",
@@ -972,7 +1011,7 @@
     "category": "chicken drumsticks",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/0/9/3235809.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chicken-drumsticks",
-    "verifiedAt": "2026-12-16T08:19:28.376Z"
+    "verifiedAt": "2026-12-26T08:56:16.185Z"
   },
   {
     "storeId": "spar",
@@ -985,7 +1024,7 @@
     "category": "chicken drumsticks",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/0/9/3235809.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chicken-drumsticks",
-    "verifiedAt": "2026-12-16T08:19:28.376Z"
+    "verifiedAt": "2026-12-26T08:56:16.185Z"
   },
   {
     "storeId": "spar",
@@ -998,7 +1037,7 @@
     "category": "chicken thighs",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/7/9/4/3235794.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chicken-thighs",
-    "verifiedAt": "2026-12-16T08:19:31.167Z"
+    "verifiedAt": "2026-12-26T08:56:17.325Z"
   },
   {
     "storeId": "spar",
@@ -1011,7 +1050,7 @@
     "category": "chicken wings",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/1/2/3235812.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chicken-wings",
-    "verifiedAt": "2026-12-16T08:19:33.439Z"
+    "verifiedAt": "2026-12-26T08:56:18.442Z"
   },
   {
     "storeId": "spar",
@@ -1024,7 +1063,7 @@
     "category": "spaghetti",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/3/6/3235836.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/spaghetti",
-    "verifiedAt": "2026-12-16T08:19:37.412Z"
+    "verifiedAt": "2026-12-26T08:56:20.651Z"
   },
   {
     "storeId": "spar",
@@ -1037,7 +1076,7 @@
     "category": "instant noodles",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/4/2/3235842.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/instant-noodles",
-    "verifiedAt": "2026-12-16T08:19:38.751Z"
+    "verifiedAt": "2026-12-26T08:56:21.746Z"
   },
   {
     "storeId": "spar",
@@ -1050,7 +1089,7 @@
     "category": "maize meal",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/3/9/3235839.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/maize-meal",
-    "verifiedAt": "2026-12-16T08:19:42.303Z"
+    "verifiedAt": "2026-12-26T08:56:22.854Z"
   },
   {
     "storeId": "spar",
@@ -1063,7 +1102,7 @@
     "category": "maize meal",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/3/9/3235839.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/maize-meal",
-    "verifiedAt": "2026-12-16T08:19:42.303Z"
+    "verifiedAt": "2026-12-26T08:56:22.854Z"
   },
   {
     "storeId": "spar",
@@ -1076,7 +1115,7 @@
     "category": "maize meal",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/3/9/3235839.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/maize-meal",
-    "verifiedAt": "2026-12-16T08:19:42.303Z"
+    "verifiedAt": "2026-12-26T08:56:22.854Z"
   },
   {
     "storeId": "spar",
@@ -1089,7 +1128,7 @@
     "category": "extra virgin olive oil",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/5/4/3235854.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/extra-virgin-olive-oil",
-    "verifiedAt": "2026-12-16T08:19:44.517Z"
+    "verifiedAt": "2026-12-26T08:56:24.245Z"
   },
   {
     "storeId": "spar",
@@ -1102,7 +1141,7 @@
     "category": "brown sugar",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/4/5/3235845.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/brown-sugar",
-    "verifiedAt": "2026-12-16T08:19:46.900Z"
+    "verifiedAt": "2026-12-26T08:56:25.351Z"
   },
   {
     "storeId": "spar",
@@ -1115,7 +1154,20 @@
     "category": "sunflower oil",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/5/1/3235851.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/sunflower-oil",
-    "verifiedAt": "2026-12-16T08:19:51.102Z"
+    "verifiedAt": "2026-12-26T08:56:26.467Z"
+  },
+  {
+    "storeId": "spar",
+    "storeName": "SPAR",
+    "name": "SPAR Combo",
+    "price": 140,
+    "bundlePrice": null,
+    "promoNote": "Valid 07/12 - 27/12/2026",
+    "validDates": "07/12 - 27/12/2026",
+    "category": "sunflower oil",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/5/1/3235851.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/sunflower-oil",
+    "verifiedAt": "2026-12-26T08:56:26.467Z"
   },
   {
     "storeId": "spar",
@@ -1128,7 +1180,7 @@
     "category": "flour",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/5/7/3235857.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/flour",
-    "verifiedAt": "2026-12-16T08:19:53.684Z"
+    "verifiedAt": "2026-12-26T08:56:27.559Z"
   },
   {
     "storeId": "spar",
@@ -1141,7 +1193,7 @@
     "category": "nutella",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/0/5/3235905.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/nutella",
-    "verifiedAt": "2026-12-16T08:19:55.912Z"
+    "verifiedAt": "2026-12-26T08:56:29.125Z"
   },
   {
     "storeId": "spar",
@@ -1154,7 +1206,7 @@
     "category": "cereals",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/9/3/3235893.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cereals",
-    "verifiedAt": "2026-12-16T08:19:58.016Z"
+    "verifiedAt": "2026-12-26T08:56:30.253Z"
   },
   {
     "storeId": "spar",
@@ -1167,7 +1219,7 @@
     "category": "muesli",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/9/0/3235890.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/muesli",
-    "verifiedAt": "2026-12-16T08:20:01.355Z"
+    "verifiedAt": "2026-12-26T08:56:33.013Z"
   },
   {
     "storeId": "spar",
@@ -1180,7 +1232,7 @@
     "category": "creamer",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/7/2/3235872.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/creamer",
-    "verifiedAt": "2026-12-16T08:20:02.800Z"
+    "verifiedAt": "2026-12-26T08:56:34.115Z"
   },
   {
     "storeId": "spar",
@@ -1193,7 +1245,20 @@
     "category": "tea bags",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/8/4/3235884.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/tea-bags",
-    "verifiedAt": "2026-12-16T08:20:05.000Z"
+    "verifiedAt": "2026-12-26T08:56:35.242Z"
+  },
+  {
+    "storeId": "spar",
+    "storeName": "SPAR",
+    "name": "Laager Rooibos Tagless Teabags 80s",
+    "price": 39.99,
+    "bundlePrice": null,
+    "promoNote": "Valid 07/12 - 27/12/2026",
+    "validDates": "07/12 - 27/12/2026",
+    "category": "tea bags",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/8/4/3235884.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/tea-bags",
+    "verifiedAt": "2026-12-26T08:56:35.242Z"
   },
   {
     "storeId": "spar",
@@ -1206,7 +1271,7 @@
     "category": "apricot jam",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/7/8/3235878.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/apricot-jam",
-    "verifiedAt": "2026-12-16T08:20:09.246Z"
+    "verifiedAt": "2026-12-26T08:56:36.366Z"
   },
   {
     "storeId": "spar",
@@ -1219,7 +1284,7 @@
     "category": "rusks",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/6/9/3235869.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/rusks",
-    "verifiedAt": "2026-12-16T08:20:14.071Z"
+    "verifiedAt": "2026-12-26T08:56:38.572Z"
   },
   {
     "storeId": "spar",
@@ -1232,7 +1297,7 @@
     "category": "peanut butter",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/8/7/5/3235875.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/peanut-butter",
-    "verifiedAt": "2026-12-16T08:20:16.939Z"
+    "verifiedAt": "2026-12-26T08:56:39.667Z"
   },
   {
     "storeId": "spar",
@@ -1245,7 +1310,7 @@
     "category": "chakalaka",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/5/9/3235959.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chakalaka",
-    "verifiedAt": "2026-12-16T08:20:20.043Z"
+    "verifiedAt": "2026-12-26T08:56:40.775Z"
   },
   {
     "storeId": "spar",
@@ -1258,7 +1323,7 @@
     "category": "chilli sauce",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/2/3/3235923.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chilli-sauce",
-    "verifiedAt": "2026-12-16T08:20:22.589Z"
+    "verifiedAt": "2026-12-26T08:56:41.891Z"
   },
   {
     "storeId": "spar",
@@ -1271,7 +1336,7 @@
     "category": "chutney",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/5/3/3235953.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/chutney",
-    "verifiedAt": "2026-12-16T08:20:25.223Z"
+    "verifiedAt": "2026-12-26T08:56:43.530Z"
   },
   {
     "storeId": "spar",
@@ -1284,7 +1349,7 @@
     "category": "mayonnaise",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/3/8/3235938.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/mayonnaise",
-    "verifiedAt": "2026-12-16T08:20:30.146Z"
+    "verifiedAt": "2026-12-26T08:56:45.760Z"
   },
   {
     "storeId": "spar",
@@ -1297,7 +1362,7 @@
     "category": "tomato sauce",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/4/1/3235941.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/tomato-sauce",
-    "verifiedAt": "2026-12-16T08:20:31.801Z"
+    "verifiedAt": "2026-12-26T08:56:46.855Z"
   },
   {
     "storeId": "spar",
@@ -1310,7 +1375,7 @@
     "category": "tomato sauce",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/4/1/3235941.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/tomato-sauce",
-    "verifiedAt": "2026-12-16T08:20:31.801Z"
+    "verifiedAt": "2026-12-26T08:56:46.855Z"
   },
   {
     "storeId": "spar",
@@ -1323,7 +1388,7 @@
     "category": "all gold",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/4/4/3235944.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/all-gold",
-    "verifiedAt": "2026-12-16T08:20:38.532Z"
+    "verifiedAt": "2026-12-26T08:56:50.199Z"
   },
   {
     "storeId": "spar",
@@ -1336,7 +1401,7 @@
     "category": "corned meat",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/2/6/3235926.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/corned-meat",
-    "verifiedAt": "2026-12-16T08:20:40.976Z"
+    "verifiedAt": "2026-12-26T08:56:51.309Z"
   },
   {
     "storeId": "spar",
@@ -1349,7 +1414,7 @@
     "category": "grill",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/0/8/3235908.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/grill",
-    "verifiedAt": "2026-12-16T08:20:43.481Z"
+    "verifiedAt": "2026-12-26T08:56:52.409Z"
   },
   {
     "storeId": "spar",
@@ -1362,7 +1427,7 @@
     "category": "canned tuna",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/3/5/3235935.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/canned-tuna",
-    "verifiedAt": "2026-12-16T08:20:45.172Z"
+    "verifiedAt": "2026-12-26T08:56:53.513Z"
   },
   {
     "storeId": "spar",
@@ -1375,7 +1440,7 @@
     "category": "canned tuna",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/3/5/3235935.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/canned-tuna",
-    "verifiedAt": "2026-12-16T08:20:45.172Z"
+    "verifiedAt": "2026-12-26T08:56:53.513Z"
   },
   {
     "storeId": "spar",
@@ -1388,7 +1453,7 @@
     "category": "aromat",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/2/0/3235920.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/aromat",
-    "verifiedAt": "2026-12-16T08:20:47.275Z"
+    "verifiedAt": "2026-12-26T08:56:54.622Z"
   },
   {
     "storeId": "spar",
@@ -1401,7 +1466,7 @@
     "category": "soup",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/5/6/3235956.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/soup",
-    "verifiedAt": "2026-12-16T08:20:49.105Z"
+    "verifiedAt": "2026-12-26T08:56:55.740Z"
   },
   {
     "storeId": "spar",
@@ -1414,7 +1479,7 @@
     "category": "vinegar",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/1/4/3235914.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/vinegar",
-    "verifiedAt": "2026-12-16T08:20:51.162Z"
+    "verifiedAt": "2026-12-26T08:56:56.857Z"
   },
   {
     "storeId": "spar",
@@ -1427,7 +1492,7 @@
     "category": "garlic",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/5/0/3235950.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/garlic",
-    "verifiedAt": "2026-12-16T08:20:53.370Z"
+    "verifiedAt": "2026-12-26T08:56:57.952Z"
   },
   {
     "storeId": "spar",
@@ -1440,7 +1505,7 @@
     "category": "salt",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/3/2/3235932.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/salt",
-    "verifiedAt": "2026-12-16T08:20:55.487Z"
+    "verifiedAt": "2026-12-26T08:56:59.041Z"
   },
   {
     "storeId": "spar",
@@ -1453,7 +1518,7 @@
     "category": "ferrero rocher",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/6/2/3235962.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/ferrero-rocher",
-    "verifiedAt": "2026-12-16T08:20:57.987Z"
+    "verifiedAt": "2026-12-26T08:57:00.645Z"
   },
   {
     "storeId": "spar",
@@ -1466,7 +1531,33 @@
     "category": "ferrero rocher",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/6/2/3235962.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/ferrero-rocher",
-    "verifiedAt": "2026-12-16T08:20:57.987Z"
+    "verifiedAt": "2026-12-26T08:57:00.645Z"
+  },
+  {
+    "storeId": "spar",
+    "storeName": "SPAR",
+    "name": "FERRERO ROCHER",
+    "price": 149.99,
+    "bundlePrice": null,
+    "promoNote": "Valid 07/12 - 27/12/2026",
+    "validDates": "07/12 - 27/12/2026",
+    "category": "ferrero rocher",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/6/2/3235962.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/ferrero-rocher",
+    "verifiedAt": "2026-12-26T08:57:00.645Z"
+  },
+  {
+    "storeId": "spar",
+    "storeName": "SPAR",
+    "name": "Lindt Lindor Truffles 200 g Assorted",
+    "price": 149.99,
+    "bundlePrice": null,
+    "promoNote": "Valid 07/12 - 27/12/2026",
+    "validDates": "07/12 - 27/12/2026",
+    "category": "lindt",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/1/3/3236013.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/lindt",
+    "verifiedAt": "2026-12-26T08:57:01.873Z"
   },
   {
     "storeId": "spar",
@@ -1479,7 +1570,7 @@
     "category": "energy bar",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/0/7/3236007.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/energy-bar",
-    "verifiedAt": "2026-12-16T08:21:05.078Z"
+    "verifiedAt": "2026-12-26T08:57:04.631Z"
   },
   {
     "storeId": "spar",
@@ -1492,7 +1583,7 @@
     "category": "cadbury",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/8/3/3235983.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cadbury",
-    "verifiedAt": "2026-12-16T08:21:08.485Z"
+    "verifiedAt": "2026-12-26T08:57:05.745Z"
   },
   {
     "storeId": "spar",
@@ -1505,7 +1596,7 @@
     "category": "cadbury",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/8/3/3235983.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cadbury",
-    "verifiedAt": "2026-12-16T08:21:08.485Z"
+    "verifiedAt": "2026-12-26T08:57:05.745Z"
   },
   {
     "storeId": "spar",
@@ -1518,7 +1609,7 @@
     "category": "marshmallows",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/6/5/3235965.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/marshmallows",
-    "verifiedAt": "2026-12-16T08:21:12.668Z"
+    "verifiedAt": "2026-12-26T08:57:07.938Z"
   },
   {
     "storeId": "spar",
@@ -1531,20 +1622,7 @@
     "category": "potato chips",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/9/8/3235998.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/potato-chips",
-    "verifiedAt": "2026-12-16T08:21:15.750Z"
-  },
-  {
-    "storeId": "spar",
-    "storeName": "SPAR",
-    "name": "Pringles Potato Chips",
-    "price": 49.99,
-    "bundlePrice": null,
-    "promoNote": "Valid 07/12 - 27/12/2026",
-    "validDates": "07/12 - 27/12/2026",
-    "category": "potato chips",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/9/8/3235998.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/potato-chips",
-    "verifiedAt": "2026-12-16T08:21:15.750Z"
+    "verifiedAt": "2026-12-26T08:57:09.034Z"
   },
   {
     "storeId": "spar",
@@ -1557,7 +1635,7 @@
     "category": "cheas naks",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/6/8/3235968.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cheas-naks",
-    "verifiedAt": "2026-12-16T08:21:18.483Z"
+    "verifiedAt": "2026-12-26T08:57:10.718Z"
   },
   {
     "storeId": "spar",
@@ -1570,7 +1648,7 @@
     "category": "cheese curls",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/8/9/3235989.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cheese-curls",
-    "verifiedAt": "2026-12-16T08:21:21.131Z"
+    "verifiedAt": "2026-12-26T08:57:11.931Z"
   },
   {
     "storeId": "spar",
@@ -1583,7 +1661,7 @@
     "category": "cheese curls",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/5/9/8/9/3235989.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cheese-curls",
-    "verifiedAt": "2026-12-16T08:21:21.131Z"
+    "verifiedAt": "2026-12-26T08:57:11.931Z"
   },
   {
     "storeId": "spar",
@@ -1596,7 +1674,7 @@
     "category": "coca cola",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/1/9/3236019.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/coca-cola",
-    "verifiedAt": "2026-12-16T08:21:22.879Z"
+    "verifiedAt": "2026-12-26T08:57:13.035Z"
   },
   {
     "storeId": "spar",
@@ -1609,7 +1687,7 @@
     "category": "coca cola",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/1/9/3236019.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/coca-cola",
-    "verifiedAt": "2026-12-16T08:21:22.879Z"
+    "verifiedAt": "2026-12-26T08:57:13.035Z"
   },
   {
     "storeId": "spar",
@@ -1622,7 +1700,7 @@
     "category": "coca cola",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/1/9/3236019.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/coca-cola",
-    "verifiedAt": "2026-12-16T08:21:22.879Z"
+    "verifiedAt": "2026-12-26T08:57:13.035Z"
   },
   {
     "storeId": "spar",
@@ -1635,20 +1713,7 @@
     "category": "coca cola",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/1/9/3236019.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/coca-cola",
-    "verifiedAt": "2026-12-16T08:21:22.879Z"
-  },
-  {
-    "storeId": "spar",
-    "storeName": "SPAR",
-    "name": "Red Bull",
-    "price": 30,
-    "bundlePrice": null,
-    "promoNote": "Valid 07/12 - 27/12/2026",
-    "validDates": "07/12 - 27/12/2026",
-    "category": "energy drink",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/4/0/3236040.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/energy-drink",
-    "verifiedAt": "2026-12-16T08:21:28.395Z"
+    "verifiedAt": "2026-12-26T08:57:13.035Z"
   },
   {
     "storeId": "spar",
@@ -1661,7 +1726,7 @@
     "category": "sparkling water",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/5/2/3236052.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/sparkling-water",
-    "verifiedAt": "2026-12-16T08:21:30.226Z"
+    "verifiedAt": "2026-12-26T08:57:16.384Z"
   },
   {
     "storeId": "spar",
@@ -1674,7 +1739,7 @@
     "category": "cordial",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/6/1/3236061.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cordial",
-    "verifiedAt": "2026-12-16T08:21:32.658Z"
+    "verifiedAt": "2026-12-26T08:57:17.553Z"
   },
   {
     "storeId": "spar",
@@ -1687,7 +1752,7 @@
     "category": "spring water",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/6/4/3236064.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/spring-water",
-    "verifiedAt": "2026-12-16T08:21:34.066Z"
+    "verifiedAt": "2026-12-26T08:57:18.703Z"
   },
   {
     "storeId": "spar",
@@ -1700,7 +1765,7 @@
     "category": "spring water",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/6/4/3236064.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/spring-water",
-    "verifiedAt": "2026-12-16T08:21:34.066Z"
+    "verifiedAt": "2026-12-26T08:57:18.703Z"
   },
   {
     "storeId": "spar",
@@ -1713,7 +1778,7 @@
     "category": "pudding",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/6/7/3236067.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pudding",
-    "verifiedAt": "2026-12-16T08:21:35.896Z"
+    "verifiedAt": "2026-12-26T08:57:19.820Z"
   },
   {
     "storeId": "spar",
@@ -1726,7 +1791,7 @@
     "category": "pudding",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/6/7/3236067.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pudding",
-    "verifiedAt": "2026-12-16T08:21:35.896Z"
+    "verifiedAt": "2026-12-26T08:57:19.820Z"
   },
   {
     "storeId": "spar",
@@ -1739,7 +1804,7 @@
     "category": "jelly",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/5/8/3236058.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/jelly",
-    "verifiedAt": "2026-12-16T08:21:40.244Z"
+    "verifiedAt": "2026-12-26T08:57:22.051Z"
   },
   {
     "storeId": "spar",
@@ -1752,7 +1817,20 @@
     "category": "pineapple",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/4/3/3236043.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pineapple",
-    "verifiedAt": "2026-12-16T08:21:42.788Z"
+    "verifiedAt": "2026-12-26T08:57:23.163Z"
+  },
+  {
+    "storeId": "spar",
+    "storeName": "SPAR",
+    "name": "Huggies Gold Jumbo Pack",
+    "price": 209.99,
+    "bundlePrice": null,
+    "promoNote": "Valid 07/12 - 27/12/2026",
+    "validDates": "07/12 - 27/12/2026",
+    "category": "huggies",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/3/3/3236133.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/huggies",
+    "verifiedAt": "2026-12-26T08:57:25.813Z"
   },
   {
     "storeId": "spar",
@@ -1765,7 +1843,7 @@
     "category": "dove",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/7/9/3236079.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/dove",
-    "verifiedAt": "2026-12-16T08:21:50.148Z"
+    "verifiedAt": "2026-12-26T08:57:26.929Z"
   },
   {
     "storeId": "spar",
@@ -1778,7 +1856,7 @@
     "category": "toothpaste",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/0/0/3236100.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/toothpaste",
-    "verifiedAt": "2026-12-16T08:21:52.144Z"
+    "verifiedAt": "2026-12-26T08:57:28.031Z"
   },
   {
     "storeId": "spar",
@@ -1791,7 +1869,20 @@
     "category": "listerine",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/7/3/3236073.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/listerine",
-    "verifiedAt": "2026-12-16T08:21:54.976Z"
+    "verifiedAt": "2026-12-26T08:57:29.146Z"
+  },
+  {
+    "storeId": "spar",
+    "storeName": "SPAR",
+    "name": "Colgate Total Clean Toothpaste",
+    "price": 39.99,
+    "bundlePrice": null,
+    "promoNote": "Valid 07/12 - 27/12/2026",
+    "validDates": "07/12 - 27/12/2026",
+    "category": "colgate",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/0/6/3236106.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/colgate",
+    "verifiedAt": "2026-12-26T08:57:30.272Z"
   },
   {
     "storeId": "spar",
@@ -1804,7 +1895,7 @@
     "category": "protex",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/2/1/3236121.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/protex",
-    "verifiedAt": "2026-12-16T08:21:59.443Z"
+    "verifiedAt": "2026-12-26T08:57:31.376Z"
   },
   {
     "storeId": "spar",
@@ -1817,7 +1908,7 @@
     "category": "lux",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/8/8/3236088.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/lux",
-    "verifiedAt": "2026-12-16T08:22:02.248Z"
+    "verifiedAt": "2026-12-26T08:57:32.491Z"
   },
   {
     "storeId": "spar",
@@ -1830,7 +1921,20 @@
     "category": "roll on",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/7/6/3236076.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/roll-on",
-    "verifiedAt": "2026-12-16T08:22:04.943Z"
+    "verifiedAt": "2026-12-26T08:57:33.614Z"
+  },
+  {
+    "storeId": "spar",
+    "storeName": "SPAR",
+    "name": "Shower to Shower Roll On",
+    "price": 34,
+    "bundlePrice": null,
+    "promoNote": "Valid 07/12 - 27/12/2026",
+    "validDates": "07/12 - 27/12/2026",
+    "category": "roll on",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/7/6/3236076.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/roll-on",
+    "verifiedAt": "2026-12-26T08:57:33.614Z"
   },
   {
     "storeId": "spar",
@@ -1843,7 +1947,7 @@
     "category": "body wash",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/8/5/3236085.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/body-wash",
-    "verifiedAt": "2026-12-16T08:22:07.018Z"
+    "verifiedAt": "2026-12-26T08:57:34.754Z"
   },
   {
     "storeId": "spar",
@@ -1856,7 +1960,7 @@
     "category": "body lotion",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/9/1/3236091.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/body-lotion",
-    "verifiedAt": "2026-12-16T08:22:08.984Z"
+    "verifiedAt": "2026-12-26T08:57:35.898Z"
   },
   {
     "storeId": "spar",
@@ -1869,7 +1973,7 @@
     "category": "relaxer",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/2/4/3236124.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/relaxer",
-    "verifiedAt": "2026-12-16T08:22:11.980Z"
+    "verifiedAt": "2026-12-26T08:57:37.529Z"
   },
   {
     "storeId": "spar",
@@ -1882,7 +1986,7 @@
     "category": "oil",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/7/8/3/4/3237834.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/oil",
-    "verifiedAt": "2026-12-16T08:22:14.244Z"
+    "verifiedAt": "2026-12-26T08:57:38.664Z"
   },
   {
     "storeId": "spar",
@@ -1895,7 +1999,20 @@
     "category": "petroleum jelly",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/1/8/3236118.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/petroleum-jelly",
-    "verifiedAt": "2026-12-16T08:22:17.344Z"
+    "verifiedAt": "2026-12-26T08:57:39.782Z"
+  },
+  {
+    "storeId": "spar",
+    "storeName": "SPAR",
+    "name": "Kotex Maxi Pads",
+    "price": 41.99,
+    "bundlePrice": null,
+    "promoNote": "Valid 07/12 - 27/12/2026",
+    "validDates": "07/12 - 27/12/2026",
+    "category": "sanitary pads",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/0/9/3236109.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/sanitary-pads",
+    "verifiedAt": "2026-12-26T08:57:40.918Z"
   },
   {
     "storeId": "spar",
@@ -1908,7 +2025,7 @@
     "category": "shampoo",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/2/7/3236127.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/shampoo",
-    "verifiedAt": "2026-12-16T08:22:22.120Z"
+    "verifiedAt": "2026-12-26T08:57:42.047Z"
   },
   {
     "storeId": "spar",
@@ -1921,7 +2038,7 @@
     "category": "l oreal",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/3/0/3236130.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/l-oreal",
-    "verifiedAt": "2026-12-16T08:22:24.670Z"
+    "verifiedAt": "2026-12-26T08:57:43.176Z"
   },
   {
     "storeId": "spar",
@@ -1934,7 +2051,7 @@
     "category": "hair removal",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/8/2/3236082.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/hair-removal",
-    "verifiedAt": "2026-12-16T08:22:26.250Z"
+    "verifiedAt": "2026-12-26T08:57:44.280Z"
   },
   {
     "storeId": "spar",
@@ -1947,7 +2064,7 @@
     "category": "pantyliners",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/9/7/3236097.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pantyliners",
-    "verifiedAt": "2026-12-16T08:22:27.769Z"
+    "verifiedAt": "2026-12-26T08:57:45.399Z"
   },
   {
     "storeId": "spar",
@@ -1960,20 +2077,7 @@
     "category": "pantyliners",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/0/9/7/3236097.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pantyliners",
-    "verifiedAt": "2026-12-16T08:22:27.769Z"
-  },
-  {
-    "storeId": "spar",
-    "storeName": "SPAR",
-    "name": "SPAR Secret Garden Advent Calendar",
-    "price": 299.99,
-    "bundlePrice": null,
-    "promoNote": "Valid 07/12 - 27/12/2026",
-    "validDates": "07/12 - 27/12/2026",
-    "category": "advent calendar",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/5/7/3236157.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/advent-calendar",
-    "verifiedAt": "2026-12-16T08:22:32.353Z"
+    "verifiedAt": "2026-12-26T08:57:45.399Z"
   },
   {
     "storeId": "spar",
@@ -1986,7 +2090,7 @@
     "category": "serviettes",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/6/3/3236163.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/serviettes",
-    "verifiedAt": "2026-12-16T08:22:34.273Z"
+    "verifiedAt": "2026-12-26T08:57:47.616Z"
   },
   {
     "storeId": "spar",
@@ -1999,7 +2103,7 @@
     "category": "serviettes",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/6/3/3236163.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/serviettes",
-    "verifiedAt": "2026-12-16T08:22:34.273Z"
+    "verifiedAt": "2026-12-26T08:57:47.616Z"
   },
   {
     "storeId": "spar",
@@ -2012,7 +2116,7 @@
     "category": "plate",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/6/6/3236166.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/plate",
-    "verifiedAt": "2026-12-16T08:22:36.126Z"
+    "verifiedAt": "2026-12-26T08:57:48.752Z"
   },
   {
     "storeId": "spar",
@@ -2025,7 +2129,7 @@
     "category": "paper",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/5/4/3236154.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/paper",
-    "verifiedAt": "2026-12-16T08:22:38.349Z"
+    "verifiedAt": "2026-12-26T08:57:49.881Z"
   },
   {
     "storeId": "spar",
@@ -2038,7 +2142,7 @@
     "category": "cup",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/5/1/3236151.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cup",
-    "verifiedAt": "2026-12-16T08:22:40.583Z"
+    "verifiedAt": "2026-12-26T08:57:50.986Z"
   },
   {
     "storeId": "spar",
@@ -2051,7 +2155,7 @@
     "category": "cup",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/5/1/3236151.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cup",
-    "verifiedAt": "2026-12-16T08:22:40.583Z"
+    "verifiedAt": "2026-12-26T08:57:50.986Z"
   },
   {
     "storeId": "spar",
@@ -2064,7 +2168,7 @@
     "category": "kitchen towels",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/6/0/3236160.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/kitchen-towels",
-    "verifiedAt": "2026-12-16T08:22:43.185Z"
+    "verifiedAt": "2026-12-26T08:57:52.096Z"
   },
   {
     "storeId": "spar",
@@ -2077,7 +2181,7 @@
     "category": "braai",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/7/8/3236178.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/braai",
-    "verifiedAt": "2026-12-16T08:22:45.700Z"
+    "verifiedAt": "2026-12-26T08:57:53.204Z"
   },
   {
     "storeId": "spar",
@@ -2090,7 +2194,7 @@
     "category": "battery",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/4/2/3236142.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/battery",
-    "verifiedAt": "2026-12-16T08:22:48.297Z"
+    "verifiedAt": "2026-12-26T08:57:54.399Z"
   },
   {
     "storeId": "spar",
@@ -2103,7 +2207,7 @@
     "category": "cling wrap",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/7/2/3236172.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cling-wrap",
-    "verifiedAt": "2026-12-16T08:22:50.757Z"
+    "verifiedAt": "2026-12-26T08:57:55.950Z"
   },
   {
     "storeId": "spar",
@@ -2116,7 +2220,7 @@
     "category": "kettle",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/3/6/3236136.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/kettle",
-    "verifiedAt": "2026-12-16T08:22:55.350Z"
+    "verifiedAt": "2026-12-26T08:57:58.182Z"
   },
   {
     "storeId": "spar",
@@ -2129,7 +2233,7 @@
     "category": "iron",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/6/9/3236169.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/iron",
-    "verifiedAt": "2026-12-16T08:22:57.981Z"
+    "verifiedAt": "2026-12-26T08:57:59.306Z"
   },
   {
     "storeId": "spar",
@@ -2142,7 +2246,7 @@
     "category": "briquettes",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/4/5/3236145.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/briquettes",
-    "verifiedAt": "2026-12-16T08:22:59.728Z"
+    "verifiedAt": "2026-12-26T08:58:00.431Z"
   },
   {
     "storeId": "spar",
@@ -2155,7 +2259,7 @@
     "category": "briquettes",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/4/5/3236145.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/briquettes",
-    "verifiedAt": "2026-12-16T08:22:59.728Z"
+    "verifiedAt": "2026-12-26T08:58:00.431Z"
   },
   {
     "storeId": "spar",
@@ -2168,7 +2272,7 @@
     "category": "pool chemicals",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/7/8/4/0/3237840.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pool-chemicals",
-    "verifiedAt": "2026-12-16T08:23:01.845Z"
+    "verifiedAt": "2026-12-26T08:58:01.570Z"
   },
   {
     "storeId": "spar",
@@ -2181,7 +2285,7 @@
     "category": "pool chemicals",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/7/8/4/0/3237840.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/pool-chemicals",
-    "verifiedAt": "2026-12-16T08:23:01.845Z"
+    "verifiedAt": "2026-12-26T08:58:01.570Z"
   },
   {
     "storeId": "spar",
@@ -2194,7 +2298,7 @@
     "category": "mop",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/7/5/3236175.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/mop",
-    "verifiedAt": "2026-12-16T08:23:03.845Z"
+    "verifiedAt": "2026-12-26T08:58:02.691Z"
   },
   {
     "storeId": "spar",
@@ -2207,7 +2311,7 @@
     "category": "refuse bag",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/1/8/1/3236181.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/refuse-bag",
-    "verifiedAt": "2026-12-16T08:23:06.137Z"
+    "verifiedAt": "2026-12-26T08:58:03.804Z"
   },
   {
     "storeId": "spar",
@@ -2220,7 +2324,7 @@
     "category": "noodles",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/2/2/6/3236226.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/noodles",
-    "verifiedAt": "2026-12-16T08:23:14.256Z"
+    "verifiedAt": "2026-12-26T08:58:07.127Z"
   },
   {
     "storeId": "spar",
@@ -2233,7 +2337,7 @@
     "category": "curry powder",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/2/1/1/3236211.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/curry-powder",
-    "verifiedAt": "2026-12-16T08:23:15.727Z"
+    "verifiedAt": "2026-12-26T08:58:08.288Z"
   },
   {
     "storeId": "spar",
@@ -2246,7 +2350,7 @@
     "category": "curry powder",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/2/1/1/3236211.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/curry-powder",
-    "verifiedAt": "2026-12-16T08:23:15.727Z"
+    "verifiedAt": "2026-12-26T08:58:08.288Z"
   },
   {
     "storeId": "spar",
@@ -2259,7 +2363,7 @@
     "category": "fabric softener",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/2/2/0/3236220.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/fabric-softener",
-    "verifiedAt": "2026-12-16T08:23:19.097Z"
+    "verifiedAt": "2026-12-26T08:58:10.528Z"
   },
   {
     "storeId": "spar",
@@ -2272,7 +2376,7 @@
     "category": "fabric softener",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/2/2/0/3236220.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/fabric-softener",
-    "verifiedAt": "2026-12-16T08:23:19.097Z"
+    "verifiedAt": "2026-12-26T08:58:10.529Z"
   },
   {
     "storeId": "spar",
@@ -2285,7 +2389,20 @@
     "category": "fabric softener",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/2/2/0/3236220.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/fabric-softener",
-    "verifiedAt": "2026-12-16T08:23:19.097Z"
+    "verifiedAt": "2026-12-26T08:58:10.529Z"
+  },
+  {
+    "storeId": "spar",
+    "storeName": "SPAR",
+    "name": "Domestos",
+    "price": 29.99,
+    "bundlePrice": null,
+    "promoNote": "Valid 07/12 - 27/12/2026",
+    "validDates": "07/12 - 27/12/2026",
+    "category": "bleach",
+    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/2/5/3/3236253.jpg",
+    "sourceUrl": "https://my-catalogue.co.za/products/bleach",
+    "verifiedAt": "2026-12-26T08:58:11.637Z"
   },
   {
     "storeId": "spar",
@@ -2298,7 +2415,7 @@
     "category": "dishwashing liquid",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/2/1/7/3236217.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/dishwashing-liquid",
-    "verifiedAt": "2026-12-16T08:23:21.974Z"
+    "verifiedAt": "2026-12-26T08:58:12.754Z"
   },
   {
     "storeId": "spar",
@@ -2311,7 +2428,7 @@
     "category": "ariel",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/2/7/4/3236274.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/ariel",
-    "verifiedAt": "2026-12-16T08:23:24.149Z"
+    "verifiedAt": "2026-12-26T08:58:14.350Z"
   },
   {
     "storeId": "spar",
@@ -2324,20 +2441,7 @@
     "category": "cleaner",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/2/8/3/3236283.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cleaner",
-    "verifiedAt": "2026-12-16T08:23:26.132Z"
-  },
-  {
-    "storeId": "spar",
-    "storeName": "SPAR",
-    "name": "Domestos",
-    "price": 29.99,
-    "bundlePrice": null,
-    "promoNote": "Valid 07/12 - 27/12/2026",
-    "validDates": "07/12 - 27/12/2026",
-    "category": "domestos",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/2/9/5/3236295.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/domestos",
-    "verifiedAt": "2026-12-16T08:23:27.542Z"
+    "verifiedAt": "2026-12-26T08:58:15.470Z"
   },
   {
     "storeId": "spar",
@@ -2350,7 +2454,7 @@
     "category": "toilet paper",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/2/6/8/3236268.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/toilet-paper",
-    "verifiedAt": "2026-12-16T08:23:29.571Z"
+    "verifiedAt": "2026-12-26T08:58:17.774Z"
   },
   {
     "storeId": "spar",
@@ -2363,7 +2467,7 @@
     "category": "insect killer",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/3/0/4/3236304.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/insect-killer",
-    "verifiedAt": "2026-12-16T08:23:32.363Z"
+    "verifiedAt": "2026-12-26T08:58:18.905Z"
   },
   {
     "storeId": "spar",
@@ -2376,7 +2480,7 @@
     "category": "insect killer",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/3/0/4/3236304.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/insect-killer",
-    "verifiedAt": "2026-12-16T08:23:32.363Z"
+    "verifiedAt": "2026-12-26T08:58:18.905Z"
   },
   {
     "storeId": "spar",
@@ -2389,7 +2493,7 @@
     "category": "air freshener",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/2/9/8/3236298.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/air-freshener",
-    "verifiedAt": "2026-12-16T08:23:33.780Z"
+    "verifiedAt": "2026-12-26T08:58:20.049Z"
   },
   {
     "storeId": "spar",
@@ -2402,7 +2506,7 @@
     "category": "animal food",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/3/0/7/3236307.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/animal-food",
-    "verifiedAt": "2026-12-16T08:23:35.388Z"
+    "verifiedAt": "2026-12-26T08:58:21.153Z"
   },
   {
     "storeId": "spar",
@@ -2415,20 +2519,7 @@
     "category": "cat litter",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/6/2/6/5/3236265.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/cat-litter",
-    "verifiedAt": "2026-12-16T08:23:38.039Z"
-  },
-  {
-    "storeId": "spar",
-    "storeName": "SPAR",
-    "name": "Kellogg's Corn Flakes",
-    "price": 72.99,
-    "bundlePrice": null,
-    "promoNote": "Valid 07/12 - 27/12/2026",
-    "validDates": "07/12 - 27/12/2026",
-    "category": "corn flakes",
-    "image": "https://my-catalogue.co.za/public/gimg/3/2/3/3/2/6/8/3233268.jpg",
-    "sourceUrl": "https://my-catalogue.co.za/products/corn-flakes",
-    "verifiedAt": "2026-12-16T08:23:45.430Z"
+    "verifiedAt": "2026-12-26T08:58:22.255Z"
   },
   {
     "storeId": "spar",
@@ -2441,7 +2532,7 @@
     "category": "potato fries",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/3/2/8/3/3233283.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/potato-fries",
-    "verifiedAt": "2026-12-16T08:23:47.780Z"
+    "verifiedAt": "2026-12-26T08:58:26.728Z"
   },
   {
     "storeId": "spar",
@@ -2454,7 +2545,7 @@
     "category": "playboy",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/3/3/2/8/9/3233289.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/playboy",
-    "verifiedAt": "2026-12-16T08:23:49.868Z"
+    "verifiedAt": "2026-12-26T08:58:27.842Z"
   },
   {
     "storeId": "spar",
@@ -2467,7 +2558,7 @@
     "category": "roast",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/2/9/5/0/9/3229509.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/roast",
-    "verifiedAt": "2026-12-16T08:23:54.627Z"
+    "verifiedAt": "2026-12-26T08:58:30.078Z"
   },
   {
     "storeId": "spar",
@@ -2480,7 +2571,7 @@
     "category": "roast",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/2/9/5/0/9/3229509.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/roast",
-    "verifiedAt": "2026-12-16T08:23:54.627Z"
+    "verifiedAt": "2026-12-26T08:58:30.078Z"
   },
   {
     "storeId": "spar",
@@ -2493,6 +2584,6 @@
     "category": "crackers",
     "image": "https://my-catalogue.co.za/public/gimg/3/2/2/9/6/1/1/3229611.jpg",
     "sourceUrl": "https://my-catalogue.co.za/products/crackers",
-    "verifiedAt": "2026-12-16T08:23:57.494Z"
+    "verifiedAt": "2026-12-26T08:58:31.201Z"
   }
 ]
